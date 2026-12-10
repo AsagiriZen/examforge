@@ -1,4 +1,4 @@
-const CACHE_NAME = 'examforge-offline-v2.11';
+const CACHE_NAME = 'examforge-offline-v2.17';
 
 const APP_SHELL_URLS = [
   './',
@@ -14,14 +14,22 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
 ];
 
+async function cacheAppShellResponse(cache, req, res) {
+  if (!res || !res.ok) return;
+  await Promise.allSettled([
+    cache.put('./', res.clone()),
+    cache.put('./index.html', res.clone()),
+    req ? cache.put(req, res.clone()) : Promise.resolve()
+  ]);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Pre-cache same-origin app shell
-      await Promise.allSettled(
-        APP_SHELL_URLS.map((url) => cache.add(new Request(url, { cache: 'reload' })))
-      );
-      // Pre-cache external CDN libraries (CORS first, fallback to opaque no-cors)
+      try {
+        const res = await fetch('./', { cache: 'no-store' });
+        if (res && res.ok) await cacheAppShellResponse(cache, null, res);
+      } catch {}
       await Promise.allSettled(
         CDN_ASSETS.map(async (url) => {
           try {
@@ -53,6 +61,22 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  const type = event.data && event.data.type;
+  if (type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  } else if (type === 'REFRESH_APP_SHELL') {
+    event.waitUntil(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const res = await fetch('./', { cache: 'no-store' });
+          if (res && res.ok) await cacheAppShellResponse(cache, null, res);
+        } catch {}
+      })
+    );
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -63,23 +87,23 @@ self.addEventListener('fetch', (event) => {
   if (!url.protocol.startsWith('http')) return;
   if (url.pathname.startsWith('/_vercel/')) return;
 
-  // Navigation requests (opening the app / refreshing offline): Network-first, fallback to cached app shell
+  // Navigation requests (opening/reloading the app): Network-first with no-store, updating ALL shell cache keys
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, { cache: 'no-store' }))
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => cacheAppShellResponse(c, req, copy)).catch(() => {});
           }
           return res;
         })
         .catch(async () => {
           const cache = await caches.open(CACHE_NAME);
           return (
-            (await cache.match(req, { ignoreSearch: true })) ||
+            (await cache.match('./')) ||
             (await cache.match('./index.html')) ||
-            (await cache.match('./'))
+            (await cache.match(req, { ignoreSearch: true }))
           );
         })
     );
