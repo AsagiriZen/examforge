@@ -620,7 +620,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.15</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.16</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -17459,18 +17459,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
       let isInstalled = false;
       try { isInstalled = localStorage.getItem('examforge_pwa_installed') === '1'; } catch {}
-      btn.classList.remove('hidden');
       if (isInstalled && !deferredPwaPrompt) {
-        btn.dataset.pwaMode = 'open';
-        btn.title = 'ExamForge is installed — Open App';
-        btn.innerHTML = '<i data-lucide="external-link" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Open App</span>';
-        btn.className = 'w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition';
-      } else {
-        btn.dataset.pwaMode = 'install';
-        btn.title = 'Install ExamForge as an App (PWA)';
-        btn.innerHTML = '<i data-lucide="download" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Install App</span>';
-        btn.className = 'w-full px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition' + (deferredPwaPrompt ? ' ring-2 ring-blue-400' : '');
+        btn.classList.add('hidden');
+        return;
       }
+      btn.classList.remove('hidden');
+      btn.dataset.pwaMode = 'install';
+      btn.title = 'Install ExamForge as an App (PWA)';
+      btn.innerHTML = '<i data-lucide="download" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Install App</span>';
+      btn.className = 'w-full px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition' + (deferredPwaPrompt ? ' ring-2 ring-blue-400' : '');
       if (window.lucide) lucide.createIcons();
     }
 
