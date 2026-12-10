@@ -620,7 +620,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.12</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.13</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -17336,18 +17336,23 @@ CRITICAL RULES FOR ZERO MISTAKES:
       try {
         const icon192 = generatePwaIconDataUrl(192);
         const icon512 = generatePwaIconDataUrl(512);
+        const isHttp = window.location.protocol.startsWith('http');
+        const absStart = isHttp ? (window.location.origin + window.location.pathname) : './';
+        const absScope = isHttp ? (window.location.origin + '/') : './';
         const manifest = {
+          id: absScope,
           name: 'ExamForge — JEE CBT Studio',
           short_name: 'ExamForge',
           description: 'Offline PDF-to-CBT studio, Question Bank, Mock Tests, NTA Interface & Analytics.',
-          start_url: window.location.protocol.startsWith('http') ? window.location.href : './',
-          scope: window.location.protocol.startsWith('http') ? './' : './',
+          start_url: absStart,
+          scope: absScope,
           display: 'standalone',
           background_color: '#f8fafc',
           theme_color: '#2563eb',
           icons: [
-            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
           ]
         };
         const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
@@ -17387,12 +17392,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }).catch(() => {});
       }
 
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPwaPrompt = e;
-        const btn = document.getElementById('pwa-install-btn');
-        if (btn) btn.classList.add('ring-2', 'ring-blue-400');
-      });
+
 
       window.addEventListener('appinstalled', () => {
         deferredPwaPrompt = null;
@@ -17417,11 +17417,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
       });
     }
 
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.add('ring-2', 'ring-blue-400');
+    });
+
     window.addEventListener('DOMContentLoaded', async () => {
+      initPwaAndTheme();
       wireEvents();
       await initDatabase();
       initStudioEnhancements();
-      initPwaAndTheme();
       doSwitchTab('home');
       if (window.lucide) lucide.createIcons();
     });
