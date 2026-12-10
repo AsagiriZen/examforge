@@ -620,7 +620,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.16</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.17</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -17373,9 +17373,60 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
+      const CURRENT_APP_VERSION = 'v2.17';
+      let _updateCheckInFlight = false;
+      const checkForAppUpdate = async (silent = true) => {
+        if (!navigator.onLine || _updateCheckInFlight) return;
+        if (!window.location.protocol.startsWith('http')) return;
+        _updateCheckInFlight = true;
+        try {
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration('./');
+            if (reg) {
+              reg.update().catch(() => {});
+              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              if (reg.active) reg.active.postMessage({ type: 'REFRESH_APP_SHELL' });
+            }
+          }
+          const res = await fetch(window.location.pathname || './', { cache: 'no-store' });
+          if (res && res.ok) {
+            const htmlText = await res.text();
+            const m = htmlText.match(/>(v\d+\.\d+)<\/span>/);
+            const remoteVer = m ? m[1] : '';
+            // Always refresh Cache Storage directly so offline reloads never revert to an older version
+            if ('caches' in window) {
+              try {
+                const keys = await caches.keys();
+                const efKeys = keys.filter((k) => k.startsWith('examforge-'));
+                for (const k of efKeys) {
+                  const c = await caches.open(k);
+                  const freshRes = new Response(htmlText, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+                  await Promise.allSettled([
+                    c.put('./', freshRes.clone()),
+                    c.put('./index.html', freshRes.clone()),
+                    c.put(window.location.href, freshRes.clone())
+                  ]);
+                }
+              } catch {}
+            }
+            if (remoteVer && remoteVer !== CURRENT_APP_VERSION) {
+              const lastAttempt = sessionStorage.getItem('examforge_updating_to');
+              if (lastAttempt !== remoteVer) {
+                sessionStorage.setItem('examforge_updating_to', remoteVer);
+                showToast(`Updating ExamForge to ${remoteVer}...`, 'info');
+                setTimeout(() => window.location.reload(), 900);
+              }
+            }
+          }
+        } catch {} finally {
+          _updateCheckInFlight = false;
+        }
+      };
+
       window.addEventListener('online', () => {
         updateNetStatusBadge();
-        showToast('Back online', 'info');
+        showToast('Back online — checking for updates...', 'info');
+        checkForAppUpdate(false);
       });
       window.addEventListener('offline', () => {
         updateNetStatusBadge();
@@ -17384,11 +17435,28 @@ CRITICAL RULES FOR ZERO MISTAKES:
       updateNetStatusBadge();
 
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+        let _reloadingForSw = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (_reloadingForSw) return;
+          _reloadingForSw = true;
+          window.location.reload();
+        });
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
+          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                nw.postMessage({ type: 'SKIP_WAITING' });
+              }
+            });
+          });
           if (reg.active) {
             const el = document.getElementById('db-status-text');
             if (el && !navigator.onLine) el.textContent = 'Offline Ready • Local DB';
           }
+          checkForAppUpdate(true);
         }).catch(() => {});
       }
 
