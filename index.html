@@ -620,7 +620,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.14</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.15</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -17479,6 +17479,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
       deferredPwaPrompt = e;
       try { localStorage.removeItem('examforge_pwa_installed'); } catch {}
       syncPwaInstallButtonState();
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'examforge_pwa_installed') syncPwaInstallButtonState();
+    });
+    window.addEventListener('focus', () => syncPwaInstallButtonState());
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncPwaInstallButtonState();
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
