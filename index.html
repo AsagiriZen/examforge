@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ExamForge — PDF to CBT Studio</title>
+  <title>ExamForge — PDF2CBT Studio</title>
   <meta name="theme-color" content="#2563eb" id="meta-theme-color" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -620,7 +620,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.13</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.14</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -17341,7 +17341,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const absScope = isHttp ? (window.location.origin + '/') : './';
         const manifest = {
           id: absScope,
-          name: 'ExamForge — JEE CBT Studio',
+          name: 'ExamForge — PDF2CBT Studio',
           short_name: 'ExamForge',
           description: 'Offline PDF-to-CBT studio, Question Bank, Mock Tests, NTA Interface & Analytics.',
           start_url: absStart,
@@ -17396,32 +17396,89 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       window.addEventListener('appinstalled', () => {
         deferredPwaPrompt = null;
-        document.getElementById('pwa-install-btn')?.classList.add('hidden');
+        try { localStorage.setItem('examforge_pwa_installed', '1'); } catch {}
+        syncPwaInstallButtonState();
         showToast('ExamForge installed as an app!');
       });
+
+      if (navigator.getInstalledRelatedApps) {
+        navigator.getInstalledRelatedApps().then((apps) => {
+          if (Array.isArray(apps) && apps.length > 0) {
+            try { localStorage.setItem('examforge_pwa_installed', '1'); } catch {}
+            syncPwaInstallButtonState();
+          }
+        }).catch(() => {});
+      }
+      syncPwaInstallButtonState();
 
       const closePwaModal = () => document.getElementById('pwa-install-modal')?.classList.add('hidden');
       document.getElementById('pwa-modal-x')?.addEventListener('click', closePwaModal);
       document.getElementById('pwa-modal-close')?.addEventListener('click', closePwaModal);
 
       document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
+        const btn = document.getElementById('pwa-install-btn');
+        if (btn?.dataset.pwaMode === 'open') {
+          const modal = document.getElementById('pwa-install-modal');
+          const titleEl = modal?.querySelector('h3');
+          const hintEl = document.getElementById('pwa-modal-hint');
+          if (titleEl) titleEl.textContent = 'ExamForge App Installed';
+          if (hintEl) hintEl.innerHTML = 'ExamForge is already installed on your device. Click the <strong>Open in ExamForge</strong> icon in your browser address bar or launch it from your desktop / home screen.';
+          modal?.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
         if (deferredPwaPrompt) {
           deferredPwaPrompt.prompt();
           const { outcome } = await deferredPwaPrompt.userChoice;
           deferredPwaPrompt = null;
-          if (outcome === 'accepted') showToast('Installing ExamForge...');
+          if (outcome === 'accepted') {
+            try { localStorage.setItem('examforge_pwa_installed', '1'); } catch {}
+            syncPwaInstallButtonState();
+            showToast('Installing ExamForge...');
+          }
           return;
         }
-        document.getElementById('pwa-install-modal')?.classList.remove('hidden');
+        const modal = document.getElementById('pwa-install-modal');
+        const titleEl = modal?.querySelector('h3');
+        const hintEl = document.getElementById('pwa-modal-hint');
+        if (titleEl) titleEl.textContent = 'Install ExamForge as App';
+        if (hintEl) hintEl.innerHTML = 'To install it like a native app, open your browser menu (⋮ or Share) and choose <strong>Install ExamForge</strong> or <strong>Add to Home Screen</strong>.';
+        modal?.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
       });
+    }
+
+    function syncPwaInstallButtonState() {
+      const btn = document.getElementById('pwa-install-btn');
+      if (!btn) return;
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        try { localStorage.setItem('examforge_pwa_installed', '1'); } catch {}
+        btn.classList.add('hidden');
+        return;
+      }
+      let isInstalled = false;
+      try { isInstalled = localStorage.getItem('examforge_pwa_installed') === '1'; } catch {}
+      btn.classList.remove('hidden');
+      if (isInstalled && !deferredPwaPrompt) {
+        btn.dataset.pwaMode = 'open';
+        btn.title = 'ExamForge is installed — Open App';
+        btn.innerHTML = '<i data-lucide="external-link" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Open App</span>';
+        btn.className = 'w-full px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition';
+      } else {
+        btn.dataset.pwaMode = 'install';
+        btn.title = 'Install ExamForge as an App (PWA)';
+        btn.innerHTML = '<i data-lucide="download" class="w-4 h-4 shrink-0"></i><span class="sidebar-label truncate">Install App</span>';
+        btn.className = 'w-full px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-2xs transition' + (deferredPwaPrompt ? ' ring-2 ring-blue-400' : '');
+      }
+      if (window.lucide) lucide.createIcons();
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPwaPrompt = e;
-      const btn = document.getElementById('pwa-install-btn');
-      if (btn) btn.classList.add('ring-2', 'ring-blue-400');
+      try { localStorage.removeItem('examforge_pwa_installed'); } catch {}
+      syncPwaInstallButtonState();
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
