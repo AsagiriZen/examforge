@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ExamForge" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M28 52 L44 68 L74 34' stroke='white' stroke-width='10' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z' fill='white'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -590,6 +590,13 @@
       }
     }
   </style>
+  <!-- Vercel Web Analytics & Speed Insights (Plain HTML) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </head>
 <body class="min-h-screen flex bg-slate-50 text-slate-900">
 
@@ -602,12 +609,18 @@
       <div class="h-14 px-3.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0 overflow-hidden">
           <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
-            <i data-lucide="file-check-2" class="w-4 h-4"></i>
+            <svg viewBox="0 0 100 100" class="w-6 h-6" fill="currentColor" aria-hidden="true">
+              <path d="M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z"></path>
+              <path d="M60 19 L67 19 L74 71 L67 71 Z" stroke="#2563eb" stroke-width="5" stroke-linejoin="round"></path>
+              <path d="M60 19 L67 19 L74 71 L67 71 Z"></path>
+              <path d="M56 70 L84 68 L85 81 L57 83 Z" stroke="#2563eb" stroke-width="5" stroke-linejoin="round"></path>
+              <path d="M56 70 L84 68 L85 81 L57 83 Z"></path>
+            </svg>
           </div>
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ExamForge</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.4</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.12</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -2252,12 +2265,11 @@
         <button type="button" id="pwa-modal-x" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
       </div>
       <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
-        <p>ExamForge includes a full Web App Manifest &amp; offline Service Worker.</p>
-        <p id="pwa-modal-hint">If your browser hasn't shown the native install prompt yet (for example inside an embedded preview), download the standalone app file or use your browser menu → <strong>Install ExamForge</strong> / <strong>Add to Home Screen</strong> when hosted on HTTPS or <code>localhost</code>.</p>
+        <p>ExamForge caches itself automatically on your device so you can keep practicing, cropping PDFs, and taking CBT tests even without an internet connection.</p>
+        <p id="pwa-modal-hint">To install it like a native app, open your browser menu (⋮ or Share) and choose <strong>Install ExamForge</strong> or <strong>Add to Home Screen</strong>.</p>
       </div>
       <div class="flex justify-end gap-2 pt-1">
-        <button type="button" id="pwa-modal-close" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Close</button>
-        <button type="button" id="pwa-download-html-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Download Standalone App</button>
+        <button type="button" id="pwa-modal-close" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Got it</button>
       </div>
     </div>
   </div>
@@ -3307,28 +3319,291 @@
     let dbInstance = null;
     let storageMode = 'indexeddb';
 
-    const DEFAULT_CATEGORIES = {
-      levels: ['Subject', 'Chapter', 'Module', 'Exercise'],
-      tree: {
-        'Physics': {
-          'Kinematics': { 'Module 1': ['Exercise 1', 'Exercise 2'] },
-          'Current Electricity': { 'Module 2': ['Exercise 1'] }
+    const JEE_CHAPTER_SECTIONS_DEFAULT = {
+      Physics: [
+        {
+          id: 'phy_mechanics',
+          name: 'MECHANICS',
+          chapters: [
+            'Units & Measurements',
+            'Vector Algebra',
+            'Motion in a Straight Line',
+            'Motion in a Plane',
+            'Circular Motion',
+            'Laws of Motion',
+            'Work Power & Energy',
+            'Center of Mass and Collision',
+            'Rotational Motion',
+            'Mechanical Properties of Solids',
+            'Mechanical Properties of Fluids',
+            'Thermal Properties of Matter',
+            'Thermodynamics',
+            'Kinetic Theory of Gases',
+            'Simple Harmonic Motion',
+            'Waves',
+            'Gravitation'
+          ]
         },
-        'Chemistry': {
-          'Organic Chemistry': { 'GRP 1': ['Set 1', 'Set 2'] },
-          'Chemical Bonding': { 'Module 1': ['Exercise 1'] },
-          'Thermodynamics': { 'Module 1': ['Exercise 1'] }
+        {
+          id: 'phy_electricity',
+          name: 'ELECTRICITY',
+          chapters: [
+            'Electrostatics',
+            'Current Electricity',
+            'Capacitor',
+            'Magnetic Effect of Current',
+            'Magnetic Properties of Matter',
+            'Electromagnetic Induction',
+            'Alternating Current',
+            'Electromagnetic Waves'
+          ]
         },
-        'Mathematics': {
-          'Calculus': { 'Module 1': ['Exercise 1'] },
-          'Quadratic Equations': { 'Module 1': ['Exercise 1'] }
+        {
+          id: 'phy_optics',
+          name: 'OPTICS',
+          chapters: [
+            'Wave Optics',
+            'Geometrical Optics'
+          ]
+        },
+        {
+          id: 'phy_modern',
+          name: 'MODERN PHYSICS',
+          chapters: [
+            'Atoms and Nuclei',
+            'Dual Nature of Radiation',
+            'Semiconductor',
+            'Communication Systems'
+          ]
+        }
+      ],
+      Chemistry: [
+        {
+          id: 'chem_physical',
+          name: 'PHYSICAL CHEMISTRY',
+          chapters: [
+            'Some Basic Concepts of Chemistry',
+            'Structure of Atom',
+            'Redox Reactions',
+            'Gaseous State',
+            'Chemical Equilibrium',
+            'Ionic Equilibrium',
+            'Solutions',
+            'Thermodynamics',
+            'Electrochemistry',
+            'Chemical Kinetics and Nuclear Chemistry',
+            'Solid State',
+            'Surface Chemistry'
+          ]
+        },
+        {
+          id: 'chem_inorganic',
+          name: 'INORGANIC CHEMISTRY',
+          chapters: [
+            'Periodic Table & Periodicity',
+            'Chemical Bonding & Molecular Structure',
+            'Isolation of Elements',
+            'Hydrogen',
+            's-Block Elements',
+            'p-Block Elements',
+            'd and f Block Elements',
+            'Coordination Compounds',
+            'Salt Analysis',
+            'Environmental Chemistry'
+          ]
+        },
+        {
+          id: 'chem_organic',
+          name: 'ORGANIC CHEMISTRY',
+          chapters: [
+            'Basics of Organic Chemistry',
+            'Hydrocarbons',
+            'Haloalkanes and Haloarenes',
+            'Alcohols, Phenols and Ethers',
+            'Aldehydes, Ketones and Carboxylic Acids',
+            'Compounds Containing Nitrogen',
+            'Polymers',
+            'Biomolecules',
+            'Chemistry in Everyday Life',
+            'Practical Organic Chemistry'
+          ]
+        }
+      ],
+      Mathematics: [
+        {
+          id: 'math_algebra',
+          name: 'ALGEBRA',
+          chapters: [
+            'Sets and Relations',
+            'Logarithm',
+            'Quadratic Equation and Inequalities',
+            'Sequences and Series',
+            'Mathematical Induction',
+            'Binomial Theorem',
+            'Matrices and Determinants',
+            'Permutations and Combinations',
+            'Probability',
+            'Vector Algebra',
+            '3D Geometry',
+            'Complex Numbers',
+            'Statistics',
+            'Mathematical Reasoning'
+          ]
+        },
+        {
+          id: 'math_trigonometry',
+          name: 'TRIGONOMETRY',
+          chapters: [
+            'Trigonometric Ratio and Identities',
+            'Trigonometric Equations',
+            'Inverse Trigonometric Functions',
+            'Properties of Triangle',
+            'Height and Distance'
+          ]
+        },
+        {
+          id: 'math_coordinate',
+          name: 'COORDINATE GEOMETRY',
+          chapters: [
+            'Straight Lines and Pair of Straight Lines',
+            'Circle',
+            'Parabola',
+            'Ellipse',
+            'Hyperbola'
+          ]
+        },
+        {
+          id: 'math_calculus',
+          name: 'CALCULUS',
+          chapters: [
+            'Functions',
+            'Limits, Continuity and Differentiability',
+            'Differentiation',
+            'Application of Derivatives',
+            'Indefinite Integrals',
+            'Definite Integration',
+            'Area Under The Curves',
+            'Differential Equations'
+          ]
+        }
+      ]
+    };
+
+    function buildDefaultCategoriesTree() {
+      const tree = {};
+      for (const [subj, secs] of Object.entries(JEE_CHAPTER_SECTIONS_DEFAULT)) {
+        tree[subj] = {};
+        for (const sec of secs) {
+          for (const ch of sec.chapters) {
+            tree[subj][ch] = {};
+          }
         }
       }
+      tree.Physics['Motion in a Straight Line'] = { 'Module 1': ['Exercise 1', 'Exercise 2'] };
+      tree.Physics['Current Electricity'] = { 'Module 2': ['Exercise 1'] };
+      tree.Chemistry['Chemical Bonding & Molecular Structure'] = { 'Module 1': ['Exercise 1'] };
+      tree.Chemistry['Thermodynamics'] = { 'Module 1': ['Exercise 1'] };
+      tree.Mathematics['Definite Integration'] = { 'Module 1': ['Exercise 1'] };
+      tree.Mathematics['Quadratic Equation and Inequalities'] = { 'Module 1': ['Exercise 1'] };
+      return tree;
+    }
+
+    const DEFAULT_CATEGORIES = {
+      levels: ['Subject', 'Chapter', 'Module', 'Exercise'],
+      tree: buildDefaultCategoriesTree()
     };
+
+    function getChapterSectionOverrides() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('examforge_chapter_sections_v1') || '{}');
+        return raw && typeof raw === 'object' ? raw : {};
+      } catch { return {}; }
+    }
+
+    function saveChapterSectionOverride(secId, newName) {
+      const clean = String(newName || '').trim();
+      if (!secId || !clean) return;
+      const map = getChapterSectionOverrides();
+      map[secId] = clean;
+      try { localStorage.setItem('examforge_chapter_sections_v1', JSON.stringify(map)); } catch {}
+    }
+
+    function getSubjectChapterSections(subj, allChapters = []) {
+      const overrides = getChapterSectionOverrides();
+      const defs = JEE_CHAPTER_SECTIONS_DEFAULT[subj] || [];
+      const known = new Set();
+      const groups = defs.map((sec) => {
+        sec.chapters.forEach((c) => known.add(c));
+        return {
+          id: sec.id,
+          name: overrides[sec.id] || sec.name,
+          chapters: [...sec.chapters]
+        };
+      });
+      const extra = allChapters.filter((c) => c && !known.has(c)).sort();
+      if (extra.length > 0) {
+        const otherId = `other_${String(subj || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+        groups.push({
+          id: otherId,
+          name: overrides[otherId] || (defs.length ? 'OTHER CHAPTERS' : 'ALL CHAPTERS'),
+          chapters: extra
+        });
+      }
+      return groups;
+    }
+
+    const LEGACY_PLACEHOLDER_CHAPTER_MAP = {
+      'Physics::Kinematics': 'Motion in a Straight Line',
+      'Chemistry::Organic Chemistry': 'Basics of Organic Chemistry',
+      'Chemistry::Chemical Bonding': 'Chemical Bonding & Molecular Structure',
+      'Mathematics::Calculus': 'Definite Integration',
+      'Mathematics::Quadratic Equations': 'Quadratic Equation and Inequalities'
+    };
+
+    function mergeDefaultJeeChaptersIntoCategories() {
+      if (!state.categories || typeof state.categories !== 'object') {
+        state.categories = structuredClone(DEFAULT_CATEGORIES);
+      }
+      if (!state.categories.tree || typeof state.categories.tree !== 'object') {
+        state.categories.tree = buildDefaultCategoriesTree();
+      }
+      for (const [subj, secs] of Object.entries(JEE_CHAPTER_SECTIONS_DEFAULT)) {
+        if (!state.categories.tree[subj] || typeof state.categories.tree[subj] !== 'object') {
+          state.categories.tree[subj] = {};
+        }
+        for (const sec of secs) {
+          for (const ch of sec.chapters) {
+            if (!state.categories.tree[subj][ch]) state.categories.tree[subj][ch] = {};
+          }
+        }
+      }
+      // Migrate sample questions & remove legacy placeholder chapters if no user questions use them
+      for (const q of state.questions) {
+        if (String(q.id || '').startsWith('sample_q')) {
+          const mapped = LEGACY_PLACEHOLDER_CHAPTER_MAP[`${q.subject}::${q.topic}`];
+          if (mapped && q.topic !== mapped) {
+            q.topic = mapped;
+            idbPut('questions', q).catch(() => {});
+          }
+        }
+      }
+      for (const key of Object.keys(LEGACY_PLACEHOLDER_CHAPTER_MAP)) {
+        const [subj, oldChap] = key.split('::');
+        const hasQuestions = state.questions.some((q) => (q.subject || '') === subj && (q.topic || '') === oldChap);
+        if (!hasQuestions && state.categories.tree[subj] && oldChap in state.categories.tree[subj]) {
+          delete state.categories.tree[subj][oldChap];
+        }
+        if (!hasQuestions && Array.isArray(state.hierFolders)) {
+          const beforeLen = state.hierFolders.length;
+          state.hierFolders = state.hierFolders.filter((f) => !((f.subject || '') === subj && (f.topic || '') === oldChap));
+          if (state.hierFolders.length !== beforeLen) persistHierFolders();
+        }
+      }
+    }
 
     const SAMPLE_QUESTIONS = [
       {
-        id: 'sample_q1', subject: 'Physics', topic: 'Kinematics', module: 'Module 1', exercise: 'Exercise 1',
+        id: 'sample_q1', subject: 'Physics', topic: 'Motion in a Straight Line', module: 'Module 1', exercise: 'Exercise 1',
         difficulty: 'Easy', type: 'MCQ',
         text: 'A particle is projected vertically upwards with an initial velocity of 20 m/s. Taking g = 10 m/s², what is the maximum height reached by the particle?',
         imageDataUrl: '', options: ['10 m', '20 m', '40 m', '80 m'], correctAnswer: 'B',
@@ -3346,7 +3621,7 @@
         stats: { attempts: 0, correct: 0 }, createdAt: Date.now() - 50000
       },
       {
-        id: 'sample_q3', subject: 'Chemistry', topic: 'Chemical Bonding', module: 'Module 1', exercise: 'Exercise 1',
+        id: 'sample_q3', subject: 'Chemistry', topic: 'Chemical Bonding & Molecular Structure', module: 'Module 1', exercise: 'Exercise 1',
         difficulty: 'Easy', type: 'MCQ',
         text: 'Which of the following molecules has a trigonal planar molecular geometry according to VSEPR theory?',
         imageDataUrl: '', options: ['NH₃', 'BF₃', 'H₂O', 'CH₄'], correctAnswer: 'B',
@@ -3364,7 +3639,7 @@
         stats: { attempts: 0, correct: 0 }, createdAt: Date.now() - 30000
       },
       {
-        id: 'sample_q5', subject: 'Mathematics', topic: 'Calculus', module: 'Module 1', exercise: 'Exercise 1',
+        id: 'sample_q5', subject: 'Mathematics', topic: 'Definite Integration', module: 'Module 1', exercise: 'Exercise 1',
         difficulty: 'Medium', type: 'MCQ',
         text: 'What is the value of the definite integral ∫₀^(π/2) sin(x) dx?',
         imageDataUrl: '', options: ['0', '1', '2', 'π/2'], correctAnswer: 'B',
@@ -3373,7 +3648,7 @@
         stats: { attempts: 0, correct: 0 }, createdAt: Date.now() - 20000
       },
       {
-        id: 'sample_q6', subject: 'Mathematics', topic: 'Quadratic Equations', module: 'Module 1', exercise: 'Exercise 1',
+        id: 'sample_q6', subject: 'Mathematics', topic: 'Quadratic Equation and Inequalities', module: 'Module 1', exercise: 'Exercise 1',
         difficulty: 'Hard', type: 'Numerical',
         text: 'If α and β are the roots of x² - 5x + 6 = 0, find the value of α² + β².',
         imageDataUrl: '', options: ['', '', '', ''], correctAnswer: '13',
@@ -3388,7 +3663,7 @@
       questions: [],
       tests: [],
       categories: structuredClone(DEFAULT_CATEGORIES),
-      catEditorSel: { l0: 'Chemistry', l1: 'Organic Chemistry', l2: 'GRP 1' },
+      catEditorSel: { l0: 'Chemistry', l1: 'Basics of Organic Chemistry', l2: '' },
       activeDocKey: 'questions',
       docs: {
         questions: { pdfDoc: null, imageLoaded: null, name: '', pageCount: 0, dbPdfId: '' },
@@ -3577,6 +3852,7 @@
           await idbPut('questions', q);
         }
       }
+      mergeDefaultJeeChaptersIntoCategories();
       state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       try {
         const savedHf = JSON.parse(localStorage.getItem('examforge_hier_folders_v1') || '[]');
@@ -6744,12 +7020,14 @@
     function normalizeSectionName(raw) {
       if (!raw) return '';
       const str = String(raw).trim();
-      const mEx = str.match(/\bEXERCISE\s*(?:#|:|-|\()?\s*(J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCED)?|JM(?:[-\s]*\d+)?|JA(?:[-\s]*\d+)?|O(?:[-\s]*\d+)?|S(?:[-\s]*\d+)?|[IVX]+|\d+)\b\)?/i);
+      const mEx = str.match(/\bEXERCISE\s*(?:#|:|-|\()?\s*(J(?:EE)?[\s-]*MAINS?|MAINS?|IIT[\s-]*QUESTIONS?|J(?:EE)?[\s-]*ADV(?:ANCED)?|ADV(?:ANCED)?|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|O(?:[-\s]*(?:\d+|[IVX]+))?|S(?:[-\s]*(?:\d+|[IVX]+))?|[IVX]+|\d+)\b\)?/i);
       if (mEx) {
         const rawTag = mEx[1].toUpperCase().replace(/\s+/g, '');
-        if (/^J(?:EE)?-?MAINS?$/.test(rawTag) || rawTag === 'JM') return 'EXERCISE-JM';
-        if (/^J(?:EE)?-?ADV(?:ANCED)?$/.test(rawTag) || rawTag === 'JA') return 'EXERCISE-JA';
-        const dashNorm = rawTag.replace(/^([OS]|JM|JA)(\d+)$/, '$1-$2');
+        if (/^(?:J(?:EE)?-?)?MAINS?$/.test(rawTag) || rawTag === 'JM') return 'EXERCISE-JM';
+        if (/^(?:J(?:EE)?-?)?ADV(?:ANCED)?$/.test(rawTag) || /^IIT-?QUESTIONS?$/.test(rawTag) || rawTag === 'JA') return 'EXERCISE-JA';
+        let dashNorm = rawTag.replace(/^([OS]|JM|JA)([0-9]+|[IVX]+)$/, '$1-$2');
+        const romanToNum = { I: '1', II: '2', III: '3', IV: '4', V: '5' };
+        dashNorm = dashNorm.replace(/^([OS]|JM|JA)-(I|II|III|IV|V)$/, (_, pfx, rom) => `${pfx}-${romanToNum[rom] || rom}`);
         return `EXERCISE-${dashNorm}`;
       }
       // Strict word boundaries & explicit separator so words like "particle" NEVER match "PART I"!
@@ -6784,6 +7062,153 @@
       modal.classList.remove('hidden');
     }
 
+    const JEE_CHAPTER_ALIAS_RULES = [
+      // Physics
+      { subject: 'Physics', chapter: 'Units & Measurements', aliases: ['units & measurements', 'units and measurements', 'u d', 'u&d', 'unit dimension', 'units dimensions', 'measurements', 'vernier', 'screw gauge', 'significant figures', 'error analysis'] },
+      { subject: 'Physics', chapter: 'Vector Algebra', aliases: ['vector algebra', 'vectors', 'vector', 'scalar product', 'cross product'] },
+      { subject: 'Physics', chapter: 'Motion in a Straight Line', aliases: ['motion in a straight line', 'straight line', 'rectilinear', 'kinematics 1d', '1d motion', 'motion in 1d', 'kn'] },
+      { subject: 'Physics', chapter: 'Motion in a Plane', aliases: ['motion in a plane', 'projectile', 'relative motion', 'kinematics 2d', '2d motion', 'river boat'] },
+      { subject: 'Physics', chapter: 'Circular Motion', aliases: ['circular motion', 'circular', 'centripetal', 'centrifugal', 'banking of road'] },
+      { subject: 'Physics', chapter: 'Laws of Motion', aliases: ['laws of motion', 'newtons laws', 'newton laws', 'nlm', 'friction', 'free body', 'fbd', 'constraint motion'] },
+      { subject: 'Physics', chapter: 'Work Power & Energy', aliases: ['work power & energy', 'work power and energy', 'work energy power', 'wpe', 'work power', 'work energy', 'potential energy', 'conservation of energy'] },
+      { subject: 'Physics', chapter: 'Center of Mass and Collision', aliases: ['center of mass and collision', 'centre of mass', 'center of mass', 'com', 'collision', 'collisions', 'momentum conservation', 'impulse'] },
+      { subject: 'Physics', chapter: 'Rotational Motion', aliases: ['rotational motion', 'rotation', 'rotational', 'rbd', 'rigid body', 'moment of inertia', 'moi', 'torque', 'rolling motion', 'angular momentum'] },
+      { subject: 'Physics', chapter: 'Mechanical Properties of Solids', aliases: ['mechanical properties of solids', 'elasticity', 'youngs modulus', 'stress strain', 'bulk modulus', 'solids'] },
+      { subject: 'Physics', chapter: 'Mechanical Properties of Fluids', aliases: ['mechanical properties of fluids', 'fluid mechanics', 'fluids', 'fluid statics', 'fluid dynamics', 'viscosity', 'surface tension', 'bernoulli', 'archimedes'] },
+      { subject: 'Physics', chapter: 'Thermal Properties of Matter', aliases: ['thermal properties of matter', 'thermal properties', 'calorimetry', 'heat transfer', 'thermal expansion', 'conduction', 'newton cooling'] },
+      { subject: 'Physics', chapter: 'Thermodynamics', aliases: ['thermodynamics', 'first law of thermodynamics', 'carnot', 'heat engine', 'isothermal', 'adiabatic'] },
+      { subject: 'Physics', chapter: 'Kinetic Theory of Gases', aliases: ['kinetic theory of gases', 'kinetic theory', 'ktg', 'degrees of freedom', 'rms speed'] },
+      { subject: 'Physics', chapter: 'Simple Harmonic Motion', aliases: ['simple harmonic motion', 'shm', 'oscillation', 'oscillations', 'pendulum', 'spring mass'] },
+      { subject: 'Physics', chapter: 'Waves', aliases: ['waves', 'wave motion', 'sound wave', 'sound waves', 'doppler', 'organ pipe', 'standing wave', 'string wave'] },
+      { subject: 'Physics', chapter: 'Gravitation', aliases: ['gravitation', 'gravity', 'kepler', 'satellite', 'escape velocity', 'gravitational'] },
+      { subject: 'Physics', chapter: 'Electrostatics', aliases: ['electrostatics', 'electrostatic', 'coulomb', 'gauss law', 'electric field', 'electric potential', 'dipole'] },
+      { subject: 'Physics', chapter: 'Current Electricity', aliases: ['current electricity', 'kirchhoff', 'wheatstone', 'potentiometer', 'meter bridge', 'ohm law', 'resistivity'] },
+      { subject: 'Physics', chapter: 'Capacitor', aliases: ['capacitor', 'capacitors', 'capacitance', 'dielectric', 'rc circuit'] },
+      { subject: 'Physics', chapter: 'Magnetic Effect of Current', aliases: ['magnetic effect of current', 'magnetic effect', 'mec', 'biot savart', 'ampere law', 'moving charges', 'lorentz force', 'solenoid'] },
+      { subject: 'Physics', chapter: 'Magnetic Properties of Matter', aliases: ['magnetic properties of matter', 'magnetic properties', 'earth magnetism', 'ferromagnetic', 'paramagnetic', 'diamagnetic'] },
+      { subject: 'Physics', chapter: 'Electromagnetic Induction', aliases: ['electromagnetic induction', 'emi', 'faraday law', 'lenz law', 'self inductance', 'mutual inductance'] },
+      { subject: 'Physics', chapter: 'Alternating Current', aliases: ['alternating current', 'ac circuit', 'lcr', 'impedance', 'transformer', 'power factor'] },
+      { subject: 'Physics', chapter: 'Electromagnetic Waves', aliases: ['electromagnetic waves', 'em waves', 'emw', 'displacement current'] },
+      { subject: 'Physics', chapter: 'Wave Optics', aliases: ['wave optics', 'ydse', 'interference', 'diffraction', 'polarisation', 'polarization', 'huygens'] },
+      { subject: 'Physics', chapter: 'Geometrical Optics', aliases: ['geometrical optics', 'ray optics', 'refraction', 'reflection', 'lens', 'mirror', 'prism', 'optical instrument'] },
+      { subject: 'Physics', chapter: 'Atoms and Nuclei', aliases: ['atoms and nuclei', 'atomic physics', 'nuclear physics', 'radioactivity', 'bohr atom', 'nuclei', 'atoms'] },
+      { subject: 'Physics', chapter: 'Dual Nature of Radiation', aliases: ['dual nature of radiation', 'dual nature', 'photoelectric', 'de broglie', 'matter waves', 'einstein photoelectric'] },
+      { subject: 'Physics', chapter: 'Semiconductor', aliases: ['semiconductor', 'semiconductors', 'pn junction', 'diode', 'zener', 'transistor', 'logic gate'] },
+      { subject: 'Physics', chapter: 'Communication Systems', aliases: ['communication systems', 'communication system', 'modulation', 'amplitude modulation'] },
+      // Chemistry
+      { subject: 'Chemistry', chapter: 'Some Basic Concepts of Chemistry', aliases: ['some basic concepts of chemistry', 'basic concepts of chemistry', 'mole concept', 'stoichiometry', 'molarity', 'molality', 'limiting reagent'] },
+      { subject: 'Chemistry', chapter: 'Structure of Atom', aliases: ['structure of atom', 'atomic structure', 'quantum numbers', 'quantum number', 'de broglie wavelength', 'heisenberg'] },
+      { subject: 'Chemistry', chapter: 'Redox Reactions', aliases: ['redox reactions', 'redox', 'oxidation number', 'equivalent weight', 'n factor', 'iodometric'] },
+      { subject: 'Chemistry', chapter: 'Gaseous State', aliases: ['gaseous state', 'real gas', 'ideal gas', 'van der waals', 'compressibility factor'] },
+      { subject: 'Chemistry', chapter: 'Chemical Equilibrium', aliases: ['chemical equilibrium', 'le chatelier', 'kp kc', 'equilibrium constant'] },
+      { subject: 'Chemistry', chapter: 'Ionic Equilibrium', aliases: ['ionic equilibrium', 'buffer solution', 'solubility product', 'ksp', 'acid base', 'hydrolysis'] },
+      { subject: 'Chemistry', chapter: 'Solutions', aliases: ['solutions', 'liquid solution', 'colligative properties', 'raoult', 'osmotic pressure', 'elevation in boiling'] },
+      { subject: 'Chemistry', chapter: 'Thermodynamics', aliases: ['chemical thermodynamics', 'thermodynamics', 'enthalpy', 'entropy', 'gibbs', 'hess law'] },
+      { subject: 'Chemistry', chapter: 'Electrochemistry', aliases: ['electrochemistry', 'nernst', 'conductance', 'kohlrausch', 'electrolysis', 'galvanic'] },
+      { subject: 'Chemistry', chapter: 'Chemical Kinetics and Nuclear Chemistry', aliases: ['chemical kinetics and nuclear chemistry', 'chemical kinetics', 'kinetics', 'arrhenius', 'rate law', 'order of reaction', 'half life'] },
+      { subject: 'Chemistry', chapter: 'Solid State', aliases: ['solid state', 'crystal lattice', 'unit cell', 'bragg', 'packing efficiency', 'schottky'] },
+      { subject: 'Chemistry', chapter: 'Surface Chemistry', aliases: ['surface chemistry', 'adsorption', 'freundlich', 'colloids', 'tyndall', 'emulsion'] },
+      { subject: 'Chemistry', chapter: 'Periodic Table & Periodicity', aliases: ['periodic table & periodicity', 'periodic table', 'periodicity', 'ionization enthalpy', 'electronegativity', 'electron gain'] },
+      { subject: 'Chemistry', chapter: 'Chemical Bonding & Molecular Structure', aliases: ['chemical bonding & molecular structure', 'chemical bonding', 'vsepr', 'hybridisation', 'hybridization', 'molecular orbital', 'mot', 'hydrogen bonding'] },
+      { subject: 'Chemistry', chapter: 'Isolation of Elements', aliases: ['isolation of elements', 'metallurgy', 'froth flotation', 'elligham', 'extraction of'] },
+      { subject: 'Chemistry', chapter: 'Hydrogen', aliases: ['hydrogen', 'heavy water', 'hydrides', 'h2o2'] },
+      { subject: 'Chemistry', chapter: 's-Block Elements', aliases: ['s-block elements', 's block', 's-block', 'alkali metals', 'alkaline earth'] },
+      { subject: 'Chemistry', chapter: 'p-Block Elements', aliases: ['p-block elements', 'p block', 'p-block', 'boron family', 'carbon family', 'nitrogen family', 'halogens', 'noble gases'] },
+      { subject: 'Chemistry', chapter: 'd and f Block Elements', aliases: ['d and f block elements', 'd and f block', 'd & f block', 'd f block', 'transition elements', 'lanthanoids', 'actinoids', 'kmno4', 'k2cr2o7'] },
+      { subject: 'Chemistry', chapter: 'Coordination Compounds', aliases: ['coordination compounds', 'coordination', 'crystal field', 'cft', 'werner', 'chelate', 'ligands'] },
+      { subject: 'Chemistry', chapter: 'Salt Analysis', aliases: ['salt analysis', 'qualitative analysis', 'cation', 'anion', 'group reagent'] },
+      { subject: 'Chemistry', chapter: 'Environmental Chemistry', aliases: ['environmental chemistry', 'photochemical smog', 'acid rain', 'bod', 'cod'] },
+      { subject: 'Chemistry', chapter: 'Basics of Organic Chemistry', aliases: ['basics of organic chemistry', 'general organic chemistry', 'goc', 'iupac', 'isomerism', 'inductive effect', 'hyperconjugation', 'resonance', 'carbocation'] },
+      { subject: 'Chemistry', chapter: 'Hydrocarbons', aliases: ['hydrocarbons', 'hydrocarbon', 'alkane', 'alkene', 'alkyne', 'benzene', 'aromaticity', 'ozonolysis'] },
+      { subject: 'Chemistry', chapter: 'Haloalkanes and Haloarenes', aliases: ['haloalkanes and haloarenes', 'haloalkanes', 'haloarenes', 'alkyl halide', 'aryl halide', 'sn1', 'sn2'] },
+      { subject: 'Chemistry', chapter: 'Alcohols, Phenols and Ethers', aliases: ['alcohols, phenols and ethers', 'alcohols phenols ethers', 'alcohol', 'phenol', 'ether', 'lucas test'] },
+      { subject: 'Chemistry', chapter: 'Aldehydes, Ketones and Carboxylic Acids', aliases: ['aldehydes, ketones and carboxylic acids', 'aldehydes ketones', 'carbonyl', 'aldol', 'cannizzaro', 'carboxylic acid'] },
+      { subject: 'Chemistry', chapter: 'Compounds Containing Nitrogen', aliases: ['compounds containing nitrogen', 'amines', 'aniline', 'diazonium', 'gabriel phthalimide', 'hoffmann bromamide'] },
+      { subject: 'Chemistry', chapter: 'Polymers', aliases: ['polymers', 'polymer', 'nylon', 'bakelite', 'teflon', 'vulcanization'] },
+      { subject: 'Chemistry', chapter: 'Biomolecules', aliases: ['biomolecules', 'carbohydrates', 'glucose', 'fructose', 'amino acids', 'proteins', 'vitamins', 'nucleic acids'] },
+      { subject: 'Chemistry', chapter: 'Chemistry in Everyday Life', aliases: ['chemistry in everyday life', 'everyday life', 'analgesics', 'antibiotics', 'antacids', 'detergents'] },
+      { subject: 'Chemistry', chapter: 'Practical Organic Chemistry', aliases: ['practical organic chemistry', 'poc', 'lassaigne', 'kjeldahl', 'dumas', 'carius', 'chromatography'] },
+      // Mathematics
+      { subject: 'Mathematics', chapter: 'Sets and Relations', aliases: ['sets and relations', 'set theory', 'equivalence relation', 'venn diagram'] },
+      { subject: 'Mathematics', chapter: 'Logarithm', aliases: ['logarithm', 'logarithms', 'log equation'] },
+      { subject: 'Mathematics', chapter: 'Quadratic Equation and Inequalities', aliases: ['quadratic equation and inequalities', 'quadratic equation', 'quadratic equations', 'quadratic', 'inequalities', 'wavy curve'] },
+      { subject: 'Mathematics', chapter: 'Sequences and Series', aliases: ['sequences and series', 'sequence and series', 'progression', 'ap gp', 'am gm'] },
+      { subject: 'Mathematics', chapter: 'Mathematical Induction', aliases: ['mathematical induction', 'pmi'] },
+      { subject: 'Mathematics', chapter: 'Binomial Theorem', aliases: ['binomial theorem', 'binomial', 'multinomial'] },
+      { subject: 'Mathematics', chapter: 'Matrices and Determinants', aliases: ['matrices and determinants', 'matrices', 'determinants', 'cramer', 'cayley hamilton'] },
+      { subject: 'Mathematics', chapter: 'Permutations and Combinations', aliases: ['permutations and combinations', 'permutation and combination', 'p&c', 'pnc', 'derangement'] },
+      { subject: 'Mathematics', chapter: 'Probability', aliases: ['probability', 'bayes theorem', 'conditional probability', 'bernoulli trials'] },
+      { subject: 'Mathematics', chapter: 'Vector Algebra', aliases: ['vector algebra', 'vectors', 'scalar triple product', 'vector triple product'] },
+      { subject: 'Mathematics', chapter: '3D Geometry', aliases: ['3d geometry', 'three dimensional geometry', '3d', 'direction cosines', 'skew lines', 'plane and line'] },
+      { subject: 'Mathematics', chapter: 'Complex Numbers', aliases: ['complex numbers', 'complex number', 'argand', 'de moivre', 'cube roots of unity'] },
+      { subject: 'Mathematics', chapter: 'Statistics', aliases: ['statistics', 'variance', 'standard deviation', 'mean deviation'] },
+      { subject: 'Mathematics', chapter: 'Mathematical Reasoning', aliases: ['mathematical reasoning', 'tautology', 'contrapositive'] },
+      { subject: 'Mathematics', chapter: 'Trigonometric Ratio and Identities', aliases: ['trigonometric ratio and identities', 'trigonometric ratios', 'trigonometry', 'compound angles'] },
+      { subject: 'Mathematics', chapter: 'Trigonometric Equations', aliases: ['trigonometric equations', 'trigonometric equation', 'trig equation'] },
+      { subject: 'Mathematics', chapter: 'Inverse Trigonometric Functions', aliases: ['inverse trigonometric functions', 'inverse trigonometry', 'itf', 'arcsin'] },
+      { subject: 'Mathematics', chapter: 'Properties of Triangle', aliases: ['properties of triangle', 'solution of triangle', 'sot', 'pot', 'sine rule', 'cosine rule'] },
+      { subject: 'Mathematics', chapter: 'Height and Distance', aliases: ['height and distance', 'heights and distances', 'angle of elevation'] },
+      { subject: 'Mathematics', chapter: 'Straight Lines and Pair of Straight Lines', aliases: ['straight lines and pair of straight lines', 'straight lines', 'straight line', 'pair of straight lines', 'orthocentre', 'circumcentre'] },
+      { subject: 'Mathematics', chapter: 'Circle', aliases: ['circle', 'circles', 'radical axis', 'orthogonal circles'] },
+      { subject: 'Mathematics', chapter: 'Parabola', aliases: ['parabola', 'latus rectum', 'focal chord'] },
+      { subject: 'Mathematics', chapter: 'Ellipse', aliases: ['ellipse', 'eccentricity', 'auxiliary circle'] },
+      { subject: 'Mathematics', chapter: 'Hyperbola', aliases: ['hyperbola', 'rectangular hyperbola', 'asymptotes'] },
+      { subject: 'Mathematics', chapter: 'Functions', aliases: ['functions', 'domain and range', 'periodic function', 'inverse function'] },
+      { subject: 'Mathematics', chapter: 'Limits, Continuity and Differentiability', aliases: ['limits, continuity and differentiability', 'limits continuity differentiability', 'lcd', 'limits', 'continuity', 'differentiability', 'l hospital'] },
+      { subject: 'Mathematics', chapter: 'Differentiation', aliases: ['differentiation', 'method of differentiation', 'mod', 'implicit differentiation'] },
+      { subject: 'Mathematics', chapter: 'Application of Derivatives', aliases: ['application of derivatives', 'aod', 'maxima and minima', 'tangent and normal', 'rolle', 'lagrange'] },
+      { subject: 'Mathematics', chapter: 'Indefinite Integrals', aliases: ['indefinite integrals', 'indefinite integration', 'indefinite integral'] },
+      { subject: 'Mathematics', chapter: 'Definite Integration', aliases: ['definite integration', 'definite integral', 'definite integrals', 'leibniz', 'walli'] },
+      { subject: 'Mathematics', chapter: 'Area Under The Curves', aliases: ['area under the curves', 'area under curve', 'area under curves', 'auc'] },
+      { subject: 'Mathematics', chapter: 'Differential Equations', aliases: ['differential equations', 'differential equation', 'integrating factor', 'linear differential'] }
+    ];
+
+    function normalizeChapterMatchText(raw = '') {
+      return String(raw || '')
+        .replace(/\.pdf$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\bcleaned\b/gi, ' ')
+        .replace(/[^a-zA-Z0-9&\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
+    function matchCanonicalJeeChapter(rawText = '', subjectHint = '') {
+      const cleaned = normalizeChapterMatchText(rawText);
+      if (!cleaned) return null;
+      const padded = ` ${cleaned} `;
+      let best = null;
+
+      for (const rule of JEE_CHAPTER_ALIAS_RULES) {
+        if (subjectHint && rule.subject !== subjectHint) continue;
+        let score = 0;
+        const chapNorm = normalizeChapterMatchText(rule.chapter);
+        if (chapNorm && padded.includes(` ${chapNorm} `)) {
+          score += 30 + chapNorm.length * 0.25;
+        }
+        for (const alias of rule.aliases) {
+          const a = normalizeChapterMatchText(alias);
+          if (!a) continue;
+          if (padded.includes(` ${a} `)) {
+            const wordCount = a.split(' ').length;
+            score += (wordCount >= 2 ? 18 : 10) + Math.min(8, a.length * 0.3);
+          }
+        }
+        if (score > 0) {
+          if (!best || score > best.score) {
+            best = { subject: rule.subject, chapter: rule.chapter, score };
+          }
+        }
+      }
+
+      // Retry across all subjects if subjectHint filtered out a valid match
+      if (!best && subjectHint) {
+        return matchCanonicalJeeChapter(rawText, '');
+      }
+      return best;
+    }
+
     function detectPdfMetadata(pdfName = '', sampleText = '') {
       const hay = `${pdfName} ${sampleText}`.toLowerCase();
       let subject = '';
@@ -6797,7 +7222,7 @@
 
       let moduleType = '';
       if (/\bsqb\b|student\s*question\s*bank/i.test(hay)) moduleType = 'SQB';
-      else if (/\bgrp\b|guided\s*revision/i.test(hay)) moduleType = 'GRP';
+      else if (/\b(?:grp|gr)\b|guided\s*revision/i.test(hay)) moduleType = 'GRP';
       else if (/\brace\b/i.test(hay)) moduleType = 'RACE';
       else if (/\bpyq\b|previous\s*year/i.test(hay)) moduleType = 'PYQs';
       else if (/\b(?:mock|test|mathongo|score)\b/i.test(hay)) moduleType = 'Tests';
@@ -6805,7 +7230,15 @@
 
       let chapter = '';
       const topicMatch = sampleText.match(/Topic\s*:\s*([^\n]{3,60})/i);
-      if (topicMatch) {
+      const topicMatchRes = topicMatch ? matchCanonicalJeeChapter(topicMatch[1], subject) : null;
+      const fileMatchRes = pdfName ? matchCanonicalJeeChapter(pdfName, subject) : null;
+      const headerMatchRes = (!topicMatchRes && !fileMatchRes && sampleText) ? matchCanonicalJeeChapter(sampleText.slice(0, 400), subject) : null;
+      const chosenMatch = fileMatchRes || topicMatchRes || headerMatchRes;
+
+      if (chosenMatch) {
+        chapter = chosenMatch.chapter;
+        if (!subject) subject = chosenMatch.subject;
+      } else if (topicMatch) {
         chapter = topicMatch[1].replace(/\s+/g, ' ').trim();
       } else if (pdfName) {
         chapter = pdfName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -7324,8 +7757,8 @@
           const rText = rows[i].text;
           const switched = detectSection(rText);
 
-          // If we are inside EXERCISE-S (Subjective) and the next rows are inline numbered answers (no Que./Ans. grid)
-          if (switched && currentSectionName === 'EXERCISE-S') {
+          // If we are inside EXERCISE-S / EXERCISE-S-1 / EXERCISE-S-2 (Subjective) and the next rows are inline numbered answers (no Que./Ans. grid)
+          if (switched && /^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName || '')) {
             const hasGridAhead = rows.slice(i + 1, i + 4).some((r) => /^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(r.items[0]?.str || ''));
             if (!hasGridAhead) {
               i = await parseInlineSubjectiveRows(i + 1);
@@ -7336,7 +7769,7 @@
           // Inline numbered parenthesized keys on any row (e.g. "1. (3) 2. (2) 3. (3) 4. (3)", "7. (1)", "9. (C)", "10. (A,C,D)" — including OCR lines where "." is dropped or "(1)" is read as "(l)"/"(I)")
           if (!switched && !/^(?:Q\.?|Que\.?|Q\s*No\.?|A\.|Ans\.?|Sol(?:ution)?\.?)\b/i.test(rText.trim())) {
             const beforeSol = rText.split(/\bSol(?:ution)?\.?\s+/i)[0];
-            const inlineKeyRe = /(?:^|\s)(\d{1,3})(?:\s*[\.,:]\s*|\s+)(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?|[lI|])\s*\)/gi;
+            const inlineKeyRe = /(?:^|\s)(\d{1,3})(?:\s*[\.,:]\s*|\s+)(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|\d+(?:\s*,\s*\d+)+|-?\d+(?:\.\d+)?\s*(?:to|[-–—])\s*-?\d+(?:\.\d+)?|-?\d+(?:\.\d+)?|[lI|])\s*\)/gi;
             const rowKeyHits = [];
             let ikm;
             while ((ikm = inlineKeyRe.exec(beforeSol)) !== null) {
@@ -8076,9 +8509,9 @@
       const offCanvas = document.createElement('canvas');
       const offCtx = offCanvas.getContext('2d');
 
-      const sectionBreakRegex = /(?:\bEXERCISE\s*(?:#|:|-|\()?\s*(?:J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCED)?|JM|JA|O|S|[IVX]+|\d+)\)?|\b(?:SECTION|PART)\s*[-–—:\s]*(?:[IVX]+|\d+)(?:\s*\([ivx]+\))?(?:\s*[:\(]|$)|\bMaximum\s+Marks\s*:|\b(?:Linked\s+Comprehension|Multiple\s+Correct\s+Answer|Single\s+Correct\s+Answer|Integer\s+Type|Numerical\s+Value\s+Type|Matrix\s+Match\s+Type|Subjective\s+Type|Comprehension\s+Type)\b|^This\s+section\s+contains\b)/i;
+      const sectionBreakRegex = /(?:\bEXERCISE\s*(?:#|:|-|\()?\s*(?:J(?:EE)?[\s-]*MAINS?|MAINS?|IIT[\s-]*QUESTIONS?|J(?:EE)?[\s-]*ADV(?:ANCED)?|ADV(?:ANCED)?|JM|JA|O|S|[IVX]+|\d+)\)?|\b(?:SECTION|PART)\s*[-–—:\s]*(?:[IVX]+|\d+)(?:\s*\([ivx]+\))?(?:\s*[:\(]|$)|\bMaximum\s+Marks\s*:|\b(?:Linked\s+Comprehension|Multiple\s+Correct\s+Answer|Single\s+Correct\s+Answer|Integer\s+Type|Numerical\s+Value\s+Type|Matrix\s+Match\s+Type|Subjective\s+Type|Comprehension\s+Type)\b|^This\s+section\s+contains\b)/i;
       const paraHeaderRegex = /(?:^(?:Paragraph|Passage|Comprehension|Question\s+Stem)\b|\b(?:Paragraph|Passage|Comprehension|Question\s+Stem|Stem)\s+(?:for|based\s+on)\s+Q)/i;
-      const answerKeyHeaderRegex = /(?:^(?:ANSWER[\s\-–—]*KEY|ANSWERS(?:\s+KEY)?|KEY\s*TO\s*(?:QUESTIONS|EXERCISES?)|HINTS?\s*(?:&|AND)\s*SOLUTIONS?|HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?|SOLUTIONS?)\s*[:\-–—]?$|\bANSWER[\s\-–—]*KEY\s*$)/i;
+      const answerKeyHeaderRegex = /(?:^(?:ANSWER[\s\-–—]*KEY|ANSWERS(?:\s+KEY)?|KEY\s*TO\s*(?:QUESTIONS|EXERCISES?)|HINTS?\s*(?:&|AND)\s*SOLUTIONS?|HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?)\b|\bANSWER[\s\-–—]*KEY\s*$|^SOLUTIONS?\s*[:\-–—]?$)/i;
       let activeSectionName = '';
       let activeTestGroup = '';
       let seenQNumsInTestGroup = new Set();
@@ -8212,7 +8645,8 @@
         // When cropping questions, automatically skip Answer Key / Solutions pages (or stop above mid-page Answer Key headers)
         if (!isSolutionMode) {
           const ansHdrLine = allLines.find((ln) => ln.text.length <= 75 && !/^[a-z]/.test(ln.text.trim()) && answerKeyHeaderRegex.test(ln.text.trim()));
-          const ansGridRow = allLines.find((ln) => /^Ans\.?\s+(?:[A-D](?:\s*,\s*[A-D])*|\([A-D]\)|-?\d+(?:\.\d+)?)(?:\s+(?:[A-D](?:\s*,\s*[A-D])*|\([A-D]\)|-?\d+(?:\.\d+)?)){2,}/i.test(ln.text));
+          const hasQueGridRow = allLines.some((ln) => /^(?:Q\.?|Que\.?|Q\s*No\.?)\s+\d{1,3}(?:\s+\d{1,3}){1,}/i.test(ln.text));
+          const ansGridRow = allLines.find((ln) => /^(?:A\.|Ans\.?|Answer\.?)\s+(?:[A-D](?:\s*,\s*[A-D])*|\([A-D]\)|-?\d+(?:\.\d+)?|[A-D]\s*->)(?:\s+(?:[A-D](?:\s*,\s*[A-D])*|\([A-D]\)|-?\d+(?:\.\d+)?|[A-D]\s*->)){1,}/i.test(ln.text));
           const hasSolLine = allLines.some((ln) => /^Sol(?:ution)?\.?\s+/i.test(ln.text));
           const hasNumberedKeyLine = allLines.some((ln) => /^\d{1,3}\.\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(ln.text));
           const denseAnsRows = allLines.filter((ln) => isInlineAnswerKeyLine(ln.text)).length;
@@ -8223,7 +8657,7 @@
               continue;
             }
             effectiveBottomLimit = Math.min(effectiveBottomLimit, ansHdrLine.minY - 10);
-          } else if (ansGridRow && ansGridRow.y <= pageH * 0.35) {
+          } else if (ansGridRow && (hasQueGridRow || ansGridRow.y <= pageH * 0.35)) {
             hitAnswerKeySection = true;
             skippedAnswerKeyPages++;
             continue;
@@ -8300,26 +8734,36 @@
                 if (prevLine && prevLine.y < lines[i].y - 4) {
                   yTop = Math.max(yTop, Math.min(lines[i].minY, prevLine.y + 2));
                 }
-                matches.push({ qNum, lineIdx: i, yTop, section: lineSectionMap[i] || activeSectionName });
+                matches.push({ qNum, lineIdx: i, yTop, startX: firstItem ? firstItem.x : colLeftPx, section: lineSectionMap[i] || activeSectionName });
               }
             }
           }
 
-          // Filter out stray ghost question numbers (e.g., wrapped exponent "m/s 2 ." or stray "1." / "6." inside a question)
-          // when inside a named multi-test group (like RACE # 25, 58, 64, 71) with no section reset.
-          if (!isSolutionMode && activeTestGroup && matches.length > 0) {
-            const tgKey = `${activeTestGroup}||${activeSectionName || ''}`;
-            if (tgKey !== seenQNumsTestGroupKey) {
-              seenQNumsInTestGroup = new Set();
-              seenQNumsTestGroupKey = tgKey;
-            }
+          // Filter out stray ghost question numbers (e.g., indented reagent steps "1. C2H5MgBr / 2. H2O" inside Q13,
+          // wrapped exponent "m/s 2 ." or stray "1." / "6." inside a question) across both multi-test and exercise PDFs.
+          if (!isSolutionMode && matches.length > 0) {
+            const colW = colRightPx - colLeftPx;
+            const minColStartX = Math.min(...matches.map((m) => m.startX ?? colLeftPx));
             const cleanMatches = [];
             for (let mi = 0; mi < matches.length; mi++) {
               const curM = matches[mi];
+              const tgKey = `${activeTestGroup || '__main__'}||${curM.section || ''}`;
+              if (tgKey !== seenQNumsTestGroupKey) {
+                seenQNumsInTestGroup = new Set();
+                seenQNumsTestGroupKey = tgKey;
+              }
               const nextM = mi + 1 < matches.length ? matches[mi + 1] : null;
               const prevQNum = cleanMatches.length > 0
                 ? cleanMatches[cleanMatches.length - 1].qNum
                 : (seenQNumsInTestGroup.size > 0 ? Math.max(...seenQNumsInTestGroup) : 0);
+              // Drop indented reagent/sub-step numbers far to the right of the column's question margin
+              if (matches.length >= 2 && (curM.startX - minColStartX) > colW * 0.12) {
+                continue;
+              }
+              // Drop out-of-order numbers sandwiched between consecutive question numbers (e.g. 13 -> 1 -> 2 -> 14)
+              if (prevQNum > 0 && curM.qNum <= prevQNum && nextM && nextM.qNum > prevQNum) {
+                continue;
+              }
               // Drop duplicate qNum already seen in this testGroup + section (e.g. stray "2." after Q10 or stray "1." between Q8 & Q9)
               if (seenQNumsInTestGroup.has(curM.qNum)) continue;
               // Drop isolated forward-jump spike (e.g. 1 -> 6 -> 2 -> 3 -> 4 -> 5 -> 6 in RACE # 58)
@@ -8554,7 +8998,7 @@
         const qText = it.text || '';
         const hasLetterOpts = /\([A-D]\)/i.test(qText);
         const hasNumberOpts = /\(1\)[\s\S]{0,800}\(2\)/i.test(qText) || (/(?:^|\s)\(1\)/.test(qText) && /(?:^|\s)\(2\)/.test(qText));
-        const isSubjSec = /^EXERCISE-S$/i.test(it.section || '') || /subjective/i.test(it.section || '');
+        const isSubjSec = /^EXERCISE-S(?:-\d+)?$/i.test(it.section || '') || /subjective/i.test(it.section || '');
         const stagedObj = {
           sourceDocName: docName,
           qNum: assignedQNum,
@@ -10014,19 +10458,97 @@ CRITICAL RULES FOR ZERO MISTAKES:
       return { total, solved, attempts, correct, wrong, pctSolved, accuracy };
     }
 
+    function sortFoldersByOrder(list) {
+      return [...list].sort((a, b) => {
+        const ao = Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER;
+        const bo = Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER;
+        if (ao !== bo) return ao - bo;
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+    }
+
+    function bindFolderDragAndDrop(container, onReordered) {
+      if (!container) return;
+      let dragId = null;
+      const cards = container.querySelectorAll('[data-drag-folder-id]');
+      cards.forEach((card) => {
+        card.addEventListener('dragstart', (e) => {
+          dragId = card.dataset.dragFolderId;
+          card.classList.add('opacity-50');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', dragId);
+          }
+        });
+        card.addEventListener('dragend', () => {
+          dragId = null;
+          cards.forEach((c) => c.classList.remove('opacity-50', 'ring-2', 'ring-blue-500'));
+        });
+        card.addEventListener('dragover', (e) => {
+          if (!dragId || dragId === card.dataset.dragFolderId) return;
+          const src = state.folders.find((f) => f.id === dragId);
+          const dst = state.folders.find((f) => f.id === card.dataset.dragFolderId);
+          if (!src || !dst) return;
+          if ((src.parentId || '') !== (dst.parentId || '')) return;
+          if (!(src.parentId || '') && Boolean(src.isBook) !== Boolean(dst.isBook)) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          card.classList.add('ring-2', 'ring-blue-500');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('ring-2', 'ring-blue-500');
+        });
+        card.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          card.classList.remove('ring-2', 'ring-blue-500');
+          const targetId = card.dataset.dragFolderId;
+          const srcId = dragId || e.dataTransfer?.getData('text/plain');
+          if (!srcId || !targetId || srcId === targetId) return;
+          const src = state.folders.find((f) => f.id === srcId);
+          const dst = state.folders.find((f) => f.id === targetId);
+          if (!src || !dst) return;
+          const parentId = src.parentId || '';
+          if (parentId !== (dst.parentId || '')) return;
+          if (!parentId && Boolean(src.isBook) !== Boolean(dst.isBook)) return;
+
+          const siblings = sortFoldersByOrder(
+            state.folders.filter((f) => (f.parentId || '') === parentId && (parentId ? true : Boolean(f.isBook) === Boolean(src.isBook)))
+          );
+          const fromIdx = siblings.findIndex((f) => f.id === srcId);
+          const toIdx = siblings.findIndex((f) => f.id === targetId);
+          if (fromIdx < 0 || toIdx < 0) return;
+
+          const [moved] = siblings.splice(fromIdx, 1);
+          siblings.splice(toIdx, 0, moved);
+          for (let i = 0; i < siblings.length; i++) {
+            siblings[i].order = i * 10;
+            await saveFolderToDB(siblings[i]);
+          }
+          showToast('Folder order updated', 'success');
+          if (typeof onReordered === 'function') onReordered();
+        });
+      });
+    }
+
     function renderBookCardHtml(f, mode = 'bank') {
       const qs = getQuestionsInFolder(f.id, true);
       const st = computeGroupStats(qs);
       const subCount = state.folders.filter((x) => x.parentId === f.id).length;
       const grad = BOOK_THEMES[f.theme] || BOOK_THEMES.indigo;
+      const dragAttrs = mode === 'bank'
+        ? `draggable="true" data-drag-folder-id="${escapeHtml(f.id)}" title="Drag to reorder"`
+        : '';
 
       if (f.isBook) {
         return `
-          <div class="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-200 flex flex-col justify-between min-h-[250px] bg-gradient-to-br ${grad} cursor-pointer" data-open-folder="${escapeHtml(f.id)}" data-folder-ctx="${mode}">
+          <div class="group relative rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all duration-200 flex flex-col justify-between min-h-[250px] bg-gradient-to-br ${grad} cursor-pointer" data-open-folder="${escapeHtml(f.id)}" data-folder-ctx="${mode}" ${dragAttrs}>
             ${f.coverImageDataUrl ? `<img src="${f.coverImageDataUrl}" alt="${escapeHtml(f.name)}" class="absolute inset-0 w-full h-full object-cover opacity-35 group-hover:scale-105 transition duration-300" />` : ''}
             <div class="relative z-10 p-4 flex items-center justify-between">
               <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-xs">ExamForge Book</span>
-              <span class="text-xl">${escapeHtml(f.icon || '📘')}</span>
+              <div class="flex items-center gap-1.5">
+                ${mode === 'bank' ? '<span class="text-white/60 hover:text-white cursor-grab text-xs px-1 select-none" title="Drag to reorder">⋮⋮</span>' : ''}
+                <span class="text-xl">${escapeHtml(f.icon || '📘')}</span>
+              </div>
             </div>
             <div class="relative z-10 p-4 pt-2 space-y-2">
               <h3 class="text-lg font-extrabold leading-tight tracking-tight">${escapeHtml(f.name)}</h3>
@@ -10053,7 +10575,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
 
       return `
-        <div class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3" data-open-folder="${escapeHtml(f.id)}" data-folder-ctx="${mode}">
+        <div class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col justify-between gap-3" data-open-folder="${escapeHtml(f.id)}" data-folder-ctx="${mode}" ${dragAttrs}>
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xl shrink-0">${escapeHtml(f.icon || '📁')}</div>
@@ -10062,6 +10584,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <p class="text-[11px] text-slate-500 truncate">${st.total} Qs${subCount > 0 ? ` • ${subCount} subfolder${subCount > 1 ? 's' : ''}` : ''}</p>
               </div>
             </div>
+            ${mode === 'bank' ? '<span class="text-slate-400 hover:text-slate-600 cursor-grab text-xs px-1 select-none shrink-0" title="Drag to reorder">⋮⋮</span>' : ''}
           </div>
           <div class="space-y-1.5">
             <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
@@ -10122,8 +10645,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const curId = state.bankOpenFolderId;
 
       if (!curId) {
-        const rootBooks = state.folders.filter((f) => !f.parentId && f.isBook);
-        const rootFolders = state.folders.filter((f) => !f.parentId && !f.isBook);
+        const rootBooks = sortFoldersByOrder(state.folders.filter((f) => !f.parentId && f.isBook));
+        const rootFolders = sortFoldersByOrder(state.folders.filter((f) => !f.parentId && !f.isBook));
 
         container.innerHTML = `
           <div class="space-y-5">
@@ -10131,7 +10654,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               <div class="flex items-center justify-between mb-3">
                 <div>
                   <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">My Bookshelf</p>
-                  <h2 class="text-base font-bold text-slate-900">Custom Revision Books</h2>
+                  <h2 class="text-base font-bold text-slate-900">Custom Revision Books <span class="text-[11px] font-normal text-slate-400 ml-1">• Drag ⋮⋮ to reorder</span></h2>
                 </div>
                 <button type="button" id="books-create-quick-btn" class="text-xs font-semibold text-blue-600 hover:text-blue-800">+ Create Book</button>
               </div>
@@ -10143,7 +10666,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
             ${rootFolders.length > 0 ? `
               <div>
-                <h2 class="text-sm font-bold text-slate-800 mb-2.5">Folders</h2>
+                <h2 class="text-sm font-bold text-slate-800 mb-2.5">Folders <span class="text-[11px] font-normal text-slate-400 ml-1">• Drag ⋮⋮ to reorder</span></h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                   ${rootFolders.map((f) => renderBookCardHtml(f, 'bank')).join('')}
                 </div>
@@ -10151,6 +10674,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>`;
         const quickBtn = document.getElementById('books-create-quick-btn');
         if (quickBtn) quickBtn.addEventListener('click', () => openFolderModal(null, ''));
+        bindFolderDragAndDrop(container, renderBankBooksPanel);
         return;
       }
 
@@ -10158,7 +10682,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const folder = state.folders.find((f) => f.id === curId);
       if (!folder) { state.bankOpenFolderId = ''; renderBankBooksPanel(); return; }
       const crumbs = buildFolderBreadcrumbs(curId);
-      const children = state.folders.filter((f) => f.parentId === curId);
+      const children = sortFoldersByOrder(state.folders.filter((f) => f.parentId === curId));
       const directQs = getQuestionsInFolder(curId, false);
       state.bankLastVisibleIds = directQs.map((q) => q.id);
       const allQs = getQuestionsInFolder(curId, true);
@@ -10209,6 +10733,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           showToast('Deleted folder', 'info');
         }, true);
       });
+      bindFolderDragAndDrop(container, renderBankBooksPanel);
     }
 
     function renderSubjectHeaderBanner(subj, qs, backAttr, pracBtnId) {
@@ -10322,6 +10847,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       if (!subj) {
         const subjects = Array.from(new Set([
+          ...Object.keys(JEE_CHAPTER_SECTIONS_DEFAULT),
+          ...Object.keys(state.categories?.tree || {}),
           ...practiceQsAll.map((q) => q.subject || 'General'),
           ...savedTestsAll.map((t) => t.subject).filter((s) => s && s !== 'All Subjects (PCM)'),
           ...state.hierFolders.map((f) => f.subject).filter(Boolean)
@@ -10333,6 +10860,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               const ts = savedTestsAll.filter((t) => t.subject === s);
               const st = computeGroupStats(qs);
               const chapSet = new Set([
+                ...(JEE_CHAPTER_SECTIONS_DEFAULT[s] ? JEE_CHAPTER_SECTIONS_DEFAULT[s].flatMap((sec) => sec.chapters) : []),
+                ...Object.keys(state.categories?.tree?.[s] || {}),
                 ...qs.map((q) => q.topic).filter(Boolean),
                 ...ts.map((t) => t.topic).filter(Boolean),
                 ...state.hierFolders.filter((f) => f.level === 'chapter' && f.subject === s).map((f) => f.topic)
@@ -10378,58 +10907,86 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>
         </div>`;
 
-      // Level 1: Chapters (ABOVE Module / GRP / SQB / RACE) — ExamGOAL Sleek Bar Rows
+      // Level 1: Chapters (ABOVE Module / GRP / SQB / RACE) — ExamGOAL Grouped Sections
       if (!chap) {
         const chapters = Array.from(new Set([
+          ...(JEE_CHAPTER_SECTIONS_DEFAULT[subj] ? JEE_CHAPTER_SECTIONS_DEFAULT[subj].flatMap((sec) => sec.chapters) : []),
+          ...Object.keys(state.categories?.tree?.[subj] || {}),
           ...subjQs.map((q) => q.topic).filter(Boolean),
           ...subjTests.map((t) => t.topic).filter(Boolean),
           ...state.hierFolders.filter((f) => f.level === 'chapter' && f.subject === subj).map((f) => f.topic)
-        ])).sort();
+        ]));
+        const chapQuery = (state.bankChapterSearch || '').trim().toLowerCase();
+        const sections = getSubjectChapterSections(subj, chapters);
         const directSubjQs = subjQs.filter((q) => !q.topic);
         const directSubjTests = subjTests.filter((t) => !t.topic);
         const sortedDirect = sortAndFilterQuestions(directSubjQs, 'bank');
         state.bankLastVisibleIds = sortedDirect.map((q) => q.id);
         const accent = getBarAccentClass(subj, 'chapter');
 
-        container.innerHTML = `
-          ${renderSubjectHeaderBanner(subj, subjQs, 'data-bank-nav="root"', 'bank-prac-subj-all')}
-          <div class="space-y-4">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Chapters (${chapters.length}) <span class="font-normal normal-case text-slate-400">• Right-click any bar for Move/Merge/Split/Delete</span></p>
-                <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(subj)}" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">+ Add Chapter</button>
+        const renderChapterCard = (ch) => {
+          const chQs = subjQs.filter((q) => (q.topic || '') === ch);
+          const chTs = subjTests.filter((t) => (t.topic || '') === ch);
+          const st = computeGroupStats(chQs);
+          const modList = Array.from(new Set([
+            ...chQs.map((q) => q.module).filter(Boolean),
+            ...chTs.map((t) => t.module).filter(Boolean)
+          ])).sort();
+          return `
+            <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-4 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-bank-open-chap="${escapeHtml(ch)}" ${hfCardAttrs('chapter', subj, ch, '', '')}>
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-700 transition">${escapeHtml(ch)}</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5 truncate">${modList.length ? modList.join(' • ') : 'Open chapter'}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <div class="text-right">
+                  ${chQs.length > 0 ? `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>` : ''}
+                  ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
+                  ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">0 Qs</span>` : ''}
+                </div>
+                <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
+              </div>
+            </div>`;
+        };
+
+        const renderedSections = sections.map((sec) => {
+          const filteredChaps = chapQuery
+            ? sec.chapters.filter((ch) => ch.toLowerCase().includes(chapQuery))
+            : sec.chapters;
+          if (filteredChaps.length === 0) return '';
+          return `
+            <div class="space-y-2.5" data-chap-sec-wrap="${escapeHtml(sec.id)}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0" data-sec-header="${escapeHtml(sec.id)}">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500" data-sec-title="${escapeHtml(sec.id)}">${escapeHtml(sec.name)}</h3>
+                  <span class="text-[11px] font-semibold text-slate-400">(${filteredChaps.length})</span>
+                  <button type="button" data-rename-sec="${escapeHtml(sec.id)}" data-rename-sec-cur="${escapeHtml(sec.name)}" class="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-blue-600 transition" title="Rename section">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                ${chapters.map((ch) => {
-                  const chQs = subjQs.filter((q) => (q.topic || '') === ch);
-                  const chTs = subjTests.filter((t) => (t.topic || '') === ch);
-                  const st = computeGroupStats(chQs);
-                  const modList = Array.from(new Set([
-                    ...chQs.map((q) => q.module).filter(Boolean),
-                    ...chTs.map((t) => t.module).filter(Boolean)
-                  ])).sort();
-                  return `
-                    <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-4 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-bank-open-chap="${escapeHtml(ch)}" ${hfCardAttrs('chapter', subj, ch, '', '')}>
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
-                        <div class="min-w-0">
-                          <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-700 transition">${escapeHtml(ch)}</h3>
-                          <p class="text-[11px] text-slate-500 mt-0.5 truncate">${modList.length ? modList.join(' • ') : 'Open chapter'}</p>
-                        </div>
-                      </div>
-                      <div class="flex items-center gap-2.5 shrink-0">
-                        <div class="text-right">
-                          ${chQs.length > 0 ? `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>` : ''}
-                          ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
-                          ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">Empty</span>` : ''}
-                        </div>
-                        <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
-                      </div>
-                    </div>`;
-                }).join('')}
-                ${chapters.length === 0 ? '<div class="col-span-full bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No chapters yet. Click <strong>+ Add Chapter</strong> to create one.</div>' : ''}
+                ${filteredChaps.map(renderChapterCard).join('')}
+              </div>
+            </div>`;
+        }).join('');
+
+        container.innerHTML = `
+          ${renderSubjectHeaderBanner(subj, subjQs, 'data-bank-nav="root"', 'bank-prac-subj-all')}
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-sm">
+                <input type="text" id="bank-chap-search" value="${escapeHtml(state.bankChapterSearch || '')}" placeholder="Search chapters..." class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Right-click any chapter for Move/Merge/Split/Delete</span>
+                <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(subj)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">+ Add Chapter</button>
               </div>
             </div>
+            ${renderedSections || '<div class="bg-white rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No chapters match your search.</div>'}
             ${directSubjTests.length > 0 ? `
               <div class="space-y-2 pt-2 border-t border-slate-200">
                 <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Mock Tests in ${escapeHtml(subj)} (${directSubjTests.length})</p>
@@ -10445,11 +11002,51 @@ CRITICAL RULES FOR ZERO MISTAKES:
               </div>` : ''}
           </div>`;
         document.getElementById('bank-prac-subj-all')?.addEventListener('click', () => startPracticeWithList(sortAndFilterQuestions(subjQs, 'bank'), subj));
+        const searchInp = document.getElementById('bank-chap-search');
+        if (searchInp) {
+          searchInp.addEventListener('input', (e) => {
+            const pos = e.target.selectionStart;
+            state.bankChapterSearch = e.target.value;
+            renderBankSubjectsPanel();
+            const restored = document.getElementById('bank-chap-search');
+            if (restored) { restored.focus(); restored.setSelectionRange(pos, pos); }
+          });
+        }
+        container.querySelectorAll('[data-rename-sec]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const secId = btn.dataset.renameSec;
+            const curName = btn.dataset.renameSecCur || '';
+            const hdr = container.querySelector(`[data-sec-header="${CSS.escape(secId)}"]`);
+            if (!hdr) return;
+            hdr.innerHTML = `
+              <input type="text" class="px-2.5 py-1 rounded-lg border border-blue-400 bg-white text-xs font-bold uppercase tracking-wider text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" value="${escapeHtml(curName)}" data-sec-edit-input="${escapeHtml(secId)}" />
+              <button type="button" data-sec-edit-save="${escapeHtml(secId)}" class="px-2 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">Save</button>
+              <button type="button" data-sec-edit-cancel="${escapeHtml(secId)}" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">Cancel</button>`;
+            const inp = hdr.querySelector(`[data-sec-edit-input="${CSS.escape(secId)}"]`);
+            if (inp) { inp.focus(); inp.select(); }
+            const commit = () => {
+              const val = (inp?.value || '').trim();
+              if (val) {
+                saveChapterSectionOverride(secId, val);
+                showToast(`Renamed section to "${val}"`, 'success');
+              }
+              renderBank();
+            };
+            hdr.querySelector(`[data-sec-edit-save="${CSS.escape(secId)}"]`)?.addEventListener('click', commit);
+            hdr.querySelector(`[data-sec-edit-cancel="${CSS.escape(secId)}"]`)?.addEventListener('click', () => renderBank());
+            inp?.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+              else if (ev.key === 'Escape') { ev.preventDefault(); renderBank(); }
+            });
+          });
+        });
         container.querySelectorAll('[data-bank-open-chap]').forEach((el) => el.addEventListener('click', () => {
           state.bankOpenChapter = el.dataset.bankOpenChap; state.bankOpenModule = ''; state.bankOpenExercise = ''; renderBank();
         }));
         bindFolderTestBarActions(container);
         bindSortFilterBar(container, 'bank', renderBank);
+        if (window.lucide) lucide.createIcons();
         return;
       }
 
@@ -10825,6 +11422,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       if (!subj) {
         const subjects = Array.from(new Set([
+          ...Object.keys(JEE_CHAPTER_SECTIONS_DEFAULT),
+          ...Object.keys(state.categories?.tree || {}),
           ...getUniqueValues('subject'),
           ...state.hierFolders.map((f) => f.subject).filter(Boolean)
         ])).sort();
@@ -10917,40 +11516,45 @@ CRITICAL RULES FOR ZERO MISTAKES:
       // Level 1: Chapters (ABOVE Module / GRP / SQB / RACE) + direct subject questions
       if (!chap) {
         const chapters = Array.from(new Set([
+          ...(JEE_CHAPTER_SECTIONS_DEFAULT[subj] ? JEE_CHAPTER_SECTIONS_DEFAULT[subj].flatMap((sec) => sec.chapters) : []),
+          ...Object.keys(state.categories?.tree?.[subj] || {}),
           ...subjQs.map((q) => q.topic).filter(Boolean),
           ...state.hierFolders.filter((f) => f.level === 'chapter' && f.subject === subj).map((f) => f.topic)
-        ])).sort();
+        ]));
+        const sections = getSubjectChapterSections(subj, chapters);
         const directSubjQs = subjQs.filter((q) => !q.topic);
+        const renderPracChapCard = (ch) => {
+          const chQs = subjQs.filter((q) => (q.topic || '') === ch);
+          const st = computeGroupStats(chQs);
+          const modList = Array.from(new Set(chQs.map((q) => q.module).filter(Boolean))).sort();
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3" ${hfCardAttrs('chapter', subj, ch, '', '')}>
+              <div class="cursor-pointer flex items-start gap-2.5" data-prac-open-ch="${escapeHtml(ch)}">
+                <span class="text-2xl">📘</span>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(ch)}</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${st.total} Qs${modList.length ? ` • ${modList.join(', ')}` : ''}</p>
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width:${st.pctSolved}%"></div></div>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-prac-open-ch="${escapeHtml(ch)}" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Open Folders (${modList.length}) →</button>
+                  <button type="button" data-prac-go-ch="${escapeHtml(ch)}" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-semibold transition">Practice</button>
+                </div>
+              </div>
+            </div>`;
+        };
         container.innerHTML = `
           ${renderSubjectHeaderBanner(subj, subjQs, 'data-prac-nav="root"', 'prac-subj-start-all')}
-          <div class="space-y-4">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Select Chapter</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                ${chapters.map((ch) => {
-                  const chQs = subjQs.filter((q) => (q.topic || '') === ch);
-                  const st = computeGroupStats(chQs);
-                  const modList = Array.from(new Set(chQs.map((q) => q.module).filter(Boolean))).sort();
-                  return `
-                    <div class="bg-white rounded-2xl border border-slate-200 hover:border-blue-400 p-4 shadow-xs hover:shadow-md transition flex flex-col justify-between gap-3" ${hfCardAttrs('chapter', subj, ch, '', '')}>
-                      <div class="cursor-pointer flex items-start gap-2.5" data-prac-open-ch="${escapeHtml(ch)}">
-                        <span class="text-2xl">📘</span>
-                        <div class="min-w-0">
-                          <h3 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(ch)}</h3>
-                          <p class="text-[11px] text-slate-500 mt-0.5">${st.total} Qs${modList.length ? ` • ${modList.join(', ')}` : ''}</p>
-                        </div>
-                      </div>
-                      <div class="space-y-2">
-                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width:${st.pctSolved}%"></div></div>
-                        <div class="flex items-center gap-2">
-                          <button type="button" data-prac-open-ch="${escapeHtml(ch)}" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Open Folders (${modList.length}) →</button>
-                          <button type="button" data-prac-go-ch="${escapeHtml(ch)}" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-semibold transition">Practice</button>
-                        </div>
-                      </div>
-                    </div>`;
-                }).join('')}
-              </div>
-            </div>
+          <div class="space-y-5">
+            ${sections.map((sec) => `
+              <div class="space-y-2.5">
+                <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${escapeHtml(sec.name)} <span class="font-semibold text-slate-400">(${sec.chapters.length})</span></p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  ${sec.chapters.map(renderPracChapCard).join('')}
+                </div>
+              </div>`).join('')}
             ${directSubjQs.length > 0 ? renderPracQuestionGrid(directSubjQs, subj, `Questions in ${subj}`) : ''}
           </div>`;
         document.getElementById('prac-subj-start-all').addEventListener('click', () => startPracticeWithList(sortAndFilterQuestions(subjQs, 'prac'), subj));
@@ -15036,6 +15640,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             activityDays: getActivityMap(),
             bookmarkGroups: getBookmarkGroups(),
             practiceSettings: getPracticeSettings(),
+            chapterSections: getChapterSectionOverrides(),
             theme: localStorage.getItem('examforge_theme') || 'light',
             pdfs: pdfManifest
           };
@@ -15084,7 +15689,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
           } else {
             parsed = JSON.parse(await file.text());
           }
-          if (parsed.categories?.tree) state.categories = parsed.categories;
+          if (parsed.categories?.tree) {
+            state.categories = parsed.categories;
+            mergeDefaultJeeChaptersIntoCategories();
+          }
+          if (parsed.chapterSections && typeof parsed.chapterSections === 'object') {
+            for (const [k, v] of Object.entries(parsed.chapterSections)) saveChapterSectionOverride(k, v);
+          }
           if (Array.isArray(parsed.folders)) { for (const f of parsed.folders) await saveFolderToDB(f); }
           if (Array.isArray(parsed.hierFolders)) {
             for (const hf of parsed.hierFolders) addHierFolderEntry(hf);
@@ -16689,14 +17300,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
       ctx.lineTo(r, size); ctx.quadraticCurveTo(0, size, 0, size - r);
       ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(4, Math.round(size * 0.1));
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(size * 0.28, size * 0.52);
-      ctx.lineTo(size * 0.44, size * 0.68);
-      ctx.lineTo(size * 0.74, size * 0.34);
-      ctx.stroke();
+      ctx.save();
+      const s = size / 100;
+      ctx.scale(s, s);
+      const anvilPath = new Path2D('M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z');
+      const handlePath = new Path2D('M60 19 L67 19 L74 71 L67 71 Z');
+      const headPath = new Path2D('M56 70 L84 68 L85 81 L57 83 Z');
+      ctx.fillStyle = '#ffffff';
+      ctx.fill(anvilPath);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = '#2563eb';
+      ctx.stroke(handlePath);
+      ctx.fill(handlePath);
+      ctx.stroke(headPath);
+      ctx.fill(headPath);
+      ctx.restore();
       return c.toDataURL('image/png');
     }
 
@@ -16742,27 +17361,30 @@ CRITICAL RULES FOR ZERO MISTAKES:
         document.head.appendChild(appleIcon);
       } catch (e) { console.warn('Manifest init skipped:', e); }
 
-      // Register offline Service Worker when hosted on https / localhost
+      // Register real ./sw.js Service Worker for full offline PWA support (browsers reject blob: SW URLs)
+      const updateNetStatusBadge = () => {
+        const el = document.getElementById('db-status-text');
+        if (!el) return;
+        const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
+        el.textContent = navigator.onLine ? base : `${base} (Offline)`;
+      };
+      window.addEventListener('online', () => {
+        updateNetStatusBadge();
+        showToast('Back online', 'info');
+      });
+      window.addEventListener('offline', () => {
+        updateNetStatusBadge();
+        showToast('You are offline — ExamForge is running locally from cache', 'info');
+      });
+      updateNetStatusBadge();
+
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-        try {
-          const swCode = `
-            const CACHE = 'examforge-pwa-v1';
-            self.addEventListener('install', (e) => { self.skipWaiting(); });
-            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-            self.addEventListener('fetch', (e) => {
-              if (e.request.method !== 'GET') return;
-              e.respondWith(
-                fetch(e.request).then((res) => {
-                  const copy = res.clone();
-                  caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-                  return res;
-                }).catch(() => caches.match(e.request))
-              );
-            });
-          `;
-          const swUrl = URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }));
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (e) { /* sandboxed preview */ }
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+          if (reg.active) {
+            const el = document.getElementById('db-status-text');
+            if (el && !navigator.onLine) el.textContent = 'Offline Ready • Local DB';
+          }
+        }).catch(() => {});
       }
 
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -16781,15 +17403,6 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const closePwaModal = () => document.getElementById('pwa-install-modal')?.classList.add('hidden');
       document.getElementById('pwa-modal-x')?.addEventListener('click', closePwaModal);
       document.getElementById('pwa-modal-close')?.addEventListener('click', closePwaModal);
-      document.getElementById('pwa-download-html-btn')?.addEventListener('click', () => {
-        const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'examforge.html';
-        a.click();
-        closePwaModal();
-        showToast('Downloaded examforge.html!');
-      });
 
       document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
         if (deferredPwaPrompt) {
