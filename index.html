@@ -4,19 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ForgePrep — PDF2CBT Studio</title>
-  <meta name="description" content="Turn any JEE or study PDF into an interactive NTA-style CBT mock test. Auto-crop questions, build a smart Question Bank, and sync across devices with zero login—100% free &amp; offline." />
+  <meta name="description" content="Turn any JEE or study PDF into an interactive Real CBT mock test. Auto-crop questions, build a smart Question Bank, and sync across devices with zero login—100% free &amp; offline." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ForgePrep" />
   <meta property="og:url" content="https://forgeprep.vercel.app/" />
   <meta property="og:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
-  <meta property="og:description" content="Auto-crop JEE &amp; coaching PDFs into NTA-style CBT mock tests with a Smart Question Bank, Paragraph bundling, and encrypted P2P device sync. 100% free, offline-first, zero login." />
+  <meta property="og:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank, Paragraph bundling, and encrypted P2P device sync. 100% free, offline-first, zero login." />
   <meta property="og:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="675" />
   <meta property="og:image:alt" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
-  <meta name="twitter:description" content="Auto-crop JEE &amp; coaching PDFs into NTA-style CBT mock tests with a Smart Question Bank and P2P sync. 100% free &amp; offline." />
+  <meta name="twitter:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank and P2P sync. 100% free &amp; offline." />
   <meta name="twitter:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
   <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
   <meta name="color-scheme" content="light dark" id="meta-color-scheme" />
@@ -144,65 +144,63 @@
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
 
-    /* Exact ALLEN / NTA CBT Palette Shapes & Interface Styles */
+    /* ForgePrep Real CBT Palette & Interface Styles */
     .nta-qbtn {
       width: 34px; height: 30px; font-size: 11px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: transform 0.1s ease, filter 0.1s ease;
+      cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
       position: relative; user-select: none; line-height: 1;
     }
-    .nta-qbtn:hover { transform: scale(1.06); filter: brightness(0.97); }
+    .nta-qbtn:hover { transform: scale(1.06); filter: brightness(0.96); }
     .nta-not-visited {
-      background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%);
-      color: #1f2937; border: 1px solid #b8c0cc; border-radius: 3px;
+      background: #f1f5f9;
+      color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
     }
     .nta-not-answered {
-      background: #e64a2e; color: #ffffff; border: none;
-      clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
-      padding-bottom: 3px;
+      background: #e11d48; color: #ffffff; border: none;
+      border-radius: 8px; box-shadow: inset 0 -2px 0 rgba(136, 19, 55, 0.35);
     }
     .nta-answered {
-      background: #4caf50; color: #ffffff; border: none;
-      clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%);
-      padding-top: 3px;
+      background: #059669; color: #ffffff; border: none;
+      border-radius: 8px; box-shadow: inset 0 -2px 0 rgba(6, 78, 59, 0.35);
     }
     .nta-marked {
-      background: #673ab7; color: #ffffff; border: none; border-radius: 9999px;
+      background: #7c3aed; color: #ffffff; border: none; border-radius: 9999px;
       width: 31px; height: 31px;
     }
     .nta-answered-marked {
-      background: #673ab7; color: #ffffff; border: none; border-radius: 9999px;
+      background: #6d28d9; color: #ffffff; border: none; border-radius: 9999px;
       width: 31px; height: 31px;
     }
     .nta-answered-marked::after {
-      content: ''; position: absolute; right: 0px; bottom: 0px;
+      content: ''; position: absolute; right: -1px; bottom: -1px;
       width: 10px; height: 10px; border-radius: 9999px;
-      background: #4caf50; border: 1.5px solid #ffffff;
+      background: #10b981; border: 1.5px solid #ffffff;
     }
-    .nta-current-ring { outline: 2px solid #1b72b6; outline-offset: 2px; }
+    .nta-current-ring { outline: 2px solid #4338ca; outline-offset: 2px; }
     .nta-sec-tab {
       position: relative; padding: 9px 14px; font-size: 11px; font-weight: 600;
-      color: #4b5563; white-space: nowrap; border-bottom: 3px solid transparent;
+      color: #475569; white-space: nowrap; border-bottom: 3px solid transparent;
       transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
       text-transform: uppercase; letter-spacing: 0.02em;
     }
-    .nta-sec-tab:hover { color: #1b72b6; background-color: #f8fafc; }
+    .nta-sec-tab:hover { color: #3730a3; background-color: #f8fafc; }
     .nta-sec-tab.active {
-      color: #1b72b6; font-weight: 700; border-bottom-color: #1b72b6; background-color: #f0f7fc;
+      color: #3730a3; font-weight: 700; border-bottom-color: #4338ca; background-color: #eef2ff;
     }
     .nta-numpad-box {
       width: 230px; background: #f8fafc; border: 1px solid #cbd5e1;
-      border-radius: 4px; padding: 8px; box-shadow: inset 0 1px 2px rgba(15,23,42,0.06);
+      border-radius: 10px; padding: 8px; box-shadow: inset 0 1px 2px rgba(15,23,42,0.06);
       user-select: none;
     }
     .nta-numpad-key {
-      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 3px;
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;
       font-size: 13px; font-weight: 700; color: #1e293b; padding: 7px 0;
       transition: background-color 0.1s ease, border-color 0.1s ease;
       box-shadow: 0 1px 0 rgba(15,23,42,0.05);
     }
-    .nta-numpad-key:hover { background: #e8f3fc; border-color: #1b72b6; color: #1b72b6; }
-    .nta-numpad-key:active { background: #dbeafe; transform: translateY(1px); }
+    .nta-numpad-key:hover { background: #eef2ff; border-color: #4338ca; color: #3730a3; }
+    .nta-numpad-key:active { background: #e0e7ff; transform: translateY(1px); }
     @media (max-width: 767px) {
       #nta-palette-aside.nta-mobile-open {
         display: flex !important;
@@ -217,7 +215,7 @@
       }
     }
 
-    /* ==================== DARK MODE (COMPREHENSIVE, REFINED, DISABLED IN NTA MODE) ==================== */
+    /* ==================== DARK MODE (COMPREHENSIVE, REFINED, DISABLED IN REAL CBT MODE) ==================== */
 
     /* ==================== SOFT (EYE-CARE GREY) THEME ==================== */
     html.soft-mode {
@@ -885,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.50</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.51</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -979,7 +977,7 @@
         <span id="header-page-title" class="text-sm font-bold text-slate-800 truncate">Home</span>
       </div>
       <div class="flex items-center gap-2">
-        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Toggle Dark Mode (disabled during NTA tests)">
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Toggle Dark Mode (disabled during Real CBT tests)">
           <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
           <span id="theme-toggle-label" class="hidden sm:inline">Dark</span>
         </button>
@@ -1684,7 +1682,7 @@
         </div>
       </div>
 
-      <!-- ExamGOAL-style Segmented Switcher -->
+      <!-- Segmented Switcher -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 shadow-xs">
           <button type="button" data-bank-subtab="subjects" class="bank-subtab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
@@ -1904,7 +1902,7 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3B: TESTS HUB (EXAMGOAL-STYLE) ==================== -->
+    <!-- ==================== VIEW 3B: TESTS HUB ==================== -->
     <section id="view-tests" class="view-section hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -1918,7 +1916,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <!-- ExamGOAL-style Left Sidebar -->
+        <!-- Tests Left Sidebar -->
         <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs space-y-4">
           <div>
             <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chapter &amp; Topic Wise Tests</p>
@@ -1998,7 +1996,7 @@
 
     <!-- ==================== VIEW 4: CUSTOM TEST (CBT) ==================== -->
     <section id="view-cbt" class="view-section hidden">
-      <!-- Subview A: ExamGOAL-Inspired Custom Test Builder -->
+      <!-- Subview A: Custom Test Builder -->
       <div id="cbt-setup-view" class="space-y-4 pb-24">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -2189,16 +2187,16 @@
         </div>
       </div>
 
-      <!-- Subview A2: Exact ALLEN / NTA Instructions Preface -->
+      <!-- Subview A2: Real CBT Instructions Preface -->
       <div id="nta-preface-view" class="hidden fixed inset-0 z-50 bg-[#f3f4f6] flex flex-col justify-between overflow-hidden select-none text-slate-900">
-        <!-- Bar 1: Official Blue Header -->
-        <div class="bg-[#1b72b6] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+        <!-- Bar 1: ForgePrep Real CBT Header -->
+        <div class="bg-[#1e293b] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0 shadow-xs">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-md bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
               <svg viewBox="0 0 100 100" class="w-5 h-5" fill="none">
                 <path d="M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z" fill="#ffffff"/>
-                <path d="M60 19 L67 19 L74 71 L67 71 Z" fill="#ffffff" stroke="#1b72b6" stroke-width="4.5" stroke-linejoin="round"/>
-                <path d="M56 70 L84 68 L85 81 L57 83 Z" fill="#ffffff" stroke="#1b72b6" stroke-width="4.5" stroke-linejoin="round"/>
+                <path d="M60 19 L67 19 L74 71 L67 71 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
+                <path d="M56 70 L84 68 L85 81 L57 83 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
               </svg>
             </div>
             <div class="leading-tight min-w-0">
@@ -2230,8 +2228,8 @@
             <div class="text-center border-b border-slate-200 pb-3">
               <h3 class="text-base sm:text-lg font-bold text-slate-900">Please read the instructions carefully</h3>
               <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-8 gap-y-1.5 text-xs font-semibold text-slate-700">
-                <span>Total Duration: <strong id="nta-pref-duration" class="text-[#1b72b6]">180 Minutes</strong></span>
-                <span>Total Questions: <strong id="nta-pref-qcount" class="text-[#1b72b6]">75</strong></span>
+                <span>Total Duration: <strong id="nta-pref-duration" class="text-[#3730a3]">180 Minutes</strong></span>
+                <span>Total Questions: <strong id="nta-pref-qcount" class="text-[#3730a3]">75</strong></span>
               </div>
             </div>
 
@@ -2239,37 +2237,37 @@
               <div>
                 <p class="font-bold text-slate-900 underline mb-2">General Instructions:</p>
                 <ol class="list-decimal pl-5 space-y-2.5">
-                  <li>The clock will be set at the server. The countdown timer at the top right corner of screen will display the remaining time available for you to complete the examination. When the timer reaches zero, the examination will end by itself. You need not terminate the examination or submit your paper.</li>
+                  <li>The countdown timer at the top right shows your remaining exam time. When the timer reaches zero, your attempt is automatically submitted and scored.</li>
                   <li>
-                    The Question Palette displayed on the right side of screen will show the status of each question using one of the following symbols:
+                    The Question Palette on the right tracks the live status of each question:
                     <div class="mt-3 space-y-2 pl-1 text-xs">
-                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-visited shrink-0" style="width:28px;height:24px;cursor:default;">1</span> <span>You have not visited the question yet.</span></div>
-                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-answered shrink-0" style="width:28px;height:24px;cursor:default;">2</span> <span>You have not answered the question.</span></div>
-                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered shrink-0" style="width:28px;height:24px;cursor:default;">3</span> <span>You have answered the question.</span></div>
-                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-marked shrink-0" style="width:26px;height:26px;cursor:default;">4</span> <span>You have NOT answered the question, but have marked the question for review.</span></div>
-                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered-marked shrink-0" style="width:26px;height:26px;cursor:default;">5</span> <span>The question(s) "Answered and Marked for Review" will be considered for evaluation.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-visited shrink-0" style="width:28px;height:24px;cursor:default;">1</span> <span>Not visited yet.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-answered shrink-0" style="width:28px;height:24px;cursor:default;">2</span> <span>Visited, no saved answer yet.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered shrink-0" style="width:28px;height:24px;cursor:default;">3</span> <span>Answered and saved.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-marked shrink-0" style="width:26px;height:26px;cursor:default;">4</span> <span>Marked for review without an answer.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered-marked shrink-0" style="width:26px;height:26px;cursor:default;">5</span> <span>Answered and marked for review (included in final scoring).</span></div>
                     </div>
                   </li>
-                  <li>The <strong>Marked for Review</strong> status for a question simply indicates that you would like to look at that question again. If a question is answered and Marked for Review, your answer for that question will be considered in the evaluation.</li>
+                  <li>Marking a question for review simply flags it so you can revisit it later. Any saved response that is also marked for review will still be evaluated.</li>
                 </ol>
               </div>
 
               <div>
-                <p class="font-bold text-slate-900 underline mb-2">Navigating to a Question:</p>
+                <p class="font-bold text-slate-900 underline mb-2">Navigating Questions:</p>
                 <ol class="list-decimal pl-5 space-y-1.5" start="4">
-                  <li>Click on the question number in the Question Palette at the right of your screen to go to that numbered question directly. Note that using this option does NOT save your answer to the current question.</li>
-                  <li>Click on <strong>Save &amp; Next</strong> to save your answer for the current question and then go to the next question.</li>
-                  <li>Click on <strong>Mark for Review &amp; Next</strong> to save your answer for the current question, mark it for review, and then go to the next question.</li>
-                  <li>You can view all questions in a section at once by clicking on the <strong>Question Paper</strong> button on the top dark bar.</li>
+                  <li>Click any question number in the Question Palette to jump directly to it. Jumping via the palette does NOT save unsaved selections on the current question.</li>
+                  <li>Use <strong>Save &amp; Next</strong> to record your response and move to the next question.</li>
+                  <li>Use <strong>Mark for Review &amp; Next</strong> to record your response, flag the question for review, and advance.</li>
+                  <li>Open <strong>Question Paper</strong> in the top utility bar to browse all questions in the active section at once.</li>
                 </ol>
               </div>
 
               <div>
-                <p class="font-bold text-slate-900 underline mb-2">Answering a Question:</p>
+                <p class="font-bold text-slate-900 underline mb-2">Answering Questions:</p>
                 <ol class="list-decimal pl-5 space-y-1.5" start="8">
-                  <li>Procedure for answering a multiple choice type question: To select your answer, click on the button of one of the options. To deselect your chosen answer, click on the <strong>Clear Response</strong> button. To save your answer, you MUST click on the <strong>Save &amp; Next</strong> button.</li>
-                  <li>Procedure for answering a numerical / integer value question: Use only the on-screen virtual numeric keypad with your mouse/pointer to enter your answer. Keyboard input is disabled during NTA CBT mode.</li>
-                  <li>Sections in this question paper are displayed on the top bar of the screen. Questions in a section can be viewed by clicking on the section name. You can shuffle between sections and questions anytime during the examination.</li>
+                  <li>For objective questions, select your option(s) and click <strong>Save &amp; Next</strong> to lock in your response. Click <strong>Clear Response</strong> to remove your selection.</li>
+                  <li>For numerical / integer questions, enter your value using the on-screen virtual keypad with your mouse or touch pointer. Keyboard typing is disabled in Real CBT Mode.</li>
+                  <li>Switch between exam sections anytime using the section tabs along the top bar.</li>
                 </ol>
               </div>
             </div>
@@ -2288,10 +2286,10 @@
             </div>
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <label class="flex items-start gap-2.5 cursor-pointer select-none text-xs text-slate-800 max-w-3xl">
-                <input type="checkbox" id="nta-pref-agree-chk" class="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#1b72b6] focus:ring-[#1b72b6] shrink-0" />
+                <input type="checkbox" id="nta-pref-agree-chk" class="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#3730a3] focus:ring-[#3730a3] shrink-0" />
                 <span>I have read and understood the instructions. I agree that if I don't adhere to the exam guidelines, I will be disqualified.</span>
               </label>
-              <button type="button" id="nta-pref-begin-btn" disabled class="px-7 py-2 rounded bg-[#1b72b6] hover:bg-[#155d96] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow-xs transition shrink-0">
+              <button type="button" id="nta-pref-begin-btn" disabled class="px-7 py-2 rounded bg-[#3730a3] hover:bg-[#312e81] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow-xs transition shrink-0">
                 Proceed
               </button>
             </div>
@@ -2302,7 +2300,7 @@
       <!-- Subview B: Active CBT Exam Interface -->
       <div id="cbt-active-view" class="hidden">
         <div id="cbt-nta-banner" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-2">
-          <span>NTA Interface Mode Active — Mouse-only input • Click <strong>Save &amp; Next</strong> to record each answer</span>
+          <span>Real CBT Mode Active — Mouse-only input • Click <strong>Save &amp; Next</strong> to record each answer</span>
           <span id="cbt-nta-pending-badge" class="hidden px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[11px] font-bold">Unsaved Selection</span>
         </div>
         <div class="bg-slate-900 text-white rounded-2xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
@@ -2441,7 +2439,7 @@
           </div>
         </div>
 
-        <!-- ExamGOAL Detailed Performance Overview + Subject Table + Weak Chapters + Question Map -->
+        <!-- Detailed Performance Overview + Subject Table + Weak Chapters + Question Map -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -2524,7 +2522,7 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 7: BOOKMARKS & GROUPS (EXAMGOAL-STYLE) ==================== -->
+    <!-- ==================== VIEW 7: BOOKMARKS & GROUPS ==================== -->
     <section id="view-bookmarks" class="view-section hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
@@ -2582,16 +2580,16 @@
     </main>
   </div>
 
-  <!-- Official ALLEN / NTA CBT Full-Screen Interface -->
+  <!-- ForgePrep Real CBT Full-Screen Interface -->
   <div id="nta-active-view" class="hidden fixed inset-0 z-50 bg-white flex flex-col select-none text-slate-900">
-    <!-- Bar 1: Blue Header Bar (#1b72b6) -->
-    <div class="bg-[#1b72b6] text-white px-3 sm:px-5 py-2 flex items-center justify-between gap-3 shrink-0">
+    <!-- Bar 1: ForgePrep Real CBT Header -->
+    <div class="bg-[#1e293b] text-white px-3 sm:px-5 py-2 flex items-center justify-between gap-3 shrink-0">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-7 h-7 rounded bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
           <svg viewBox="0 0 100 100" class="w-4 h-4" fill="none">
             <path d="M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z" fill="#ffffff"/>
-            <path d="M60 19 L67 19 L74 71 L67 71 Z" fill="#ffffff" stroke="#1b72b6" stroke-width="4.5" stroke-linejoin="round"/>
-            <path d="M56 70 L84 68 L85 81 L57 83 Z" fill="#ffffff" stroke="#1b72b6" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M60 19 L67 19 L74 71 L67 71 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M56 70 L84 68 L85 81 L57 83 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
           </svg>
         </div>
         <span class="font-extrabold text-sm sm:text-base tracking-tight">ForgePrep</span>
@@ -2609,9 +2607,9 @@
     <div class="bg-white border-b border-slate-200 px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0 text-xs">
       <div class="flex items-center gap-2">
         <button type="button" id="nta-mobile-palette-btn" class="md:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-slate-800 text-[11px] font-bold">
-          <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-[#1b72b6]"></i> Palette
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-[#3730a3]"></i> Palette
         </button>
-        <span class="hidden sm:inline text-[11px] font-semibold text-slate-500">NTA CBT Examination</span>
+        
       </div>
       <div class="flex items-center gap-3 sm:gap-5">
         <div class="flex items-center gap-1.5">
@@ -2627,7 +2625,7 @@
     </div>
 
     <!-- Bar 3: Dark Utility Bar (#1c1c1c) -->
-    <div class="bg-[#1c1c1c] text-white px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0 text-xs">
+    <div class="bg-[#0f172a] text-white px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0 text-xs">
       <div class="flex items-center gap-2 text-[11px] text-slate-300 truncate">
         <span id="nta-view-mode-indicator" class="font-semibold text-white/90">Exam View</span>
       </div>
@@ -2665,14 +2663,14 @@
         </div>
 
         <!-- Blue Question Number Strip -->
-        <div class="bg-[#1b72b6] text-white px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="bg-[#3730a3] text-white px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2.5 flex-wrap">
             <span id="nta-q-number" class="font-bold text-xs sm:text-sm tracking-wide">Question No 1</span>
             <span id="nta-unsaved-pill" class="hidden text-[10px] font-bold px-2 py-0.5 rounded bg-amber-300 text-amber-950">Unsaved — Click Save &amp; Next</span>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" id="nta-q-pdf-btn" class="hidden px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-semibold transition">Q PDF</button>
-            <span class="px-2.5 py-0.5 rounded bg-white text-[#1b72b6] text-[10px] font-bold tracking-wide">ENGLISH</span>
+            <span class="px-2.5 py-0.5 rounded bg-white text-[#3730a3] text-[10px] font-bold tracking-wide">ENGLISH</span>
           </div>
         </div>
 
@@ -2681,20 +2679,20 @@
           <div id="nta-q-body" class="space-y-4 w-full max-w-4xl mx-auto"></div>
         </div>
 
-        <!-- Sticky Bottom NTA Action Bar -->
+        <!-- Sticky Bottom Real CBT Action Bar -->
         <div class="border-t border-slate-300 bg-[#f8f9fa] px-2 sm:px-5 py-2 sm:py-2.5 flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shrink-0">
           <div class="flex flex-nowrap items-center gap-1 sm:gap-2 min-w-0">
             <button type="button" id="nta-back-btn" class="px-2 sm:px-3.5 py-1.5 rounded-[3px] bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition">Back</button>
             <button type="button" id="nta-mark-next-btn" class="px-2 sm:px-3.5 py-1.5 rounded-[3px] bg-white hover:bg-violet-50 border border-slate-300 hover:border-violet-400 text-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition"><span class="sm:hidden">Mark &amp; Next</span><span class="hidden sm:inline">Mark for Review &amp; Next</span></button>
             <button type="button" id="nta-clear-btn" class="px-2 sm:px-3.5 py-1.5 rounded-[3px] bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[11px] sm:text-xs font-semibold whitespace-nowrap shrink-0 transition"><span class="sm:hidden">Clear</span><span class="hidden sm:inline">Clear Response</span></button>
           </div>
-          <button type="button" id="nta-save-next-btn" class="px-3 sm:px-5 py-1.5 rounded-[3px] bg-[#1b72b6] hover:bg-[#155d96] text-white text-[11px] sm:text-xs font-bold shadow-xs whitespace-nowrap shrink-0 transition">Save &amp; Next</button>
+          <button type="button" id="nta-save-next-btn" class="px-3 sm:px-5 py-1.5 rounded-[3px] bg-[#3730a3] hover:bg-[#312e81] text-white text-[11px] sm:text-xs font-bold shadow-xs whitespace-nowrap shrink-0 transition">Save &amp; Next</button>
         </div>
       </div>
 
       <!-- Collapsible Vertical Divider Handle (Desktop) -->
       <div class="hidden md:flex items-center bg-slate-100 border-l border-slate-200 shrink-0">
-        <button type="button" id="nta-palette-toggle-btn" class="w-4 h-14 bg-[#222222] hover:bg-[#1b72b6] text-white text-xs font-bold flex items-center justify-center rounded-l transition" title="Toggle Question Palette">›</button>
+        <button type="button" id="nta-palette-toggle-btn" class="w-4 h-14 bg-[#334155] hover:bg-[#3730a3] text-white text-xs font-bold flex items-center justify-center rounded-l transition" title="Toggle Question Palette">›</button>
       </div>
 
       <!-- Mobile Palette Backdrop -->
@@ -2703,7 +2701,7 @@
       <!-- Right: Collapsible Question Palette Sidebar -->
       <aside id="nta-palette-aside" class="hidden md:flex w-[272px] bg-white border-l border-slate-200 flex-col shrink-0 overflow-hidden">
         <!-- Mobile Drawer Header -->
-        <div class="md:hidden px-3 py-2 bg-[#1b72b6] text-white flex items-center justify-between shrink-0">
+        <div class="md:hidden px-3 py-2 bg-[#3730a3] text-white flex items-center justify-between shrink-0">
           <span class="text-xs font-bold">Question Palette</span>
           <button type="button" id="nta-mobile-palette-close" class="p-1 rounded hover:bg-white/15 text-white text-sm font-bold leading-none">&times;</button>
         </div>
@@ -2718,7 +2716,7 @@
           </div>
         </div>
         <!-- Blue Palette Section Header -->
-        <div class="bg-[#1b72b6] text-white px-3 py-1.5 shrink-0">
+        <div class="bg-[#3730a3] text-white px-3 py-1.5 shrink-0">
           <div class="text-xs font-bold leading-tight">Question Palette</div>
           <div id="nta-palette-sec-name" class="text-[10px] text-white/85 font-medium truncate mt-0.5">Section</div>
         </div>
@@ -2729,7 +2727,7 @@
         </div>
         <!-- Sticky Bottom Submit Exam Button -->
         <div class="p-3 border-t border-slate-200 bg-white shrink-0">
-          <button type="button" id="nta-submit-btn" class="w-full py-2.5 rounded-[3px] bg-[#38bdf8] hover:bg-[#0ea5e9] text-white text-xs sm:text-sm font-bold shadow-xs transition">
+          <button type="button" id="nta-submit-btn" class="w-full py-2.5 rounded-[3px] bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold shadow-xs transition">
             Submit Exam
           </button>
         </div>
@@ -2738,16 +2736,16 @@
 
     <!-- Workspace B: Full-Screen Question Paper View (SECTION QUESTIONS) -->
     <div id="nta-qp-view" class="hidden flex-1 flex flex-col min-h-0 overflow-hidden bg-[#f3f4f6] relative">
-      <div class="bg-[#e8f3fc] border-b border-[#bdd9ef] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="bg-[#eef2ff] border-b border-[#c7d2fe] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-extrabold text-[#1b72b6] uppercase tracking-wide">SECTION QUESTIONS</span>
+          <span class="text-xs font-extrabold text-[#3730a3] uppercase tracking-wide">SECTION QUESTIONS</span>
           <span class="text-slate-400">•</span>
           <span id="nta-qp-sec-title" class="text-xs font-bold text-slate-800">Section</span>
         </div>
         <span id="nta-qp-sec-count" class="text-[11px] font-semibold text-slate-600">0 Questions</span>
       </div>
       <div id="nta-qp-list" class="flex-1 overflow-y-auto scrollbar-thin p-4 sm:p-6 space-y-4 pb-20"></div>
-      <button type="button" id="nta-qp-back-btn" class="fixed bottom-5 right-6 z-[55] px-5 py-2.5 rounded-full bg-[#1b72b6] hover:bg-[#155d96] text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 transition">
+      <button type="button" id="nta-qp-back-btn" class="fixed bottom-5 right-6 z-[55] px-5 py-2.5 rounded-full bg-[#3730a3] hover:bg-[#312e81] text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 transition">
         <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to test
       </button>
     </div>
@@ -2757,16 +2755,16 @@
       <div class="flex-1 overflow-y-auto scrollbar-thin p-4 sm:p-6 pb-20">
         <div id="nta-inst-content" class="max-w-5xl mx-auto bg-white border border-slate-200 rounded shadow-xs p-5 sm:p-8 space-y-4 text-xs sm:text-[13px] text-slate-800"></div>
       </div>
-      <button type="button" id="nta-inst-back-btn" class="fixed bottom-5 right-6 z-[55] px-5 py-2.5 rounded-full bg-[#1b72b6] hover:bg-[#155d96] text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 transition">
+      <button type="button" id="nta-inst-back-btn" class="fixed bottom-5 right-6 z-[55] px-5 py-2.5 rounded-full bg-[#3730a3] hover:bg-[#312e81] text-white text-xs sm:text-sm font-bold shadow-lg flex items-center gap-2 transition">
         <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to test
       </button>
     </div>
   </div>
 
-  <!-- NTA Exam Summary Submit Modal -->
+  <!-- Real CBT Exam Summary Submit Modal -->
   <div id="nta-submit-modal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-lg border border-slate-300 shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-slate-900">
-      <div class="bg-[#1b72b6] text-white px-5 py-3 flex items-center justify-between">
+      <div class="bg-[#3730a3] text-white px-5 py-3 flex items-center justify-between">
         <h3 class="font-bold text-sm sm:text-base">Exam Summary</h3>
         <span id="nta-sub-time-left" class="text-xs font-mono font-bold bg-white/15 px-2.5 py-0.5 rounded">00:00 left</span>
       </div>
@@ -2791,12 +2789,12 @@
       </div>
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
         <button type="button" id="nta-sub-cancel-btn" class="px-4 py-2 rounded border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700">No, Go Back</button>
-        <button type="button" id="nta-sub-confirm-btn" class="px-5 py-2 rounded bg-[#1b72b6] hover:bg-[#155d96] text-white text-xs font-bold shadow-xs">Yes, Submit Exam</button>
+        <button type="button" id="nta-sub-confirm-btn" class="px-5 py-2 rounded bg-[#3730a3] hover:bg-[#312e81] text-white text-xs font-bold shadow-xs">Yes, Submit Exam</button>
       </div>
     </div>
   </div>
 
-  <!-- NTA Exit Confirmation Modal -->
+  <!-- Real CBT Exit Confirmation Modal -->
   <div id="nta-exit-confirm-modal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4 text-slate-900">
       <div class="flex items-center gap-3">
@@ -2804,14 +2802,14 @@
           <i data-lucide="log-out" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">Exit NTA CBT Exam?</h3>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">Exit Real CBT Exam?</h3>
           <p class="text-xs text-slate-500">You can submit your current answers for a scorecard or discard this attempt.</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
         <button type="button" id="nta-exit-stay-btn" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Continue Test</button>
         <button type="button" id="nta-exit-discard-btn" class="px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Discard &amp; Exit</button>
-        <button type="button" id="nta-exit-submit-btn" class="px-4 py-2 rounded-lg bg-[#1b72b6] hover:bg-[#155d96] text-white text-xs font-bold">Submit Exam</button>
+        <button type="button" id="nta-exit-submit-btn" class="px-4 py-2 rounded-lg bg-[#3730a3] hover:bg-[#312e81] text-white text-xs font-bold">Submit Exam</button>
       </div>
     </div>
   </div>
@@ -2824,8 +2822,8 @@
       </div>
       <div class="space-y-1.5">
         <span class="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider">Offline Mode Lock Active</span>
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Go Offline to Start NTA CBT</h3>
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Offline Mode Lock requires your device to be completely offline before starting an NTA CBT test. Turn off <strong>Wi-Fi</strong> and <strong>Mobile Data</strong> (or enable Airplane Mode) to proceed.</p>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Go Offline to Start Real CBT</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Offline Mode Lock requires your device to be completely offline before starting a Real CBT test. Turn off <strong>Wi-Fi</strong> and <strong>Mobile Data</strong> (or enable Airplane Mode) to proceed.</p>
       </div>
       <div id="hard-mode-status-pill" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
         <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
@@ -2834,12 +2832,12 @@
       <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
         <button type="button" id="hard-mode-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Cancel</button>
         <button type="button" id="hard-mode-settings-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700">Open Settings</button>
-        <button type="button" id="hard-mode-retry-btn" class="px-4 py-2 rounded-xl bg-[#1b72b6] hover:bg-[#155d96] text-white text-xs font-bold shadow-sm transition">Check Again &amp; Start</button>
+        <button type="button" id="hard-mode-retry-btn" class="px-4 py-2 rounded-xl bg-[#3730a3] hover:bg-[#312e81] text-white text-xs font-bold shadow-sm transition">Check Again &amp; Start</button>
       </div>
     </div>
   </div>
 
-  <!-- NTA Mode Anti-Switch / Test Paused Modal -->
+  <!-- Real CBT Anti-Switch / Test Paused Modal -->
   <div id="nta-pause-modal" class="hidden fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-7 text-center space-y-4">
       <div class="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 text-amber-500 flex items-center justify-center mx-auto">
@@ -3209,7 +3207,7 @@
     </div>
   </div>
 
-  <!-- Pre-Test Details & NTA Mode Modal -->
+  <!-- Pre-Test Details & Real CBT Mode Modal -->
   <div id="pretest-prompt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -3237,10 +3235,10 @@
         <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 flex items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <p class="text-xs font-bold text-indigo-950">NTA Interface Mode</p>
+              <p class="text-xs font-bold text-indigo-950">Real CBT Mode</p>
               <span id="pretest-hard-mode-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">Offline Required</span>
             </div>
-            <p class="text-[11px] text-indigo-700/80">Official NTA instructions, mouse-only keypad, no auto-save</p>
+            <p class="text-[11px] text-indigo-700/80">Full-screen exam interface, mouse-only keypad, strict Save &amp; Next</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
             <input type="checkbox" id="pretest-nta-toggle" class="sr-only peer" />
@@ -4110,7 +4108,7 @@
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Bookmark Group Assignment Modal (ExamGOAL-style) -->
+  <!-- Bookmark Group Assignment Modal -->
   <div id="bookmark-group-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -4227,10 +4225,10 @@
         <div class="flex items-start justify-between gap-3 pt-1">
           <div>
             <div class="flex items-center gap-1.5">
-              <p class="text-sm font-semibold text-slate-900">Offline Mode Lock (NTA CBT)</p>
+              <p class="text-sm font-semibold text-slate-900">Offline Mode Lock (Real CBT)</p>
               <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">OFFLINE TEST</span>
             </div>
-            <p class="text-xs text-slate-500">Require your device to be offline (no internet) before starting an NTA CBT test.</p>
+            <p class="text-xs text-slate-500">Require your device to be offline (no internet) before starting a Real CBT test.</p>
           </div>
           <label class="ef-switch mt-0.5">
             <input type="checkbox" id="ps-toggle-hard-mode" />
@@ -4240,7 +4238,7 @@
         <div class="flex items-start justify-between gap-3 pt-2 border-t border-slate-100">
           <div>
             <p class="text-sm font-semibold text-slate-900">Tab / App Switch Detection</p>
-            <p class="text-xs text-slate-500">Detect leaving the exam tab, window, or app during NTA CBT tests (pauses test &amp; warns; auto-submits on 3rd switch).</p>
+            <p class="text-xs text-slate-500">Detect leaving the exam tab, window, or app during Real CBT tests (pauses test &amp; warns; auto-submits on 3rd switch).</p>
           </div>
           <label class="ef-switch mt-0.5">
             <input type="checkbox" id="ps-toggle-tab-switch" checked />
@@ -9173,7 +9171,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.50',
+          appVersion: 'v2.51',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -9587,7 +9585,7 @@
       const hdrLines = rawText.split(/\r?\n/).map((t, idx) => ({ y: 20 + idx * 18, text: t.trim() })).filter((l) => l.text);
       const topGroup = detectPageTestGroup(hdrLines, pageH || srcCanvas.height);
       if (topGroup) return topGroup;
-      // Fallback: OCR bottom 8% footer strip (e.g. "PHYSICS/ RACE # 2" on scanned ALLEN sheets)
+      // Fallback: OCR bottom 8% footer strip for scanned sheets
       const footH = Math.max(36, Math.floor(srcCanvas.height * 0.08));
       const footY = Math.max(0, srcCanvas.height - footH);
       const ftmp = document.createElement('canvas');
@@ -9710,7 +9708,7 @@
       return { answer: s.slice(0, 120), isSubjectiveKey: true };
     }
 
-    // ==================== NON-AI GRID + INLINE SUBJECTIVE ANSWER KEY PARSER (ALLEN / RESONANCE / NTA) ====================
+    // ==================== NON-AI GRID + INLINE SUBJECTIVE ANSWER KEY PARSER ====================
     async function parseAnswerKeyGridFromDoc(pdfDoc, pageList, opts = {}) {
       // Returns array of { sectionIdx, section, qNum, answer, isSubjectiveKey }
       const entries = [];
@@ -9737,7 +9735,7 @@
 
       const cleanAnsCell = (raw) => {
         let s = String(raw || '').replace(/[–—−]/g, '-').trim().toUpperCase();
-        // Handle "NTA : 3 Allen : 1" or "NTA:3" -> extract Allen/primary value or NTA value
+        // Handle dual-key answer labels -> extract primary answer value
         const ntaAllen = s.match(/ALLEN\s*:\s*([A-D0-9\.\-,]+)/i);
         if (ntaAllen) return ntaAllen[1].trim();
         const ntaOnly = s.match(/NTA\s*:\s*([A-D0-9\.\-,]+)/i);
@@ -10161,7 +10159,7 @@
             const colCenters = nums.map((n) => n.x + (n.w || 0) / 2);
 
             // Locate the Ans. label row (if present) within the next 4 rows.
-            // IMPORTANT: In Allen GRP answer key tables, the left-column section label (e.g. "SECTION–II : (Integer Type)")
+            // IMPORTANT: In GRP answer key tables, the left-column section label (e.g. "SECTION–II : (Integer Type)")
             // is vertically centered in a merged cell BETWEEN the "Q." row and the "A." row!
             // If a row between Q. and A. lies purely in the left label column (left of Q./firstNumX),
             // apply detectSection() to switch currentSectionName for THIS Q./A. pair and DO NOT break!
@@ -10654,7 +10652,7 @@
       return [];
     }
 
-    // Visually detects multi-test start pages on 100% scanned image-only PDFs (e.g. ALLEN RACE double-rule header bar)
+    // Visually detects multi-test start pages on 100% scanned image-only PDFs (double-rule header bar)
     function detectVisualTestStartOnCanvas(canvas) {
       const H = canvas.height, W = canvas.width;
       if (H < 200 || W < 200) return { isTestStart: false };
@@ -10715,7 +10713,7 @@
       const H = canvas.height, W = canvas.width;
       if (H < 60 || W < 60) return { mode: 'none', blocks: [] };
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      // On single-column pages, trim far-left (< 6.8%) and far-right (> 93.5%) edge strips so vertical rotated margin paths (e.g. ALLEN "node06\\...") never corrupt marginMinX outdent detection!
+      // On single-column pages, trim far-left (< 6.8%) and far-right (> 93.5%) edge strips so vertical rotated margin watermarks never corrupt marginMinX outdent detection!
       const isFullWidthCol = (colRightPx - colLeftPx) > W * 0.70;
       const x0 = Math.max(isFullWidthCol ? Math.floor(W * 0.068) : 0, Math.floor(colLeftPx));
       const x1 = Math.min(isFullWidthCol ? Math.ceil(W * 0.935) : W, Math.ceil(colRightPx));
@@ -10798,7 +10796,7 @@
         return { mode: 'notes', blocks: [] };
       }
 
-      // Primary visual splitter: Header-Anchored (ideal for MathOnGo / JEE scanned tests)
+      // Primary visual splitter: Header-Anchored (ideal for scanned JEE tests)
       // Looks for centered subheader ("Only One Option Correct Type" / "Numerical Type") + left "Question No. X" band above it
       const rawAnchors = [];
       for (let idx = 0; idx < bands.length; idx++) {
@@ -10813,7 +10811,7 @@
             if (dy < 6) continue;
             if (dy > 72) break;
             if (prev.leftPct <= 0.16 && prev.rightPct <= 0.34 && prev.h <= 28) {
-              // Reject wrapped continuation lines sitting directly below a full-width question sentence (e.g. ALLEN Q8 p.3)
+              // Reject wrapped continuation lines sitting directly below a full-width question sentence
               const prevAbove = pi > 0 ? bands[pi - 1] : null;
               const isWrappedCont = prevAbove && (prev.y0 - prevAbove.y1) <= 18 && (prevAbove.rightPct - prevAbove.leftPct) >= 0.45 && prev.leftPct >= prevAbove.leftPct + 0.025;
               if (!isWrappedCont) {
@@ -10867,7 +10865,7 @@
         if (blocks.length > 0) return { mode: 'anchored', blocks };
       }
 
-      // Detect top header banner rule (e.g. ALLEN RACE header in top 17% of page) & bottom footer (bottom 6.5%)
+      // Detect top header banner rule (in top 17% of page) & bottom footer (bottom 6.5%)
       let headerCutY = Math.floor(H * 0.02);
       const maxHdrScan = Math.min(scanH - 1, Math.floor(H * 0.17) - yStart);
       for (let r = 0; r <= maxHdrScan; r++) {
@@ -11006,7 +11004,7 @@
           if (!item.str || !item.str.trim()) continue;
           const rawStr = item.str.trim();
           const tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
-          // Skip 90-degree rotated vertical margin text (e.g. ALLEN "node06\\B0AH-AI\\..." printed along left/right page edge)
+          // Skip 90-degree rotated vertical margin text printed along left/right page edges
           const isVerticalRotated = Math.abs(item.transform[1] || 0) > Math.abs(item.transform[0] || 0) * 1.25;
           if (isVerticalRotated && (tx[4] < viewport.width * 0.10 || tx[4] > viewport.width * 0.90)) continue;
           if (/^node\d+\\/i.test(rawStr) || /\\Kota\\JEE/i.test(rawStr)) continue;
@@ -13112,7 +13110,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       showToast(`Editing Q#${item.qNum} — crop on the PDF anytime to replace its image!`, 'info');
     }
 
-    // ==================== VIEW 2: QUESTION BANK (EXAMGOAL BOOKS, FOLDERS, SUBJECTS) ====================
+    // ==================== VIEW 2: QUESTION BANK (BOOKS, FOLDERS, SUBJECTS) ====================
     const BOOK_THEMES = {
       obsidian: 'from-slate-950 via-slate-900 to-zinc-800 text-white',
       indigo: 'from-blue-950 via-indigo-900 to-blue-800 text-white',
@@ -13628,7 +13626,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>
         </div>`;
 
-      // Level 1: Chapters (ABOVE Module / GRP / SQB / RACE) — ExamGOAL Grouped Sections
+      // Level 1: Chapters (ABOVE Module / GRP / SQB / RACE) — Grouped Sections
       if (!chap) {
         const extraChapters = Array.from(new Set([
           ...Object.keys(state.categories?.tree?.[subj] || {}),
@@ -13912,7 +13910,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const chapQs = subjQs.filter((q) => (q.topic || '') === chap);
       const chapTests = subjTests.filter((t) => (t.topic || '') === chap);
 
-      // Level 2: Module / GRP / SQB / RACE — ExamGOAL Sleek Bar Rows
+      // Level 2: Module / GRP / SQB / RACE — Sleek Bar Rows
       if (!mod) {
         const modules = Array.from(new Set([
           ...chapQs.map((q) => q.module).filter(Boolean),
@@ -14247,7 +14245,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.getElementById('assign-folder-modal').classList.remove('hidden');
     }
 
-    // ==================== VIEW 3: PRACTICE STUDIO (EXAMGOAL LOBBY -> GUIDED SOLVER) ====================
+    // ==================== VIEW 3: PRACTICE STUDIO (LOBBY -> GUIDED SOLVER) ====================
     function initPracticeSession() {
       // Opens the Practice Hub lobby instead of throwing the user straight into a question!
       clearInterval(state.practiceTimerId);
@@ -15176,7 +15174,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       revealPracticeObjectiveSolution(q, true, true);
     }
 
-    // ==================== VIEW 4: CUSTOM TEST BUILDER (EXAMGOAL-INSPIRED) ====================
+    // ==================== VIEW 4: CUSTOM TEST BUILDER ====================
     const ctbState = {
       source: 'all',           // 'all' (Practice Bank) | 'tests' (Saved Tests) | 'bookmarks'
       bmGroupId: 'ALL',        // 'ALL' or bookmark group ID
@@ -16297,7 +16295,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const grid = document.getElementById('cbt-palette-grid');
       grid.className = 'space-y-3.5 max-h-[540px] overflow-y-auto scrollbar-thin p-1.5 pr-2';
 
-      // Group questions by section (ExamGOAL Question Map style)
+      // Group questions by section (Question Map)
       const secGroups = [];
       const secIndexMap = new Map();
       cbt.questions.forEach((q, idx) => {
@@ -19663,7 +19661,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         closeSyllabusModal();
       });
 
-      // Initialize ExamGOAL-style Custom Test Builder
+      // Initialize Custom Test Builder
       initCustomTestBuilder();
 
       // Active CBT: Q PDF button (ONLY Q PDF shown while solving!)
@@ -19793,7 +19791,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
     // ==================== BOOTSTRAP ====================
 
-    // ==================== SIDEBAR, HOME, ANALYTICS, NTA MODE & EXAMGOAL ANALYSIS ====================
+    // ==================== SIDEBAR, HOME, ANALYTICS, REAL CBT MODE & ANALYSIS ====================
     function getTodayIsoDate() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -20492,7 +20490,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         bookNewWrap?.classList.toggle('hidden', bookSel.value !== '__new__');
       });
 
-      // Pre-test Modal & NTA Preface
+      // Pre-test Modal & Real CBT Preface
       const closePretest = () => document.getElementById('pretest-prompt-modal').classList.add('hidden');
       document.getElementById('pretest-modal-x')?.addEventListener('click', closePretest);
       document.getElementById('pretest-modal-cancel')?.addEventListener('click', closePretest);
@@ -20518,7 +20516,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         exitTestFullscreen();
       });
 
-      // Strict NTA Keyboard Blocker (capture phase) + ArrowLeft back navigation on non-practice/non-question pages
+      // Strict Real CBT Keyboard Blocker (capture phase) + ArrowLeft back navigation on non-practice/non-question pages
       document.addEventListener('keydown', (e) => {
         const inActiveNta = Boolean(state.cbtActive?.ntaMode)
           && (!document.getElementById('nta-active-view')?.classList.contains('hidden') || !document.getElementById('cbt-active-view')?.classList.contains('hidden'));
@@ -20548,7 +20546,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
     }
 
 
-    // ==================== FULL-PAGE PRACTICE REVIEW, ATTEMPT PROGRESS & OFFICIAL NTA UI ====================
+    // ==================== FULL-PAGE PRACTICE REVIEW, ATTEMPT PROGRESS & REAL CBT UI ====================
     function openTestReviewInPractice(record, startIdx = 0) {
       if (!record || !record.items || record.items.length === 0) return;
       const mappedQs = record.items.map((it) => {
@@ -20792,7 +20790,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
     }
 
-    // ==================== OFFICIAL ALLEN / NTA CBT ACTIVE INTERFACE ENGINE ====================
+    // ==================== FORGEPREP REAL CBT ACTIVE INTERFACE ENGINE ====================
     function formatNtaMinSecLeft(totalSec) {
       const s = Math.max(0, Math.floor(totalSec));
       const mins = Math.floor(s / 60);
@@ -20998,7 +20996,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         </div>
         ${(q.paragraphImageDataUrl || q.paragraphText) ? `
           <div class="rounded border border-slate-300 bg-slate-50 p-3.5 space-y-2">
-            <p class="text-xs font-bold text-[#1b72b6] uppercase tracking-wide">${escapeHtml(q.paragraphTitle || 'Comprehension Passage')}</p>
+            <p class="text-xs font-bold text-[#3730a3] uppercase tracking-wide">${escapeHtml(q.paragraphTitle || 'Comprehension Passage')}</p>
             ${q.paragraphImageDataUrl ? `<img src="${q.paragraphImageDataUrl}" alt="Passage" class="max-w-full h-auto bg-white border border-slate-200" />` : ''}
             ${q.paragraphText ? `<p class="text-sm text-slate-900 leading-relaxed whitespace-pre-line">${escapeHtml(q.paragraphText)}</p>` : ''}
           </div>` : ''}
@@ -21010,8 +21008,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               ${labels.map((L, i) => {
                 const checked = isMulti ? selSet.has(L) : (curAns === L);
                 return `
-                  <button type="button" data-nta-opt="${L}" class="w-full text-left px-3.5 py-2.5 rounded border flex items-center gap-3 transition ${checked ? 'border-[#1b72b6] bg-[#e8f3fc]/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
-                    <span class="w-4 h-4 ${isMulti ? 'rounded-[3px]' : 'rounded-full'} border-2 flex items-center justify-center shrink-0 ${checked ? 'border-[#1b72b6] bg-[#1b72b6]' : 'border-slate-400 bg-white'}">
+                  <button type="button" data-nta-opt="${L}" class="w-full text-left px-3.5 py-2.5 rounded border flex items-center gap-3 transition ${checked ? 'border-[#3730a3] bg-[#eef2ff]/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+                    <span class="w-4 h-4 ${isMulti ? 'rounded-[3px]' : 'rounded-full'} border-2 flex items-center justify-center shrink-0 ${checked ? 'border-[#3730a3] bg-[#3730a3]' : 'border-slate-400 bg-white'}">
                       ${checked ? (isMulti ? '<span class="text-white text-[10px] font-bold leading-none">✓</span>' : '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>') : ''}
                     </span>
                     <span class="font-bold text-xs sm:text-sm text-slate-900">${L})</span>
@@ -21024,7 +21022,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           <div class="pt-4 border-t border-slate-100 flex justify-center w-full">
             <div class="w-[230px] mx-auto space-y-2">
               <label class="block text-xs font-semibold text-slate-700 text-center">Answer:</label>
-              <input id="nta-num-input" type="text" readonly value="${escapeHtml(curAns)}" placeholder="Use keypad below" class="w-full px-3 py-2 border border-slate-400 rounded-[3px] bg-white font-mono text-sm font-bold text-slate-900 text-center focus:outline-none focus:border-[#1b72b6] cursor-default" />
+              <input id="nta-num-input" type="text" readonly value="${escapeHtml(curAns)}" placeholder="Use keypad below" class="w-full px-3 py-2 border border-slate-400 rounded-[3px] bg-white font-mono text-sm font-bold text-slate-900 text-center focus:outline-none focus:border-[#3730a3] cursor-default" />
               <div class="nta-numpad-box space-y-1.5">
                 <button type="button" data-nta-pad="BACKSPACE" class="nta-numpad-key w-full text-xs">Backspace</button>
                 <div class="grid grid-cols-3 gap-1.5">
@@ -21043,7 +21041,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             <div class="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
               <strong>Subjective Question:</strong> This question has no objective options. You can note your final answer or steps below, then click <strong>Save &amp; Next</strong>.
             </div>
-            <textarea id="nta-subj-input" rows="3" placeholder="Optional notes / final answer for self-review..." class="w-full px-3 py-2 border border-slate-300 rounded text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#1b72b6]">${escapeHtml(curAns)}</textarea>
+            <textarea id="nta-subj-input" rows="3" placeholder="Optional notes / final answer for self-review..." class="w-full px-3 py-2 border border-slate-300 rounded text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-[#3730a3]">${escapeHtml(curAns)}</textarea>
           </div>` : ''}
         ${q.type === 'Matrix Match' ? (() => {
           const schema = getMatrixSchema(q);
@@ -21053,7 +21051,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               <div class="inline-block border border-slate-300 rounded bg-white overflow-hidden">
                 <div class="bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex items-center justify-between gap-4 text-xs font-bold text-slate-700">
                   <span>Matrix Match Grid</span>
-                  <span class="font-mono text-[#1b72b6]">${escapeHtml(curAns || 'None')}</span>
+                  <span class="font-mono text-[#3730a3]">${escapeHtml(curAns || 'None')}</span>
                 </div>
                 <table class="text-xs text-center border-collapse">
                   <thead>
@@ -21068,7 +21066,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                         <td class="px-3 py-2 font-bold text-slate-900 bg-slate-50 border-r border-slate-200">${escapeHtml(r)}</td>
                         ${schema.cols.map((c) => {
                           const act = (curMap[r] || []).includes(c);
-                          return `<td class="px-2 py-1.5"><button type="button" data-nta-mrow="${escapeHtml(r)}" data-nta-mcol="${escapeHtml(c)}" class="w-6 h-6 rounded-[3px] border-2 inline-flex items-center justify-center text-[11px] font-bold transition ${act ? 'bg-[#1b72b6] border-[#1b72b6] text-white' : 'bg-white border-slate-300 text-transparent hover:border-[#1b72b6]'}">✓</button></td>`;
+                          return `<td class="px-2 py-1.5"><button type="button" data-nta-mrow="${escapeHtml(r)}" data-nta-mcol="${escapeHtml(c)}" class="w-6 h-6 rounded-[3px] border-2 inline-flex items-center justify-center text-[11px] font-bold transition ${act ? 'bg-[#3730a3] border-[#3730a3] text-white' : 'bg-white border-slate-300 text-transparent hover:border-[#3730a3]'}">✓</button></td>`;
                         }).join('')}
                       </tr>`).join('')}
                   </tbody>
@@ -21147,7 +21145,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const curSecKey = getCbtQuestionSectionKey(cbt.questions[cbt.currentIndex]);
       const activeSec = sections.find((s) => s.rawKey === curSecKey) || sections[0];
 
-      // Counts for active section (matching ALLEN/NTA palette)
+      // Counts for active section (Real CBT palette)
       let nv = 0, na = 0, ans = 0, mk = 0, amk = 0;
       const indicesToCount = activeSec ? activeSec.indices : cbt.questions.map((_, i) => i);
       indicesToCount.forEach((i) => {
@@ -21216,10 +21214,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const st = cbt.statuses[i] || 'not_visited';
         const [stLabel, stCls] = statusBadge[st] || statusBadge.not_visited;
         return `
-          <div data-qp-jump="${i}" class="max-w-5xl mx-auto bg-white border border-slate-200 hover:border-[#1b72b6] rounded shadow-2xs overflow-hidden cursor-pointer transition">
+          <div data-qp-jump="${i}" class="max-w-5xl mx-auto bg-white border border-slate-200 hover:border-[#3730a3] rounded shadow-2xs overflow-hidden cursor-pointer transition">
             <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2">
-                <span class="font-bold text-[#1b72b6]">Q.${i + 1}</span>
+                <span class="font-bold text-[#3730a3]">Q.${i + 1}</span>
                 <span class="text-slate-500 font-medium">${escapeHtml(getNtaQuestionTypeLabel(q))}</span>
                 <span class="text-[11px] font-semibold text-emerald-700">+${qm.pos} / -${qm.neg}</span>
               </div>
@@ -21257,8 +21255,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
         <div class="border-b border-slate-200 pb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base sm:text-lg font-bold text-slate-900">General Instructions</h3>
           <div class="text-xs font-semibold text-slate-600">
-            Duration: <strong class="text-[#1b72b6]">${Math.round(cbt.durationSec / 60)} Minutes</strong> &nbsp;|&nbsp;
-            Questions: <strong class="text-[#1b72b6]">${cbt.questions.length}</strong>
+            Duration: <strong class="text-[#3730a3]">${Math.round(cbt.durationSec / 60)} Minutes</strong> &nbsp;|&nbsp;
+            Questions: <strong class="text-[#3730a3]">${cbt.questions.length}</strong>
           </div>
         </div>
         <ol class="list-decimal pl-5 space-y-2.5 leading-relaxed">
@@ -21275,7 +21273,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </li>
           <li>Click <strong>Save &amp; Next</strong> to record your response and proceed. Clicking a palette number without clicking Save &amp; Next will discard unsaved selections.</li>
           <li>Click <strong>Mark for Review &amp; Next</strong> to save your current response (if selected), mark the question for review, and advance.</li>
-          <li>Use the on-screen virtual keypad for Numerical / Integer questions. Keyboard input is disabled in NTA CBT Mode.</li>
+          <li>Use the on-screen virtual keypad for Numerical / Integer questions. Keyboard input is disabled in Real CBT Mode.</li>
         </ol>`;
     }
 
@@ -21442,14 +21440,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.getElementById('hard-mode-retry-btn')?.addEventListener('click', () => {
         updateHardModeGateStatusUI();
         if (navigator.onLine) {
-          showToast('Still online! Turn off Wi-Fi and Mobile Data to start an offline NTA test.', 'error');
+          showToast('Still online! Turn off Wi-Fi and Mobile Data to start an offline Real CBT test.', 'error');
           return;
         }
         document.getElementById('hard-mode-gate-modal')?.classList.add('hidden');
         if (state.cbtActive) showNtaPrefaceScreen();
       });
 
-      // NTA Mode Window / Tab / App Switch Detection
+      // Real CBT Mode Window / Tab / App Switch Detection
       let lastViolationTs = 0;
       const triggerNtaLeaveViolation = () => {
         if (!isTabSwitchDetectionEnabled()) return;
@@ -21497,7 +21495,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
     }
 
 
-    // ==================== PWA INSTALLABILITY & DARK MODE (DISABLED IN NTA MODE) ====================
+    // ==================== PWA INSTALLABILITY & DARK MODE (DISABLED IN REAL CBT MODE) ====================
     let deferredPwaPrompt = null;
 
     function getUserThemePref() {
@@ -21607,7 +21605,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
         if (isNtaInterfaceActive()) {
-          showToast('Theme switching is disabled during NTA Interface tests.', 'info');
+          showToast('Theme switching is disabled during Real CBT tests.', 'info');
           return;
         }
         const cur = getUserThemePref();
@@ -21629,7 +21627,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           id: absScope,
           name: 'ForgePrep — PDF2CBT Studio',
           short_name: 'ForgePrep',
-          description: 'Offline PDF-to-CBT studio, Question Bank, Mock Tests, NTA Interface & Analytics.',
+          description: 'Offline PDF-to-CBT studio, Question Bank, Mock Tests, Real CBT Mode & Analytics.',
           start_url: absStart,
           scope: absScope,
           display: 'standalone',
@@ -21668,7 +21666,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.50';
+      const CURRENT_APP_VERSION = 'v2.51';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -22060,12 +22058,12 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.getElementById('ps-toggle-hard-mode')?.addEventListener('change', (e) => {
         const enabled = !!e.target.checked;
         setHardModeEnabled(enabled);
-        showToast(enabled ? 'Offline Mode Lock ON — NTA CBT tests now require offline mode.' : 'Offline Mode Lock disabled.', 'info');
+        showToast(enabled ? 'Offline Mode Lock ON — Real CBT tests now require offline mode.' : 'Offline Mode Lock disabled.', 'info');
       });
       document.getElementById('ps-toggle-tab-switch')?.addEventListener('change', (e) => {
         const enabled = !!e.target.checked;
         setTabSwitchDetectionEnabled(enabled);
-        showToast(enabled ? 'Tab / App Switch Detection enabled for NTA CBT tests.' : 'Tab / App Switch Detection turned off.', 'info');
+        showToast(enabled ? 'Tab / App Switch Detection enabled for Real CBT tests.' : 'Tab / App Switch Detection turned off.', 'info');
       });
     })();
 
