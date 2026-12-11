@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.51</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.54</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -1679,6 +1679,9 @@
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
             <input id="import-db-input" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
           </label>
+          <button id="bank-reset-all-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-semibold text-rose-700 transition" title="Reset Practice Bank (delete all questions)">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+          </button>
         </div>
       </div>
 
@@ -2986,8 +2989,8 @@
         <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 cursor-pointer hover:bg-slate-100/70 transition">
           <input id="bq-autosave-clean-toggle" type="checkbox" class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
           <div class="min-w-0">
-            <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; review faults at end</p>
-            <p class="text-[10px] text-slate-500 leading-snug">Saves all error-free questions per PDF immediately, moves to the next PDF, and lets you fix faulty ones at the end.</p>
+            <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; load faults into PDF2CBT at end</p>
+            <p class="text-[10px] text-slate-500 leading-snug">Saves all error-free questions per PDF immediately, moves to the next PDF, and loads faulty questions into the normal Staged Crops panel at the end (with full Export Errors / Report to Dev support).</p>
           </div>
         </label>
 
@@ -3017,67 +3020,10 @@
         <input id="bq-row-soln-input" type="file" accept=".pdf,application/pdf" class="hidden" />
       </div>
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
-        <button type="button" id="bq-review-faults-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Review Faults (0)</button>
+        <button type="button" id="bq-review-faults-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Load Faults into Staged (0)</button>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" id="bq-stop-btn" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold transition">Stop After Current</button>
           <button type="button" id="bq-start-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm transition">Start Queue</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Batch Fault Review Modal -->
-  <div id="batch-fault-review-modal" class="hidden fixed inset-0 z-[74] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
-        <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Review Faulty Questions</h3>
-          <p id="bfr-subtitle" class="text-[11px] text-slate-500 truncate">Fix missing answer keys or details and save directly into the target test/bank</p>
-        </div>
-        <button type="button" id="bfr-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="p-4 sm:p-5 overflow-y-auto space-y-3 scrollbar-thin text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="bfr-counter-badge" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Fault 1 / 1</span>
-            <span id="bfr-pdf-badge" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] truncate max-w-[260px]">PDF</span>
-          </div>
-          <div id="bfr-fault-tags" class="flex flex-wrap items-center gap-1"></div>
-        </div>
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 max-h-72 overflow-y-auto flex flex-col items-center">
-          <img id="bfr-img" src="" alt="Question preview" class="hidden max-w-full rounded-lg border border-slate-200 bg-white" />
-          <p id="bfr-text-preview" class="hidden text-xs text-slate-800 whitespace-pre-wrap w-full"></p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label for="bfr-type-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Question Type</label>
-            <select id="bfr-type-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
-              <option value="MCQ">MCQ (Single Choice)</option>
-              <option value="MultiCorrect">MultiCorrect (Multiple)</option>
-              <option value="Numerical">Numerical</option>
-              <option value="Paragraph">Paragraph</option>
-              <option value="Subjective">Subjective</option>
-            </select>
-          </div>
-          <div>
-            <label for="bfr-answer-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Correct Answer Key</label>
-            <input id="bfr-answer-input" type="text" placeholder="e.g. A or A,C or 42" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-900" />
-          </div>
-        </div>
-        <div>
-          <label for="bfr-sol-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Solution Note (Optional)</label>
-          <textarea id="bfr-sol-input" rows="2" placeholder="Optional explanation or hint..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"></textarea>
-        </div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="bfr-prev-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">Prev</button>
-          <button type="button" id="bfr-skip-btn" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">Discard Fault</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="bfr-save-next-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Save &amp; Next</button>
         </div>
       </div>
     </div>
@@ -3105,7 +3051,8 @@
           <div class="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-900">
             <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
             <div class="leading-relaxed">
-              <strong>Both devices must have ForgePrep open at the same time</strong> when pairing or pressing Sync. Data transfers directly between your browsers (encrypted, zero cloud storage) and your Gemini API key is never shared.
+              <strong>Both devices must have ForgePrep open at the same time</strong> (showing green <strong>Ready &amp; Listening</strong>) when pairing or pressing Sync. Data transfers directly between your browsers (encrypted, zero cloud storage) and your Gemini API key is never shared.
+              <div class="mt-1 text-[11px] opacity-90">Tip: For best reliability, connect both devices to the same Wi-Fi (on Brave Browser, lower Brave Shields for this site if P2P is blocked).</div>
             </div>
           </div>
 
@@ -3841,6 +3788,64 @@
     <button type="button" data-fcm-act="delete" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-2 transition">
       <span>🗑️</span><span>Delete (Shift Qs Up)</span>
     </button>
+    <button type="button" data-fcm-act="reset" class="w-full px-3 py-1.5 text-left hover:bg-rose-100 text-rose-700 font-bold flex items-center gap-2 transition">
+      <span>⚠️</span><span>Reset (Delete All Qs)</span>
+    </button>
+  </div>
+
+  <!-- ==================== MODAL: SAFE RESET CONFIRMATION (BACKUP + TYPE TO CONFIRM) ==================== -->
+  <div id="bank-reset-modal" class="hidden fixed inset-0 z-[85] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-rose-200 overflow-hidden">
+      <div class="px-5 py-4 bg-rose-50 border-b border-rose-100 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="brm-title" class="text-base font-bold text-slate-900">Reset Practice Bank?</h3>
+            <p id="brm-subtitle" class="text-xs text-rose-700 font-medium mt-0.5">This action permanently removes questions and cannot be undone.</p>
+          </div>
+        </div>
+        <button type="button" id="brm-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div id="brm-scope-summary" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-slate-700 leading-relaxed"></div>
+
+        <!-- Step 1: Strongly recommended backup prompt -->
+        <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 space-y-2">
+          <div class="flex items-start gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="leading-relaxed text-amber-900">
+              <strong class="block">Step 1: Download a backup first?</strong>
+              We strongly recommend saving a full backup ZIP before deleting so you can restore your questions anytime.
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" id="brm-backup-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Backup ZIP
+            </button>
+            <span id="brm-backup-status" class="hidden text-[11px] font-semibold text-emerald-700">✓ Backup download started</span>
+          </div>
+        </div>
+
+        <!-- Step 2: Type phrase to confirm -->
+        <div class="space-y-2">
+          <label for="brm-confirm-input" class="block text-slate-700 font-semibold">
+            Step 2: Type <code id="brm-required-phrase" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono font-bold select-all">RESET ALL</code> below to unlock deletion:
+          </label>
+          <input id="brm-confirm-input" type="text" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="Type confirmation phrase here..." />
+          <p id="brm-match-hint" class="text-[11px] text-slate-500">Type the exact phrase above to enable the Reset button.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="brm-cancel-btn" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Cancel</button>
+          <button type="button" id="brm-confirm-btn" disabled class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 disabled:cursor-not-allowed text-white font-semibold shadow-xs transition">
+            Permanently Reset &amp; Delete
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL: HIERARCHY FOLDER MANAGER (ADD / MOVE / MERGE / SPLIT) ==================== -->
@@ -8343,7 +8348,14 @@
         return;
       }
 
+      const batchPdfNames = Array.from(new Set(state.staged.map((it) => it.sourcePdfName).filter(Boolean)));
+      if (state.stagedFilterPdf && !batchPdfNames.includes(state.stagedFilterPdf)) {
+        state.stagedFilterPdf = '';
+      }
       let visibleItems = state.staged;
+      if (state.stagedFilterPdf) {
+        visibleItems = visibleItems.filter((it) => it.sourcePdfName === state.stagedFilterPdf);
+      }
       if (state.stagedFilterTestGroup) {
         visibleItems = visibleItems.filter((it) => it.testGroup === state.stagedFilterTestGroup);
       }
@@ -8351,7 +8363,27 @@
         visibleItems = visibleItems.filter((it) => !hasStagedAnswer(it));
       }
 
-      const filterBannerHtml = (state.stagedFilterMissingOnly || state.stagedFilterTestGroup)
+      const batchPdfBarHtml = batchPdfNames.length > 0
+        ? `<div class="rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-[10.5px]">
+              <span class="font-bold text-indigo-900">Batch Faults (${batchPdfNames.length} PDF${batchPdfNames.length === 1 ? '' : 's'})</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="staged-batch-export-errors-btn" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold shadow-2xs transition" title="Download a diagnostic ZIP containing all faulty questions & all affected source PDFs">Export All Errors ZIP</button>
+                <button type="button" id="staged-batch-report-dev-btn" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold shadow-2xs transition" title="Send all faulty questions & affected PDFs to Developer">Report to Dev</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" data-staged-pdf-filter="" class="px-2 py-0.5 rounded-full text-[10px] font-bold border transition ${!state.stagedFilterPdf ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-100'}">All (${totalStaged})</button>
+              ${batchPdfNames.map((pn) => {
+                const cnt = state.staged.filter((x) => x.sourcePdfName === pn).length;
+                const act = state.stagedFilterPdf === pn;
+                return `<button type="button" data-staged-pdf-filter="${escapeHtml(pn)}" class="px-2 py-0.5 rounded-full text-[10px] font-semibold border transition truncate max-w-[180px] ${act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-100'}" title="${escapeHtml(pn)}">${escapeHtml(pn)} (${cnt})</button>`;
+              }).join('')}
+            </div>
+          </div>`
+        : '';
+
+      const filterBannerHtml = batchPdfBarHtml + ((state.stagedFilterMissingOnly || state.stagedFilterTestGroup)
         ? `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
             <span class="font-semibold truncate">Filter: ${state.stagedFilterTestGroup ? `${escapeHtml(state.stagedFilterTestGroup)} • ` : ''}${state.stagedFilterMissingOnly ? `No Answer Only (${visibleItems.length})` : `${visibleItems.length} Qs`}</span>
             <div class="flex items-center gap-2 shrink-0">
@@ -8359,7 +8391,7 @@
               <button type="button" id="staged-clear-filter-btn" class="text-[10px] font-bold text-rose-700 underline hover:text-rose-900">Show All (${totalStaged})</button>
             </div>
           </div>`
-        : '';
+        : '');
 
       if (visibleItems.length === 0) {
         listEl.innerHTML = filterBannerHtml + `
@@ -8392,6 +8424,7 @@
                 <input type="number" min="1" data-staged-qnum-edit="${item.qNum}" value="${item.qNum}" class="w-10 ${answered ? 'bg-blue-700/80' : 'bg-rose-700/80'} text-white text-center font-bold text-[10px] rounded px-1 py-0 focus:outline-none focus:ring-1 focus:ring-white" />
               </label>
               ${!answered ? `<span class="text-[10px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded whitespace-nowrap">No Answer</span>` : ''}
+              ${item.sourcePdfName ? `<button type="button" data-staged-load-pdf="${escapeHtml(item.sourcePdfName)}" class="text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-1.5 py-0.5 rounded truncate max-w-[145px] transition" title="Click to load ${escapeHtml(item.sourcePdfName)} into the PDF viewer">📄 ${escapeHtml(item.sourcePdfName)}</button>` : ''}
               <span class="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded truncate max-w-[165px]" title="${escapeHtml(pathParts.join(' › '))}">${escapeHtml(pathParts.join(' › '))}</span>
               ${(item.solutionImageDataUrl || item.solution) ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded whitespace-nowrap">Ans/Sol ✓</span>` : ''}
             </div>
@@ -8495,6 +8528,26 @@
       });
       document.getElementById('staged-report-dev-btn')?.addEventListener('click', () => {
         reportErrorsToDeveloper();
+      });
+      document.getElementById('staged-batch-export-errors-btn')?.addEventListener('click', () => {
+        exportMissingAnswerErrorsReport();
+      });
+      document.getElementById('staged-batch-report-dev-btn')?.addEventListener('click', () => {
+        reportErrorsToDeveloper();
+      });
+      listEl.querySelectorAll('[data-staged-pdf-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.stagedFilterPdf = btn.dataset.stagedPdfFilter || '';
+          renderStagedQueue();
+        });
+      });
+      listEl.querySelectorAll('[data-staged-load-pdf]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const pn = btn.dataset.stagedLoadPdf || '';
+          if (pn && typeof window._efLoadBatchPdfIntoViewer === 'function') {
+            window._efLoadBatchPdfIntoViewer(pn);
+          }
+        });
       });
       renderPdfTestSectionSchemes();
       renderMultiTestSplitBanner();
@@ -8622,6 +8675,8 @@
         allStagedCrops: state.staged.map((m) => ({
           qNum: m.qNum,
           origQNum: m.origQNum,
+          sourcePdfName: m.sourcePdfName || state.docs.questions.name || '',
+          sourceSolnPdfName: m.sourceSolnPdfName || state.docs.solutions.name || '',
           testGroup: m.testGroup || '',
           section: m.section || '',
           type: m.type,
@@ -8629,11 +8684,14 @@
           answered: hasStagedAnswer(m),
           correctAnswer: m.correctAnswer || '',
           paragraphTitle: m.paragraphTitle || '',
-          cropRect: m.overlays?.[0] ? { l: m.overlays[0].l, r: m.overlays[0].r, t: m.overlays[0].t, b: m.overlays[0].b } : null
+          faultReasons: m.faultReasons || [],
+          cropRect: m.overlays?.[0] ? { l: m.overlays[0].l, r: m.overlays[0].r, t: m.overlays[0].t, b: m.overlays[0].b } : (m.cropRect || null)
         })),
         missingQuestions: missing.map((m) => ({
           qNum: m.qNum,
           origQNum: m.origQNum,
+          sourcePdfName: m.sourcePdfName || state.docs.questions.name || '',
+          sourceSolnPdfName: m.sourceSolnPdfName || state.docs.solutions.name || '',
           testGroup: m.testGroup || '',
           section: m.section || '',
           type: m.type,
@@ -8642,10 +8700,32 @@
           hasMcqOptions: !!m.hasMcqOptions,
           paragraphTitle: m.paragraphTitle || '',
           correctAnswer: m.correctAnswer || '',
+          faultReasons: m.faultReasons || [],
           solutionPreview: (m.solution || '').slice(0, 160),
           textSnippet: (m.text || '').slice(0, 300),
-          cropRect: m.overlays?.[0] ? { l: m.overlays[0].l, r: m.overlays[0].r, t: m.overlays[0].t, b: m.overlays[0].b } : null
+          cropRect: m.overlays?.[0] ? { l: m.overlays[0].l, r: m.overlays[0].r, t: m.overlays[0].t, b: m.overlays[0].b } : (m.cropRect || null)
         })),
+        bySourcePdf: (() => {
+          const map = {};
+          for (const m of targetItems) {
+            const k = m.sourcePdfName || state.docs.questions.name || 'Unknown.pdf';
+            if (!map[k]) map[k] = { sourcePdfName: k, sourceSolnPdfName: m.sourceSolnPdfName || state.docs.solutions.name || '', questions: [] };
+            map[k].questions.push({
+              qNum: m.qNum,
+              origQNum: m.origQNum,
+              pageNum: m.pageNum,
+              solutionPageNum: m.solutionPageNum || 0,
+              section: m.section || '',
+              testGroup: m.testGroup || '',
+              type: m.type,
+              answered: hasStagedAnswer(m),
+              correctAnswer: m.correctAnswer || '',
+              faultReasons: m.faultReasons || [],
+              cropRect: m.overlays?.[0] ? { l: m.overlays[0].l, r: m.overlays[0].r, t: m.overlays[0].t, b: m.overlays[0].b } : (m.cropRect || null)
+            });
+          }
+          return map;
+        })(),
         groupSummaries,
         questionPageTexts,
         answerKeyPageTexts
@@ -8874,10 +8954,78 @@
         }
       };
 
-      if (rawQBytes?.byteLength) onProgress?.(32, 'Optimizing Question PDF...', 'Keeping text crisp & compressing large scans if needed...');
-      await attachOptimizedPdf(state.docs.questions, rawQBytes, 'questions');
-      if (rawSBytes?.byteLength) onProgress?.(44, 'Optimizing Solutions PDF...', 'Packing Solutions PDF into report...');
-      await attachOptimizedPdf(state.docs.solutions, rawSBytes, 'solutions');
+      const batchPdfNamesForReport = Array.from(new Set(targetItems.map((m) => m.sourcePdfName).filter(Boolean)));
+      const batchMap = state.batchSourceFiles instanceof Map ? state.batchSourceFiles : null;
+      const attachedNames = new Set();
+
+      if (batchMap && batchPdfNamesForReport.length > 0) {
+        report.pdfInfo.isBatchFaultReport = true;
+        report.pdfInfo.batchSourcePdfs = batchPdfNamesForReport;
+        const totalFilesToPack = batchPdfNamesForReport.reduce((acc, pn) => {
+          const entry = batchMap.get(pn);
+          return acc + (entry?.qFile ? 1 : 0) + (entry?.solnFile ? 1 : 0);
+        }, 0);
+        const batchPerPdfBudget = Math.max(4 * 1024 * 1024, Math.floor((42 * 1024 * 1024) / Math.max(1, totalFilesToPack)));
+        let packedIdx = 0;
+        for (const pn of batchPdfNamesForReport) {
+          const entry = batchMap.get(pn);
+          if (!entry) continue;
+          if (entry.qFile) {
+            packedIdx++;
+            onProgress?.(22 + Math.round((packedIdx / Math.max(1, totalFilesToPack)) * 28), `Packing PDF ${packedIdx}/${totalFilesToPack}...`, pn);
+            try {
+              const qU8 = new Uint8Array(await entry.qFile.arrayBuffer());
+              let tmpDoc = null;
+              try { tmpDoc = await window.pdfjsLib.getDocument({ data: qU8.slice(0) }).promise; } catch {}
+              const tmpSlot = { name: pn, pdfDoc: tmpDoc };
+              const { bytes: finalU8, note } = await runWithBackgroundKeepAlive('Optimizing Batch Report PDF', async () => {
+                return await optimizeLargePdfForReport(tmpSlot, qU8, 'questions', batchPerPdfBudget);
+              });
+              try { await tmpDoc?.destroy?.(); } catch {}
+              const fname = pn.replace(/[\/:*?"<>|]+/g, '_');
+              zipEntries.push({ name: `questions/${fname}`, data: finalU8 });
+              includedPdfs.push(note ? `${fname} [${note}]` : fname);
+              if (note) pdfOptimizationNotes.push(`${fname}: ${note}`);
+              attachedNames.add(`questions/${fname}`);
+            } catch (err) {
+              console.warn('Could not attach batch Q PDF:', pn, err);
+            }
+          }
+          if (entry.solnFile) {
+            packedIdx++;
+            const sn = entry.solnName || entry.solnFile.name || 'solutions.pdf';
+            onProgress?.(22 + Math.round((packedIdx / Math.max(1, totalFilesToPack)) * 28), `Packing Soln ${packedIdx}/${totalFilesToPack}...`, sn);
+            try {
+              const sU8 = new Uint8Array(await entry.solnFile.arrayBuffer());
+              let tmpDoc = null;
+              try { tmpDoc = await window.pdfjsLib.getDocument({ data: sU8.slice(0) }).promise; } catch {}
+              const tmpSlot = { name: sn, pdfDoc: tmpDoc };
+              const { bytes: finalU8, note } = await runWithBackgroundKeepAlive('Optimizing Batch Report Soln PDF', async () => {
+                return await optimizeLargePdfForReport(tmpSlot, sU8, 'solutions', batchPerPdfBudget);
+              });
+              try { await tmpDoc?.destroy?.(); } catch {}
+              const fname = sn.replace(/[\/:*?"<>|]+/g, '_');
+              zipEntries.push({ name: `solutions/${fname}`, data: finalU8 });
+              includedPdfs.push(note ? `${fname} [${note}]` : fname);
+              if (note) pdfOptimizationNotes.push(`${fname}: ${note}`);
+              attachedNames.add(`solutions/${fname}`);
+            } catch (err) {
+              console.warn('Could not attach batch Soln PDF:', sn, err);
+            }
+          }
+        }
+      }
+
+      if (rawQBytes?.byteLength && !attachedNames.has(`questions/${(state.docs.questions.name || 'questions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
+        onProgress?.(32, 'Optimizing Question PDF...', 'Keeping text crisp & compressing large scans if needed...');
+        await attachOptimizedPdf(state.docs.questions, rawQBytes, 'questions');
+      }
+      if (rawSBytes?.byteLength && !attachedNames.has(`solutions/${(state.docs.solutions.name || 'solutions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
+        onProgress?.(44, 'Optimizing Solutions PDF...', 'Packing Solutions PDF into report...');
+        await attachOptimizedPdf(state.docs.solutions, rawSBytes, 'solutions');
+      }
+      // Always refresh errors_report.json with final pdfInfo/notes
+      zipEntries[0] = { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) };
       if (pdfOptimizationNotes.length > 0) {
         report.pdfInfo.pdfOptimizationNotes = pdfOptimizationNotes;
         zipEntries[0] = { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) };
@@ -9171,7 +9319,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.51',
+          appVersion: 'v2.54',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -17896,6 +18044,83 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       document.getElementById('save-all-staged-btn').addEventListener('click', async () => {
         if (state.staged.length === 0) return;
+        const hasBatchFaults = state.staged.some((it) => it && it.isBatchFault);
+        if (hasBatchFaults) {
+          const readyFaults = state.staged.filter(hasStagedAnswer);
+          const stillUnanswered = state.staged.filter((it) => !hasStagedAnswer(it));
+          if (readyFaults.length === 0) {
+            state.stagedFilterMissingOnly = true;
+            renderStagedQueue();
+            showToast(`None of the ${stillUnanswered.length} staged fault(s) have an answer yet — fix the red cards first!`, 'error');
+            return;
+          }
+          let savedFaults = 0;
+          const nowTs = Date.now();
+          for (let i = 0; i < readyFaults.length; i++) {
+            const it = readyFaults[i];
+            const qid = 'q_' + (nowTs + i) + '_' + it.qNum + '_' + Math.random().toString(36).slice(2, 5);
+            const defMark = getDefaultMarkingForQuestionType(it);
+            const toTest = it.batchDestMode === 'test' && it.type !== 'Subjective' && Boolean(it.batchTargetTestId);
+            await saveQuestionToDB({
+              id: qid,
+              subject: it.subject || 'Physics',
+              topic: it.topic || '',
+              module: it.module || '',
+              exercise: it.exercise || '',
+              qNum: it.origQNum || it.qNum || (i + 1),
+              isTestOnly: toTest,
+              savedTestId: toTest ? it.batchTargetTestId : '',
+              difficulty: it.difficulty || 'Medium',
+              type: it.type || 'MCQ',
+              text: it.text || '',
+              imageDataUrl: it.imageDataUrl || '',
+              paragraphTitle: it.paragraphTitle || '',
+              paragraphText: it.paragraphText || '',
+              paragraphImageDataUrl: it.paragraphImageDataUrl || '',
+              options: it.options || ['', '', '', ''],
+              correctAnswer: it.correctAnswer || '',
+              solution: it.solution || '',
+              solutionImageDataUrl: it.solutionImageDataUrl || '',
+              answerKeyImageDataUrl: it.answerKeyImageDataUrl || '',
+              sourcePdf: it.sourcePdfName || 'Batch Import',
+              sourcePdfId: '',
+              solutionPdfId: '',
+              pageNum: it.pageNum || 1,
+              solutionPageNum: it.solutionPageNum || 0,
+              section: it.section || '',
+              sectionLabel: shortSectionLabel(it.section) || '',
+              posMarks: defMark.pos,
+              negMarks: defMark.neg,
+              partialMarking: defMark.partialMarking,
+              folderId: '',
+              bookName: '',
+              bookmarked: false,
+              stats: { attempts: 0, correct: 0 },
+              createdAt: nowTs + i
+            });
+            if (toTest) {
+              const tObj = state.savedTests.find((t) => t.id === it.batchTargetTestId);
+              if (tObj) {
+                if (!Array.isArray(tObj.questionIds)) tObj.questionIds = [];
+                tObj.questionIds.push(qid);
+                tObj.durationMin = Math.max(1, Math.round(tObj.questionIds.length * state.testMinsPerQ));
+              }
+            }
+            savedFaults++;
+          }
+          persistSavedTests();
+          state.staged = stillUnanswered;
+          if (stillUnanswered.length === 0) {
+            state.stagedFilterMissingOnly = false;
+            state.stagedFilterPdf = '';
+          }
+          renderStagedQueue();
+          refreshGlobalCountsAndSelects();
+          renderBank();
+          renderTestsHub();
+          showToast(`Saved ${savedFaults} fixed question(s) into their target test/bank${stillUnanswered.length ? ` (${stillUnanswered.length} remaining)` : '!'}`);
+          return;
+        }
         const isMockTestMode = state.pdfSaveMode === 'test';
         const allGroups = isMockTestMode ? getStagedTestGroups(state.staged) : [];
         const doMultiSplit = isMockTestMode && allGroups.length >= 2 && Boolean(document.getElementById('pdf-multitest-split-chk')?.checked);
@@ -18554,39 +18779,257 @@ CRITICAL RULES FOR ZERO MISTAKES:
         showToast(`Moved ${qs.length} question(s) into "${dstLabel}"!`);
       });
 
-      document.addEventListener('contextmenu', (e) => {
-        const card = e.target.closest('[data-hf-card]');
-        if (!card) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const level = card.dataset.hfLevel || 'chapter';
-        const subj = card.dataset.hfSubj || '';
-        const chap = card.dataset.hfChap || '';
-        const mod = card.dataset.hfMod || '';
-        const ex = card.dataset.hfEx || '';
-        const label = level === 'chapter' ? chap : (level === 'module' ? mod : ex);
-        activeCtxFolder = { level, subj, chap, mod, ex, inPractice: !!card.closest('#view-practice') };
+      function setFolderCtxMenuMode(isHierFolder) {
+        if (!folderCtxMenu) return;
+        folderCtxMenu.querySelectorAll('[data-fcm-act="move"], [data-fcm-act="merge"], [data-fcm-act="split"], [data-fcm-act="delete"]').forEach((el) => {
+          el.classList.toggle('hidden', !isHierFolder);
+        });
+      }
 
+      function showFolderCtxMenuAt(clientX, clientY, headerLabel, ctxObj, isHierFolder) {
+        if (!folderCtxMenu) return;
+        activeCtxFolder = ctxObj;
+        setFolderCtxMenuMode(isHierFolder);
         const hdr = document.getElementById('fcm-header');
-        if (hdr) hdr.textContent = label || 'Folder Actions';
+        if (hdr) hdr.textContent = headerLabel || 'Folder Actions';
         folderCtxMenu.classList.remove('hidden');
-        const mw = folderCtxMenu.offsetWidth || 192;
-        const mh = folderCtxMenu.offsetHeight || 190;
-        const left = Math.min(e.clientX, window.innerWidth - mw - 10);
-        const top = Math.min(e.clientY, window.innerHeight - mh - 10);
+        const mw = folderCtxMenu.offsetWidth || 200;
+        const mh = folderCtxMenu.offsetHeight || 220;
+        const left = Math.min(clientX, window.innerWidth - mw - 10);
+        const top = Math.min(clientY, window.innerHeight - mh - 10);
         folderCtxMenu.style.left = `${Math.max(8, left)}px`;
         folderCtxMenu.style.top = `${Math.max(8, top)}px`;
+      }
+
+      // Safe Reset Modal controller (Backup prompt + Type-to-confirm safeguard)
+      let pendingResetTask = null;
+      function closeBankResetModal() {
+        document.getElementById('bank-reset-modal')?.classList.add('hidden');
+        pendingResetTask = null;
+      }
+
+      function openBankResetModal({ title, scopeHtml, requiredPhrase, questionIds }) {
+        const ids = Array.from(new Set((questionIds || []).filter(Boolean)));
+        if (ids.length === 0) {
+          showToast('No questions found here to reset.', 'info');
+          return;
+        }
+        const modal = document.getElementById('bank-reset-modal');
+        const titleEl = document.getElementById('brm-title');
+        const subEl = document.getElementById('brm-subtitle');
+        const scopeEl = document.getElementById('brm-scope-summary');
+        const phraseEl = document.getElementById('brm-required-phrase');
+        const inpEl = document.getElementById('brm-confirm-input');
+        const hintEl = document.getElementById('brm-match-hint');
+        const confirmBtn = document.getElementById('brm-confirm-btn');
+        const bkStatus = document.getElementById('brm-backup-status');
+        if (!modal || !inpEl || !confirmBtn) return;
+
+        const cleanPhrase = String(requiredPhrase || 'RESET ALL').trim();
+        pendingResetTask = { ids, requiredPhrase: cleanPhrase, title };
+
+        if (titleEl) titleEl.textContent = title || 'Reset Questions?';
+        if (subEl) subEl.textContent = `Permanently deletes ${ids.length} question${ids.length === 1 ? '' : 's'} — cannot be undone.`;
+        if (scopeEl) scopeEl.innerHTML = scopeHtml || '';
+        if (phraseEl) phraseEl.textContent = cleanPhrase;
+        inpEl.value = '';
+        inpEl.placeholder = `Type "${cleanPhrase}" to confirm...`;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = `Permanently Delete ${ids.length} Q${ids.length === 1 ? '' : 's'}`;
+        if (hintEl) {
+          hintEl.textContent = 'Type the exact phrase above to enable the Reset button.';
+          hintEl.className = 'text-[11px] text-slate-500';
+        }
+        if (bkStatus) bkStatus.classList.add('hidden');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => inpEl.focus(), 60);
+      }
+
+      async function executePendingBankReset() {
+        if (!pendingResetTask) return;
+        const { ids } = pendingResetTask;
+        const confirmBtn = document.getElementById('brm-confirm-btn');
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Deleting...';
+        }
+        try {
+          const idSet = new Set(ids);
+          for (const id of ids) {
+            await idbDelete('questions', id);
+          }
+          state.questions = state.questions.filter((q) => !idSet.has(q.id));
+          if (state.bankSelectedIds instanceof Set) {
+            ids.forEach((id) => state.bankSelectedIds.delete(id));
+          }
+          // Clean deleted question IDs from bookmark groups
+          if (typeof getBookmarkGroups === 'function' && typeof saveBookmarkGroups === 'function') {
+            const groups = getBookmarkGroups();
+            let changed = false;
+            groups.forEach((g) => {
+              const before = (g.questionIds || []).length;
+              g.questionIds = (g.questionIds || []).filter((qid) => !idSet.has(qid));
+              if (g.questionIds.length !== before) changed = true;
+            });
+            if (changed) saveBookmarkGroups(groups);
+          }
+          syncFallbackStorage();
+          closeBankResetModal();
+          refreshGlobalCountsAndSelects();
+          updateBankBulkBar();
+          renderBank();
+          if (state.activeTab === 'home' && typeof renderHomeDashboard === 'function') renderHomeDashboard();
+          if (typeof renderBookmarksView === 'function') renderBookmarksView();
+          showToast(`Reset complete — permanently removed ${ids.length} question${ids.length === 1 ? '' : 's'}.`, 'info');
+        } catch (err) {
+          showToast('Reset failed: ' + (err?.message || 'Unknown error'), 'error');
+          if (confirmBtn) confirmBtn.disabled = false;
+        }
+      }
+
+      function promptResetForCtxFolder(ctx) {
+        if (!ctx) return;
+        const practiceOnly = (q) => !q.isTestOnly;
+        if (ctx.level === 'subject') {
+          const matching = state.questions.filter((q) => practiceOnly(q) && (q.subject || 'General') === ctx.subj);
+          const phrase = ctx.subj.length <= 18 ? `RESET ${ctx.subj.toUpperCase()}` : 'RESET SUBJECT';
+          openBankResetModal({
+            title: `Reset Subject "${ctx.subj}"?`,
+            scopeHtml: `This will permanently delete all <strong>${matching.length}</strong> Practice Bank question(s) inside <strong>${escapeHtml(ctx.subj)}</strong> (every chapter, module &amp; exercise under it). Your folder structure and Mock Tests stay intact.`,
+            requiredPhrase: phrase,
+            questionIds: matching.map((q) => q.id)
+          });
+          return;
+        }
+        if (ctx.level === 'bookFolder') {
+          const f = state.folders.find((x) => x.id === ctx.folderId);
+          const fName = f?.name || 'Folder';
+          const descIds = getFolderDescendantIds(ctx.folderId);
+          const matching = state.questions.filter((q) => practiceOnly(q) && Array.isArray(q.folderIds) && q.folderIds.some((fid) => descIds.has(fid)));
+          const phrase = fName.length <= 18 ? `RESET ${fName.toUpperCase()}` : 'RESET FOLDER';
+          openBankResetModal({
+            title: `Reset "${fName}"?`,
+            scopeHtml: `This will permanently delete all <strong>${matching.length}</strong> question(s) inside <strong>${escapeHtml(fName)}</strong> (including any nested subfolders inside it). The empty book/folder itself stays intact.`,
+            requiredPhrase: phrase,
+            questionIds: matching.map((q) => q.id)
+          });
+          return;
+        }
+        // Hierarchical chapter / module / exercise
+        const matching = getMatchingQsForFolder(ctx.level, ctx.subj, ctx.chap, ctx.mod, ctx.ex).filter(practiceOnly);
+        const pathParts = [ctx.subj, ctx.chap, ctx.mod, ctx.ex].filter(Boolean);
+        const label = ctx.level === 'chapter' ? ctx.chap : (ctx.level === 'module' ? ctx.mod : ctx.ex);
+        const levelLabel = ctx.level === 'chapter' ? 'Chapter' : (ctx.level === 'module' ? 'Module' : 'Exercise');
+        const phrase = label && label.length <= 18 ? `RESET ${label.toUpperCase()}` : `RESET ${levelLabel.toUpperCase()}`;
+        openBankResetModal({
+          title: `Reset ${levelLabel} "${label}"?`,
+          scopeHtml: `This will permanently delete all <strong>${matching.length}</strong> question(s) inside <strong>${escapeHtml(pathParts.join(' › '))}</strong>${ctx.level !== 'exercise' ? ' (including all modules/exercises inside it)' : ''}. The folder structure stays intact.`,
+          requiredPhrase: phrase,
+          questionIds: matching.map((q) => q.id)
+        });
+      }
+
+      // Wire Reset All Practice Bank button & Safe Reset Modal controls
+      document.getElementById('bank-reset-all-btn')?.addEventListener('click', () => {
+        const allPracticeQs = state.questions.filter((q) => !q.isTestOnly);
+        openBankResetModal({
+          title: 'Reset Entire Practice Bank?',
+          scopeHtml: `This will permanently delete all <strong>${allPracticeQs.length}</strong> question(s) across <strong>every Subject, Chapter, Module, Exercise, and Book</strong> in your Practice Bank. Your saved Mock Tests and folder hierarchy will remain intact.`,
+          requiredPhrase: 'RESET PRACTICE BANK',
+          questionIds: allPracticeQs.map((q) => q.id)
+        });
+      });
+
+      document.getElementById('brm-close-btn')?.addEventListener('click', closeBankResetModal);
+      document.getElementById('brm-cancel-btn')?.addEventListener('click', closeBankResetModal);
+      document.getElementById('bank-reset-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'bank-reset-modal') closeBankResetModal();
+      });
+      document.getElementById('brm-backup-btn')?.addEventListener('click', () => {
+        const exportBtn = document.getElementById('export-db-btn');
+        if (exportBtn) exportBtn.click();
+        document.getElementById('brm-backup-status')?.classList.remove('hidden');
+      });
+      document.getElementById('brm-confirm-input')?.addEventListener('input', (e) => {
+        if (!pendingResetTask) return;
+        const typed = String(e.target.value || '').trim().toUpperCase();
+        const req = pendingResetTask.requiredPhrase.toUpperCase();
+        const matched = typed === req;
+        const btn = document.getElementById('brm-confirm-btn');
+        const hint = document.getElementById('brm-match-hint');
+        if (btn) btn.disabled = !matched;
+        if (hint) {
+          hint.textContent = matched ? '✓ Phrase matched — you can now confirm deletion.' : 'Type the exact phrase above to enable the Reset button.';
+          hint.className = matched ? 'text-[11px] font-semibold text-emerald-600' : 'text-[11px] text-slate-500';
+        }
+      });
+      document.getElementById('brm-confirm-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const btn = document.getElementById('brm-confirm-btn');
+          if (btn && !btn.disabled) executePendingBankReset();
+        }
+      });
+      document.getElementById('brm-confirm-btn')?.addEventListener('click', executePendingBankReset);
+
+      document.addEventListener('contextmenu', (e) => {
+        const card = e.target.closest('[data-hf-card]');
+        if (card) {
+          e.preventDefault();
+          e.stopPropagation();
+          const level = card.dataset.hfLevel || 'chapter';
+          const subj = card.dataset.hfSubj || '';
+          const chap = card.dataset.hfChap || '';
+          const mod = card.dataset.hfMod || '';
+          const ex = card.dataset.hfEx || '';
+          const label = level === 'chapter' ? chap : (level === 'module' ? mod : ex);
+          showFolderCtxMenuAt(e.clientX, e.clientY, label, { level, subj, chap, mod, ex, inPractice: !!card.closest('#view-practice') }, true);
+          return;
+        }
+        const subjCard = e.target.closest('#view-bank [data-bank-subj]');
+        if (subjCard) {
+          e.preventDefault();
+          e.stopPropagation();
+          const subj = subjCard.dataset.bankSubj || '';
+          if (!subj) return;
+          showFolderCtxMenuAt(e.clientX, e.clientY, subj, { level: 'subject', subj, inPractice: false }, false);
+          return;
+        }
+        const bookCard = e.target.closest('#view-bank [data-open-folder][data-folder-ctx="bank"]');
+        if (bookCard && bookCard.dataset.openFolder && bookCard.tagName !== 'BUTTON') {
+          e.preventDefault();
+          e.stopPropagation();
+          const folderId = bookCard.dataset.openFolder;
+          const fObj = state.folders.find((x) => x.id === folderId);
+          showFolderCtxMenuAt(e.clientX, e.clientY, fObj?.name || 'Folder', { level: 'bookFolder', folderId, inPractice: false }, false);
+          return;
+        }
       });
 
       folderCtxMenu?.querySelectorAll('[data-fcm-act]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!activeCtxFolder) return;
-          const { level, subj, chap, mod, ex, inPractice } = activeCtxFolder;
+          const ctx = activeCtxFolder;
+          const { level, subj, chap, mod, ex, folderId, inPractice } = ctx;
           const act = btn.dataset.fcmAct;
           hideFolderCtxMenu();
 
           if (act === 'open') {
+            if (level === 'subject') {
+              state.bankOpenSubject = subj;
+              state.bankOpenChapter = '';
+              state.bankOpenModule = '';
+              state.bankOpenExercise = '';
+              renderBank();
+              return;
+            }
+            if (level === 'bookFolder') {
+              state.bankFolderId = folderId;
+              renderBank();
+              return;
+            }
             if (inPractice) {
               if (level === 'chapter') { state.pracOpenChapter = chap; state.pracOpenModule = ''; }
               else if (level === 'module') { state.pracOpenModule = mod; }
@@ -18602,6 +19045,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               else { state.bankOpenExercise = ex; }
               renderBank();
             }
+          } else if (act === 'reset') {
+            promptResetForCtxFolder(ctx);
           } else if (act === 'delete') {
             deleteHierFolderSafe(level, subj, chap, mod, ex);
           } else {
@@ -18616,7 +19061,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
       });
       document.addEventListener('scroll', hideFolderCtxMenu, true);
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideFolderCtxMenu(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideFolderCtxMenu(); closeBankResetModal(); } });
 
       // ==================== HOLD RIGHT-CLICK (DESKTOP) & LONG-PRESS (MOBILE) TO OPEN PDF / MANAGE ====================
       let rcHoldTimer = null;
@@ -18788,8 +19233,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
         const ovEl = targetEl.closest('.saved-overlay');
         const hfCard = targetEl.closest('[data-hf-card]');
+        const subjOrBookTouch = targetEl.closest('#view-bank [data-bank-subj], #view-bank [data-open-folder][data-folder-ctx="bank"]');
         const pdfHoldTarget = targetEl.closest('[data-staged-sol-box], #practice-feedback, [data-cbt-rev-sol], #cbt-q-body, [data-bank-qcard], [data-prac-qid], #practice-container, [data-staged-card]');
-        if (!ovEl && !hfCard && !pdfHoldTarget) return;
+        if (!ovEl && !hfCard && !subjOrBookTouch && !pdfHoldTarget) return;
 
         touchStartX = t.clientX;
         touchStartY = t.clientY;
@@ -18813,16 +19259,19 @@ CRITICAL RULES FOR ZERO MISTAKES:
             const mod = hfCard.dataset.hfMod || '';
             const ex = hfCard.dataset.hfEx || '';
             const label = level === 'chapter' ? chap : (level === 'module' ? mod : ex);
-            activeCtxFolder = { level, subj, chap, mod, ex, inPractice: !!hfCard.closest('#view-practice') };
-            const hdr = document.getElementById('fcm-header');
-            if (hdr) hdr.textContent = label || 'Folder Actions';
-            if (folderCtxMenu) {
-              folderCtxMenu.classList.remove('hidden');
-              const mw = folderCtxMenu.offsetWidth || 192;
-              const mh = folderCtxMenu.offsetHeight || 190;
-              folderCtxMenu.style.left = `${Math.max(8, Math.min(touchStartX, window.innerWidth - mw - 10))}px`;
-              folderCtxMenu.style.top = `${Math.max(8, Math.min(touchStartY, window.innerHeight - mh - 10))}px`;
-            }
+            showFolderCtxMenuAt(touchStartX, touchStartY, label, { level, subj, chap, mod, ex, inPractice: !!hfCard.closest('#view-practice') }, true);
+            return;
+          }
+          const subjTouch = targetEl.closest('#view-bank [data-bank-subj]');
+          if (subjTouch && subjTouch.dataset.bankSubj) {
+            showFolderCtxMenuAt(touchStartX, touchStartY, subjTouch.dataset.bankSubj, { level: 'subject', subj: subjTouch.dataset.bankSubj, inPractice: false }, false);
+            return;
+          }
+          const bookTouch = targetEl.closest('#view-bank [data-open-folder][data-folder-ctx="bank"]');
+          if (bookTouch && bookTouch.dataset.openFolder && bookTouch.tagName !== 'BUTTON') {
+            const fid = bookTouch.dataset.openFolder;
+            const fObj = state.folders.find((x) => x.id === fid);
+            showFolderCtxMenuAt(touchStartX, touchStartY, fObj?.name || 'Folder', { level: 'bookFolder', folderId: fid, inPractice: false }, false);
             return;
           }
           await executeHoldPdfAction(targetEl);
@@ -21666,7 +22115,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.51';
+      const CURRENT_APP_VERSION = 'v2.54';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -22500,7 +22949,21 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       let peerInstance = null;
       let peerReady = false;
+      let connectPromise = null;
+      let autoReconnectTimer = null;
+      let reconnectAttempts = 0;
       let activePeerUnavailableCb = null;
+      const P2P_ICE_CONFIG = {
+        iceCandidatePoolSize: 10,
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun3.l.google.com:19302' },
+          { urls: 'stun:stun4.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      };
       let qrScanner = null;
       let activeTransfers = new Map();
       let pendingUnpairId = null;
@@ -23028,60 +23491,178 @@ CRITICAL RULES FOR ZERO MISTAKES:
         renderTestsHub();
       }
 
-      function ensurePeerConnected() {
-        return new Promise((resolve) => {
-          if (peerInstance && !peerInstance.destroyed && peerReady) {
-            resolve(peerInstance);
-            return;
-          }
+      function scheduleAutoReconnect() {
+        if (autoReconnectTimer) return;
+        if (!navigator.onLine) {
+          setStatusUI('error', 'Offline — waiting for internet connection');
+          return;
+        }
+        const modalOpen = !document.getElementById('p2p-sync-modal')?.classList.contains('hidden');
+        if (!modalOpen && getPairedDevices().length === 0) return;
+        if (reconnectAttempts >= 6) {
+          setStatusUI('error', 'Disconnected from relay — tap Reconnect');
+          return;
+        }
+        const delayMs = Math.min(20000, 1500 * Math.pow(2, reconnectAttempts));
+        reconnectAttempts++;
+        setStatusUI('connecting', `Reconnecting to signaling relay (${reconnectAttempts}/6)...`);
+        autoReconnectTimer = setTimeout(() => {
+          autoReconnectTimer = null;
+          if (!peerReady && navigator.onLine) ensurePeerConnected({ forceFresh: false });
+        }, delayMs);
+      }
+
+      function ensurePeerConnected({ forceFresh = false } = {}) {
+        if (peerInstance && !peerInstance.destroyed && !peerInstance.disconnected && peerReady && !forceFresh) {
+          return Promise.resolve(peerInstance);
+        }
+        if (connectPromise && !forceFresh) return connectPromise;
+
+        if (autoReconnectTimer) {
+          clearTimeout(autoReconnectTimer);
+          autoReconnectTimer = null;
+        }
+
+        const runConnect = () => new Promise((resolve) => {
           if (typeof window.Peer !== 'function') {
             setStatusUI('error', 'Offline — internet required to connect devices');
             resolve(null);
             return;
           }
+          if (!navigator.onLine) {
+            setStatusUI('error', 'Offline — check your internet connection');
+            resolve(null);
+            return;
+          }
+
+          // Fast-path: if Peer exists and is merely disconnected, call reconnect() instead of destroying (avoids unavailable-id)
+          if (!forceFresh && peerInstance && !peerInstance.destroyed && peerInstance.disconnected) {
+            const existing = peerInstance;
+            setStatusUI('connecting', 'Reconnecting to signaling relay...');
+            let settled = false;
+            const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+            const onOpen = () => {
+              clearTimeout(rt);
+              existing.off('open', onOpen);
+              peerReady = true;
+              reconnectAttempts = 0;
+              setStatusUI('ready', 'Ready & Listening — keep ForgePrep open on both devices');
+              done(existing);
+            };
+            const rt = setTimeout(() => {
+              existing.off('open', onOpen);
+              done(null);
+            }, 5000);
+            existing.on('open', onOpen);
+            try {
+              existing.reconnect();
+              return;
+            } catch {
+              clearTimeout(rt);
+              existing.off('open', onOpen);
+            }
+          }
+
           const self = getSelfIdentity();
           setStatusUI('connecting', 'Connecting to signaling relay...');
           try {
             if (peerInstance && !peerInstance.destroyed) peerInstance.destroy();
           } catch {}
           peerReady = false;
-          const p = new window.Peer(self.peerId, { debug: 0 });
+          const p = new window.Peer(self.peerId, {
+            debug: 0,
+            pingInterval: 5000,
+            config: P2P_ICE_CONFIG
+          });
           peerInstance = p;
 
           let settled = false;
           const done = (val) => { if (!settled) { settled = true; resolve(val); } };
           const timeout = setTimeout(() => {
-            if (!peerReady) setStatusUI('error', 'Signaling relay timeout — tap Reconnect');
+            if (!peerReady && peerInstance === p) {
+              setStatusUI('error', 'Signaling relay timeout — tap Reconnect (or lower Brave Shields)');
+            }
             done(peerReady ? p : null);
-          }, 9000);
+          }, 11000);
 
           p.on('open', () => {
+            if (peerInstance !== p) return;
             clearTimeout(timeout);
             peerReady = true;
+            reconnectAttempts = 0;
             setStatusUI('ready', 'Ready & Listening — keep ForgePrep open on both devices');
             done(p);
           });
 
           p.on('error', (err) => {
+            if (peerInstance !== p) return;
             clearTimeout(timeout);
             if (err?.type === 'peer-unavailable' && typeof activePeerUnavailableCb === 'function') {
               activePeerUnavailableCb();
               return;
             }
-            const msg = err?.type === 'unavailable-id'
-              ? 'Another tab is already listening with this ID'
-              : (err?.type === 'peer-unavailable' ? 'Other device is offline or ForgePrep is closed on it' : `Connection error (${err?.type || 'network'})`);
-            if (err?.type !== 'peer-unavailable') setStatusUI('error', msg);
+            if (err?.type === 'unavailable-id') {
+              peerReady = false;
+              setStatusUI('error', 'Device ID busy (close duplicate ForgePrep tab or wait 3s & tap Reconnect)');
+              done(null);
+              return;
+            }
+            const msg = err?.type === 'peer-unavailable'
+              ? 'Other device is offline or ForgePrep is closed on it'
+              : `Relay error (${err?.type || 'network'}) — check internet / Brave Shields`;
+            if (err?.type !== 'peer-unavailable') {
+              peerReady = false;
+              setStatusUI('error', msg);
+            }
             done(peerReady ? p : null);
           });
 
           p.on('disconnected', () => {
+            if (peerInstance !== p) return;
             peerReady = false;
-            setStatusUI('connecting', 'Disconnected — tap Reconnect');
+            scheduleAutoReconnect();
+          });
+
+          p.on('close', () => {
+            if (peerInstance !== p) return;
+            peerReady = false;
           });
 
           p.on('connection', (conn) => handleIncomingConnection(conn));
         });
+
+        connectPromise = runConnect().then(async (res) => {
+          // If fast-path reconnect() timed out, automatically fall back to a fresh Peer instance once
+          if (!res && !forceFresh && peerInstance && !peerInstance.destroyed && peerInstance.disconnected && navigator.onLine) {
+            return await ensurePeerConnected({ forceFresh: true });
+          }
+          return res;
+        }).finally(() => {
+          connectPromise = null;
+        });
+        return connectPromise;
+      }
+
+      function attachIceDiagnostics(conn, onFailedCb) {
+        let iceChecking = false;
+        let iceFailed = false;
+        const bind = () => {
+          const pc = conn && conn.peerConnection;
+          if (!pc || pc._fpIceBound) return;
+          pc._fpIceBound = true;
+          pc.addEventListener('iceconnectionstatechange', () => {
+            const st = pc.iceConnectionState;
+            if (st === 'checking') iceChecking = true;
+            if (st === 'failed') {
+              iceFailed = true;
+              if (typeof onFailedCb === 'function') onFailedCb();
+            }
+          });
+        };
+        bind();
+        setTimeout(bind, 150);
+        setTimeout(bind, 600);
+        return () => ({ iceChecking, iceFailed });
       }
 
       function handleIncomingConnection(conn) {
@@ -23202,19 +23783,27 @@ CRITICAL RULES FOR ZERO MISTAKES:
         setProgressUI(true, `Pairing with ${info.name}...`, 35, 'Make sure ForgePrep is open on the other device too...');
         const conn = peer.connect(info.peerId, { reliable: true });
         let finished = false;
+        const getIceState = attachIceDiagnostics(conn, () => {
+          if (!finished) {
+            finished = true;
+            clearPairTimers();
+            setProgressUI(false);
+            showToast(`Direct P2P to "${info.name}" was blocked by 5G/NAT firewall or Brave Shields. Put both devices on the same Wi-Fi and try again.`, 'error');
+            try { conn.close(); } catch {}
+          }
+        });
         const nudgeTimer = setTimeout(() => {
           if (!finished) {
-            setProgressUI(true, `Waiting for "${info.name}"...`, 35, `Device not detected yet — please open ForgePrep on "${info.name}" now!`);
-            showToast(`Not detecting "${info.name}" yet — please open ForgePrep on that device!`, 'info');
+            setProgressUI(true, `Waiting for "${info.name}"...`, 35, `Make sure ForgePrep is open on "${info.name}" and shows green "Ready & Listening"...`);
           }
-        }, 4000);
+        }, 5000);
         const clearPairTimers = () => { clearTimeout(timer); clearTimeout(nudgeTimer); activePeerUnavailableCb = null; };
         activePeerUnavailableCb = () => {
           if (!finished) {
             finished = true;
             clearPairTimers();
             setProgressUI(false);
-            showToast(`"${info.name}" wasn't detected — please open ForgePrep on that device and try again!`, 'error');
+            showToast(`"${info.name}" wasn't detected — open ForgePrep on that device and make sure it shows green "Ready & Listening"!`, 'error');
             try { conn.close(); } catch {}
           }
         };
@@ -23223,10 +23812,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
             finished = true;
             clearPairTimers();
             setProgressUI(false);
-            showToast(`Could not detect "${info.name}". Please open ForgePrep on that device and try again!`, 'error');
+            const ice = getIceState();
+            const msg = ice.iceChecking || ice.iceFailed
+              ? `Direct P2P to "${info.name}" timed out (blocked by 5G NAT / firewall or Brave Shields). Put both devices on the same Wi-Fi and try again.`
+              : `Could not reach "${info.name}". Make sure both devices show green "Ready & Listening" (and try same Wi-Fi).`;
+            showToast(msg, 'error');
             try { conn.close(); } catch {}
           }
-        }, 12000);
+        }, 18000);
 
         conn.on('open', () => {
           conn.send({
@@ -23295,6 +23888,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
             resolve(ok);
           };
 
+          const getIceState = attachIceDiagnostics(conn, () => {
+            if (!done) {
+              setProgressUI(false);
+              showToast(`"${dev.name}" is online, but direct P2P was blocked by 5G/NAT firewall or Brave Shields. Connect both to the same Wi-Fi (and lower Brave Shields) and tap Sync again.`, 'error');
+              try { conn.close(); } catch {}
+              finish(false);
+            }
+          });
+
           const waitAck = (batchIdx) => new Promise((res, rej) => {
             const t = setTimeout(() => { pendingAcks.delete(batchIdx); rej(new Error('Other device stopped responding')); }, 25000);
             pendingAcks.set(batchIdx, () => { clearTimeout(t); res(); });
@@ -23302,15 +23904,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
           const nudgeTimer = setTimeout(() => {
             if (!done) {
-              setProgressUI(true, `Waiting for "${dev.name}"...`, 8, `Not detected yet — please open ForgePrep on "${dev.name}" now!`);
-              showToast(`Can't detect "${dev.name}" yet — please open ForgePrep on that device!`, 'info');
+              const ice = getIceState();
+              setProgressUI(
+                true,
+                ice.iceChecking ? `Negotiating direct P2P with "${dev.name}"...` : `Waiting for "${dev.name}"...`,
+                8,
+                ice.iceChecking
+                  ? `Found "${dev.name}" — establishing encrypted WebRTC tunnel (same Wi-Fi works fastest)...`
+                  : `Make sure ForgePrep is open on "${dev.name}" and shows green "Ready & Listening"...`
+              );
             }
-          }, 4000);
+          }, 5000);
 
           activePeerUnavailableCb = () => {
             if (!done) {
               setProgressUI(false);
-              showToast(`"${dev.name}" wasn't detected — please open ForgePrep on that device and tap Sync again!`, 'error');
+              showToast(`"${dev.name}" wasn't detected — open ForgePrep on that device and make sure it shows green "Ready & Listening"!`, 'error');
               try { conn.close(); } catch {}
               finish(false);
             }
@@ -23318,10 +23927,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
           const timeout = setTimeout(() => {
             setProgressUI(false);
-            showToast(`"${dev.name}" wasn't detected — please open ForgePrep on that device and try again!`, 'error');
+            const ice = getIceState();
+            const msg = ice.iceChecking || ice.iceFailed
+              ? `Found "${dev.name}", but direct P2P timed out (5G NAT/firewall or Brave Shields). Put both devices on the same Wi-Fi (lower Brave Shields) and tap Sync again.`
+              : `Could not connect to "${dev.name}". Make sure both devices show green "Ready & Listening" (and try same Wi-Fi).`;
+            showToast(msg, 'error');
             try { conn.close(); } catch {}
             finish(false);
-          }, 14000);
+          }, 18000);
 
           conn.on('open', () => {
             conn.send({
@@ -23514,8 +24127,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
       });
 
       document.getElementById('p2p-reconnect-btn')?.addEventListener('click', () => {
+        reconnectAttempts = 0;
         peerReady = false;
-        ensurePeerConnected();
+        ensurePeerConnected({ forceFresh: true });
       });
 
       document.getElementById('p2p-self-name')?.addEventListener('change', (e) => {
@@ -23610,6 +24224,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
       if (getPairedDevices().length > 0 && navigator.onLine) {
         setTimeout(() => { if (typeof window.Peer === 'function') ensurePeerConnected(); }, 2500);
       }
+
+      // Auto-recover signaling connection whenever user returns to the tab, wakes device, or regains internet
+      const maybeAutoReconnectP2p = () => {
+        if (!navigator.onLine || typeof window.Peer !== 'function') return;
+        const modalOpen = !document.getElementById('p2p-sync-modal')?.classList.contains('hidden');
+        if (!modalOpen && getPairedDevices().length === 0) return;
+        if (!peerReady || !peerInstance || peerInstance.destroyed || peerInstance.disconnected) {
+          reconnectAttempts = 0;
+          ensurePeerConnected({ forceFresh: false });
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') maybeAutoReconnectP2p();
+      });
+      window.addEventListener('focus', maybeAutoReconnectP2p);
+      window.addEventListener('online', maybeAutoReconnectP2p);
     })();
 
 
@@ -23620,10 +24250,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
       let queueItems = [];
       let unlinkedSolns = [];
       let batchFaults = [];
-      let faultIdx = 0;
       let pendingRowSolnId = '';
       let isRunning = false;
       let stopRequested = false;
+
+      if (!(state.batchSourceFiles instanceof Map)) {
+        state.batchSourceFiles = new Map();
+      }
 
       const modal = document.getElementById('batch-queue-modal');
       const listEl = document.getElementById('bq-file-list');
@@ -23643,20 +24276,6 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const progBar = document.getElementById('bq-progress-bar');
       const progDet = document.getElementById('bq-progress-detail');
 
-      const faultModal = document.getElementById('batch-fault-review-modal');
-      const bfrCounter = document.getElementById('bfr-counter-badge');
-      const bfrPdfBadge = document.getElementById('bfr-pdf-badge');
-      const bfrFaultTags = document.getElementById('bfr-fault-tags');
-      const bfrImg = document.getElementById('bfr-img');
-      const bfrTextPrev = document.getElementById('bfr-text-preview');
-      const bfrTypeSel = document.getElementById('bfr-type-select');
-      const bfrAnsInp = document.getElementById('bfr-answer-input');
-      const bfrSolInp = document.getElementById('bfr-sol-input');
-      const bfrPrevBtn = document.getElementById('bfr-prev-btn');
-      const bfrSkipBtn = document.getElementById('bfr-skip-btn');
-      const bfrSaveNextBtn = document.getElementById('bfr-save-next-btn');
-      const bfrCloseBtn = document.getElementById('bfr-close-btn');
-
       if (autoCleanToggle) {
         autoCleanToggle.checked = localStorage.getItem(AUTO_CLEAN_KEY) === 'true';
         autoCleanToggle.addEventListener('change', () => {
@@ -23664,26 +24283,32 @@ CRITICAL RULES FOR ZERO MISTAKES:
         });
       }
 
+      const SOL_TOKEN_RE = /(?:^|[\s_\-\.\(\[\+])(?:soln?s?|solutions?|ans(?:wer)?[\s_\-]*keys?|anskey|answerkey|ans|keys?|hints?[\s_\-]*(?:&|and)?[\s_\-]*soln?s?|hint[\s_\-]*sheets?|hintsheet|hints?|detailed[\s_\-]*soln?s?|worked[\s_\-]*soln?s?|ak)(?=$|[\s_\-\.\)\]\+])/gi;
+
       function normalizeStemForPairing(name) {
         return String(name || '')
           .replace(/\.pdf$/i, '')
-          .replace(/(?:sol(?:n|ution|utions)?|ans(?:wer)?[_\-\s]*key|hints?[_\-\s]*(?:&|and)?[_\-\s]*sol(?:n|utions?)?|detailed[_\-\s]*sol(?:n|utions?)?|question[_\-\s]*paper|questions?|paper|key)/gi, ' ')
-          .replace(/[_\-\.\(\)\[\]]+/g, ' ')
+          .replace(SOL_TOKEN_RE, ' ')
+          .replace(/(?:question[\s_\-]*paper|questions?|q[\s_\-]*paper|qp|paper|cleaned|clean|final|new|copy)/gi, ' ')
+          .replace(/[_\-\.\(\)\[\]\+\#]+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
           .toLowerCase();
       }
 
       function isLikelySolutionsPdfName(name, allFileNames = []) {
-        const raw = String(name || '');
-        if (/(?:soln|ans(?:wer)?[_\-\s]*key|answerkey|hints?[_\-\s]*(?:&|and)?[_\-\s]*sol(?:n|utions?)?|detailed[_\-\s]*sol(?:ution|utions)?)/i.test(raw)) return true;
-        if (/(?:[_\-\s\(](?:sol|soln|solutions?|key|ans)\)?)\.pdf$/i.test(raw)) return true;
-        // Careful with Chemistry chapter "Solutions": treat "...solutions..." as a Soln PDF only if another PDF shares its base stem
-        if (/solutions?/i.test(raw)) {
+        const raw = String(name || '').replace(/\.pdf$/i, '').trim();
+        if (!raw) return false;
+        if (/(?:^|[\s_\-\.\(\[\+])(?:soln?s?|ans(?:wer)?[\s_\-]*keys?|anskey|answerkey|ans|keys?|hints?[\s_\-]*(?:&|and)?[\s_\-]*soln?s?|hint[\s_\-]*sheets?|hintsheet|hints?|detailed[\s_\-]*soln?s?|worked[\s_\-]*soln?s?|ak)(?=$|[\s_\-\.\)\]\+])/i.test(raw)) {
+          return true;
+        }
+        if (/(?:^|[\s_\-\.\(\[\+])solutions?(?=$|[\s_\-\.\)\]\+])/i.test(raw)) {
           const stem = normalizeStemForPairing(raw);
-          if (stem && allFileNames.some((other) => other !== raw && normalizeStemForPairing(other) === stem && !/solutions?/i.test(other))) {
+          if (!stem) return false;
+          if (allFileNames.some((other) => other !== (name || '') && normalizeStemForPairing(other) === stem && !/(?:^|[\s_\-\.\(\[\+])solutions?(?=$|[\s_\-\.\)\]\+])/i.test(String(other).replace(/\.pdf$/i, '')))) {
             return true;
           }
+          if (/(?:[\s_\-\.\(])solutions?\)?$/i.test(raw)) return true;
         }
         return false;
       }
@@ -23692,52 +24317,62 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const qStem = normalizeStemForPairing(qName);
         const sStem = normalizeStemForPairing(solName);
         if (!qStem || !sStem) return 0;
-        if (qStem === sStem) return 100;
+        if (qStem === sStem) return 120;
+        const qCompact = qStem.replace(/\s+/g, '');
+        const sCompact = sStem.replace(/\s+/g, '');
+        if (qCompact === sCompact) return 115;
+
         const qTokens = new Set(qStem.split(' ').filter((t) => t.length >= 2 || /^\d+$/.test(t)));
         const sTokens = new Set(sStem.split(' ').filter((t) => t.length >= 2 || /^\d+$/.test(t)));
-        let shared = 0;
+        const qNums = Array.from(qTokens).filter((t) => /^\d+$/.test(t)).map((n) => String(parseInt(n, 10)));
+        const sNums = Array.from(sTokens).filter((t) => /^\d+$/.test(t)).map((n) => String(parseInt(n, 10)));
+        const qNumSet = new Set(qNums);
+        const sNumSet = new Set(sNums);
         let numShared = 0;
+        for (const n of sNumSet) { if (qNumSet.has(n)) numShared++; }
+        if (qNumSet.size > 0 && sNumSet.size > 0 && numShared === 0) return 0;
+
+        let shared = 0;
         for (const t of sTokens) {
-          if (qTokens.has(t)) {
-            shared++;
-            if (/^\d+$/.test(t)) numShared++;
-          }
+          if (qTokens.has(t)) shared++;
         }
-        if (shared === 0) return 0;
-        // Require numeric match if both filenames contain numbers
-        const qNums = Array.from(qTokens).filter((t) => /^\d+$/.test(t));
-        const sNums = Array.from(sTokens).filter((t) => /^\d+$/.test(t));
-        if (qNums.length > 0 && sNums.length > 0 && numShared === 0) return 0;
-        return shared * 10 + numShared * 15;
+        if (shared === 0) {
+          if (qCompact.length >= 3 && sCompact.length >= 3 && (qCompact.includes(sCompact) || sCompact.includes(qCompact))) {
+            return 60 + numShared * 20;
+          }
+          return 0;
+        }
+        const coverage = shared / Math.max(1, Math.min(qTokens.size, sTokens.size));
+        return Math.round(coverage * 60) + shared * 12 + numShared * 25;
       }
 
       function tryAutoPairSolutions() {
-        const remaining = [];
+        const candidates = [];
         for (const sEntry of unlinkedSolns) {
-          let bestItem = null;
-          let bestScore = 0;
           for (const qItem of queueItems) {
             if (qItem.status !== 'pending' || qItem.solnFile) continue;
             const sc = scorePairMatch(qItem.name, sEntry.name);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestItem = qItem;
-            }
-          }
-          // Only auto-pair when stem/token match is clear, or when there is strictly 1 pending Q PDF & 1 Soln PDF
-          const pendingQs = queueItems.filter((q) => q.status === 'pending' && !q.solnFile);
-          if (!bestItem && pendingQs.length === 1 && unlinkedSolns.length === 1) {
-            bestItem = pendingQs[0];
-            bestScore = 1;
-          }
-          if (bestItem && bestScore > 0) {
-            bestItem.solnFile = sEntry.file;
-            bestItem.solnName = sEntry.name;
-          } else {
-            remaining.push(sEntry);
+            if (sc > 0) candidates.push({ sEntry, qItem, sc });
           }
         }
-        unlinkedSolns = remaining;
+        candidates.sort((a, b) => b.sc - a.sc);
+        const usedSolns = new Set();
+        const usedQs = new Set();
+        for (const c of candidates) {
+          if (usedSolns.has(c.sEntry.id) || usedQs.has(c.qItem.id)) continue;
+          c.qItem.solnFile = c.sEntry.file;
+          c.qItem.solnName = c.sEntry.name;
+          usedSolns.add(c.sEntry.id);
+          usedQs.add(c.qItem.id);
+        }
+        unlinkedSolns = unlinkedSolns.filter((s) => !usedSolns.has(s.id));
+
+        const pendingQs = queueItems.filter((q) => q.status === 'pending' && !q.solnFile);
+        if (pendingQs.length === 1 && unlinkedSolns.length === 1) {
+          pendingQs[0].solnFile = unlinkedSolns[0].file;
+          pendingQs[0].solnName = unlinkedSolns[0].name;
+          unlinkedSolns = [];
+        }
       }
 
       function getStagedQuestionFaults(item) {
@@ -23763,8 +24398,79 @@ CRITICAL RULES FOR ZERO MISTAKES:
       function updateFaultReviewButton() {
         if (!reviewFaultsBtn) return;
         reviewFaultsBtn.classList.toggle('hidden', batchFaults.length === 0 || isRunning);
-        reviewFaultsBtn.textContent = `Review Faults (${batchFaults.length})`;
+        reviewFaultsBtn.textContent = `Load Faults into Staged (${batchFaults.length})`;
       }
+
+      function loadBatchFaultsIntoStagedPanel() {
+        if (batchFaults.length === 0) return;
+        state.staged = batchFaults.map((f, idx) => ({
+          qNum: idx + 1,
+          origQNum: f.origQNum || f.qNum,
+          subject: f.subject || f.subjVal || 'Physics',
+          topic: f.topic || f.chapVal || '',
+          module: f.module || f.modVal || '',
+          exercise: '',
+          type: f.type || 'MCQ',
+          text: f.text || '',
+          imageDataUrl: f.imageDataUrl || '',
+          correctAnswer: f.correctAnswer || '',
+          solution: f.solution || '',
+          solutionImageDataUrl: f.solutionImageDataUrl || '',
+          paragraphTitle: f.paragraphTitle || '',
+          paragraphImageDataUrl: f.paragraphImageDataUrl || '',
+          paragraphText: f.paragraphText || '',
+          section: f.section || '',
+          testGroup: f.testGroup || '',
+          pageNum: f.pageNum || 1,
+          solutionPageNum: f.solutionPageNum || 0,
+          hasMcqOptions: !!f.hasMcqOptions,
+          overlays: f.overlays || [],
+          cropRect: f.cropRect || null,
+          sourcePdfName: f.sourcePdfName || '',
+          sourceSolnPdfName: f.sourceSolnPdfName || '',
+          faultReasons: f.faultReasons || [],
+          isBatchFault: true,
+          batchDestMode: f.destMode || 'bank',
+          batchTargetTestId: f.targetTestId || '',
+          batchTargetFolderId: f.targetFolderId || ''
+        }));
+        state.stagedFilterPdf = '';
+        state.stagedFilterTestGroup = '';
+        state.stagedFilterMissingOnly = false;
+        if (modal) modal.classList.add('hidden');
+        setRightTab('staged');
+        renderStagedQueue();
+        if (window.lucide) lucide.createIcons();
+        const uniquePdfs = new Set(state.staged.map((s) => s.sourcePdfName).filter(Boolean)).size;
+        showToast(`Loaded ${state.staged.length} faulty Q(s) from ${uniquePdfs} PDF(s) into Staged Crops — fix them or click Export All Errors ZIP!`, 'info');
+      }
+
+      window._efLoadBatchPdfIntoViewer = async (pdfName) => {
+        const entry = state.batchSourceFiles.get(pdfName);
+        if (!entry || !entry.qFile) {
+          showToast(`Source file for "${pdfName}" is no longer available in this session.`, 'info');
+          return;
+        }
+        const savedStaged = [...state.staged];
+        const savedFilterPdf = state.stagedFilterPdf;
+        try {
+          const u8 = new Uint8Array(await entry.qFile.arrayBuffer());
+          await loadPdfBytesIntoSlot(u8, pdfName, 'questions');
+          if (entry.solnFile) {
+            const sU8 = new Uint8Array(await entry.solnFile.arrayBuffer());
+            await loadPdfBytesIntoSlot(sU8, entry.solnName || entry.solnFile.name, 'solutions');
+          }
+          state.staged = savedStaged;
+          state.stagedFilterPdf = savedFilterPdf;
+          renderStagedQueue();
+          rebuildInfinitePdfStream();
+          showToast(`Loaded "${pdfName}"${entry.solnFile ? ' + Solutions PDF' : ''} into viewer!`);
+        } catch (err) {
+          state.staged = savedStaged;
+          renderStagedQueue();
+          showToast(`Could not load "${pdfName}": ${err?.message || err}`, 'error');
+        }
+      };
 
       function renderQueueList() {
         if (!listEl || !cntEl) return;
@@ -23774,7 +24480,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         if (stopBtn) stopBtn.classList.toggle('hidden', !isRunning);
         updateFaultReviewButton();
         if (queueItems.length === 0 && unlinkedSolns.length === 0) {
-          listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-5 text-center text-[11px] text-slate-400">Add 2 or more PDFs to process them sequentially without overflowing RAM.</div>';
+          listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-5 text-center text-[11px] text-slate-400">Drop Question &amp; Solution PDFs together (e.g. <strong>NLM.pdf</strong> + <strong>NLM Soln.pdf</strong> / <strong>NLM Key.pdf</strong>) — they auto-pair by name and process 1 at a time without overflowing RAM.</div>';
           return;
         }
         const badgeFor = (st) => {
@@ -23799,7 +24505,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             </div>
             ${it.solnFile ? `
               <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] text-emerald-800">
-                <span class="truncate font-semibold">📎 Soln PDF: ${escapeHtml(it.solnName || it.solnFile.name)}</span>
+                <span class="truncate font-semibold">📎 Paired Soln: ${escapeHtml(it.solnName || it.solnFile.name)}</span>
                 ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-soln="${escapeHtml(it.id)}" class="text-emerald-700 hover:text-rose-600 font-bold shrink-0" title="Detach Solutions PDF">✕</button>` : ''}
               </div>` : ''}
           </div>`).join('');
@@ -23810,7 +24516,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <p class="font-semibold text-amber-900 truncate">${escapeHtml(s.name)}</p>
-                <p class="text-[10px] text-amber-700">Detected as Solutions/Key PDF — choose which Question PDF it belongs to:</p>
+                <p class="text-[10px] text-amber-700">Detected as Solutions/Key PDF — pick which Question PDF it belongs to:</p>
               </div>
               <button type="button" data-bq-rm-soln="${escapeHtml(s.id)}" class="p-1 text-amber-600 hover:text-rose-600 shrink-0" title="Remove">✕</button>
             </div>
@@ -23880,6 +24586,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               statusLabel: 'Pending',
               note: ''
             });
+            tryAutoPairSolutions();
             renderQueueList();
           });
         });
@@ -23891,7 +24598,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           showToast('Please select PDF files for the Batch Queue.', 'info');
           return;
         }
-        const allNames = [...queueItems.map((q) => q.name), ...pdfs.map((f) => f.name || '')];
+        const allNames = [...queueItems.map((q) => q.name), ...unlinkedSolns.map((s) => s.name), ...pdfs.map((f) => f.name || '')];
         for (const f of pdfs) {
           const fname = f.name || 'document.pdf';
           if (isLikelySolutionsPdfName(fname, allNames)) {
@@ -23941,7 +24648,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         await new Promise((r) => setTimeout(r, 150));
       }
 
-      async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, autoSaveCleanMode = false) {
+      async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, solnName, autoSaveCleanMode = false) {
         const allItems = [...state.staged];
         const cleanItems = allItems.filter((it) => getStagedQuestionFaults(it).length === 0);
         const faultItems = allItems.filter((it) => getStagedQuestionFaults(it).length > 0);
@@ -24007,11 +24714,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
               paragraphImageDataUrl: it.paragraphImageDataUrl || '',
               paragraphText: it.paragraphText || '',
               section: it.section || '',
+              testGroup: it.testGroup || '',
+              pageNum: it.pageNum || 1,
+              solutionPageNum: it.solutionPageNum || 0,
+              hasMcqOptions: !!it.hasMcqOptions,
+              overlays: it.overlays ? it.overlays.map((o) => ({ ...o })) : [],
+              cropRect: it.overlays?.[0] ? { l: it.overlays[0].l, r: it.overlays[0].r, t: it.overlays[0].t, b: it.overlays[0].b } : null,
               subject: it.subject || subjVal || 'Physics',
               topic: it.topic || chapVal || '',
               module: it.module || modVal || '',
               faultReasons: getStagedQuestionFaults(it),
               sourcePdfName: pdfName,
+              sourceSolnPdfName: solnName || '',
               destMode,
               targetTestId,
               targetFolderId,
@@ -24121,116 +24835,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return { savedCount, skippedCount: unanswered.length, testsCreated };
       }
 
-      function renderFaultReviewer() {
-        if (!faultModal) return;
-        if (batchFaults.length === 0) {
-          faultModal.classList.add('hidden');
-          updateFaultReviewButton();
-          refreshGlobalCountsAndSelects();
-          renderBank();
-          renderTestsHub();
-          showToast('All batch faults resolved!');
-          return;
-        }
-        faultIdx = Math.max(0, Math.min(faultIdx, batchFaults.length - 1));
-        const f = batchFaults[faultIdx];
-        if (bfrCounter) bfrCounter.textContent = `Fault ${faultIdx + 1} / ${batchFaults.length} • Q${f.qNum}`;
-        if (bfrPdfBadge) bfrPdfBadge.textContent = f.sourcePdfName || 'PDF';
-        if (bfrFaultTags) {
-          bfrFaultTags.innerHTML = (f.faultReasons || []).map((r) => `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(r)}</span>`).join('');
-        }
-        if (bfrImg) {
-          if (f.imageDataUrl) {
-            bfrImg.src = f.imageDataUrl;
-            bfrImg.classList.remove('hidden');
-          } else {
-            bfrImg.classList.add('hidden');
-          }
-        }
-        if (bfrTextPrev) {
-          if (f.text && !f.imageDataUrl) {
-            bfrTextPrev.textContent = f.text;
-            bfrTextPrev.classList.remove('hidden');
-          } else {
-            bfrTextPrev.classList.add('hidden');
-          }
-        }
-        if (bfrTypeSel) bfrTypeSel.value = f.type || 'MCQ';
-        if (bfrAnsInp) bfrAnsInp.value = f.correctAnswer || '';
-        if (bfrSolInp) bfrSolInp.value = f.solution || '';
-        if (bfrPrevBtn) bfrPrevBtn.disabled = faultIdx === 0;
-        faultModal.classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      }
-
-      bfrSaveNextBtn?.addEventListener('click', async () => {
-        const f = batchFaults[faultIdx];
-        if (!f) return;
-        const typeVal = bfrTypeSel?.value || f.type || 'MCQ';
-        const ansVal = (bfrAnsInp?.value || '').trim();
-        const solVal = (bfrSolInp?.value || '').trim();
-        if (typeVal !== 'Subjective' && !ansVal) {
-          showToast('Please enter the Correct Answer Key before saving (or click Discard Fault).', 'error');
-          bfrAnsInp?.focus();
-          return;
-        }
-        const qid = 'q_' + Date.now() + '_' + f.qNum + '_' + Math.random().toString(36).slice(2, 5);
-        const defMark = getDefaultMarkingForQuestionType({ type: typeVal });
-        await saveQuestionToDB({
-          id: qid,
-          subject: f.subject || f.subjVal || 'Physics',
-          topic: f.topic || f.chapVal || '',
-          module: f.module || f.modVal || '',
-          exercise: '',
-          type: typeVal,
-          text: f.text || '',
-          imageDataUrl: f.imageDataUrl || '',
-          correctAnswer: ansVal,
-          solution: solVal,
-          solutionImageDataUrl: f.solutionImageDataUrl || '',
-          paragraphTitle: f.paragraphTitle || '',
-          paragraphImageDataUrl: f.paragraphImageDataUrl || '',
-          paragraphText: f.paragraphText || '',
-          section: f.section || '',
-          origQNum: f.origQNum || f.qNum,
-          qNum: f.qNum,
-          orderIndex: f.qNum || 0,
-          sourcePdfName: f.sourcePdfName || '',
-          folderId: '',
-          isTestOnly: f.destMode === 'test' && typeVal !== 'Subjective',
-          savedTestId: f.targetTestId || '',
-          marksPos: defMark.pos,
-          marksNeg: defMark.neg,
-          partialMarking: defMark.partialMarking,
-          attempts: 0,
-          correctAttempts: 0,
-          createdAt: Date.now()
-        });
-        if (f.destMode === 'test' && f.targetTestId && typeVal !== 'Subjective') {
-          const tObj = state.savedTests.find((t) => t.id === f.targetTestId);
-          if (tObj) {
-            if (!Array.isArray(tObj.questionIds)) tObj.questionIds = [];
-            tObj.questionIds.push(qid);
-            tObj.durationMin = Math.max(1, Math.round(tObj.questionIds.length * state.testMinsPerQ));
-            persistSavedTests();
-          }
-        }
-        batchFaults.splice(faultIdx, 1);
-        updateFaultReviewButton();
-        renderFaultReviewer();
-      });
-
-      bfrSkipBtn?.addEventListener('click', () => {
-        if (batchFaults.length === 0) return;
-        batchFaults.splice(faultIdx, 1);
-        updateFaultReviewButton();
-        renderFaultReviewer();
-      });
-      bfrPrevBtn?.addEventListener('click', () => {
-        if (faultIdx > 0) { faultIdx--; renderFaultReviewer(); }
-      });
-      bfrCloseBtn?.addEventListener('click', () => faultModal?.classList.add('hidden'));
-      reviewFaultsBtn?.addEventListener('click', () => { faultIdx = 0; renderFaultReviewer(); });
+      reviewFaultsBtn?.addEventListener('click', loadBatchFaultsIntoStagedPanel);
 
       async function runQueue() {
         const pending = queueItems.filter((x) => x.status === 'pending');
@@ -24254,10 +24859,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
             setQueueProgress(true, `Processing ${doneCount + 1}/${totalCount}: ${item.name}`, (doneCount / totalCount) * 100, 'Loading PDF into memory...');
 
             try {
+              state.batchSourceFiles.set(item.name, {
+                qFile: item.file,
+                solnFile: item.solnFile || null,
+                solnName: item.solnName || (item.solnFile ? item.solnFile.name : '')
+              });
               const buf = await item.file.arrayBuffer();
               const u8 = new Uint8Array(buf);
               await loadPdfBytesIntoSlot(u8, item.name, 'questions');
-              // Only load a separate Solutions PDF if one is explicitly paired to THIS item
               if (item.solnFile) {
                 setQueueProgress(true, `Loading Soln ${doneCount + 1}/${totalCount}: ${item.solnName || item.solnFile.name}`, ((doneCount + 0.15) / totalCount) * 100, 'Loading paired Solutions PDF...');
                 const solBuf = await item.solnFile.arrayBuffer();
@@ -24269,11 +24878,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking answer keys & solutions...');
                 await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
               }
-              const res = await saveStagedDirectlyFromQueue(destMode, catMode, item.name, autoSaveCleanMode);
+              const res = await saveStagedDirectlyFromQueue(destMode, catMode, item.name, item.solnName || '', autoSaveCleanMode);
               if (autoSaveCleanMode) {
                 item.status = res.skippedCount > 0 ? (res.savedCount > 0 ? 'partial' : 'error') : 'done';
                 item.statusLabel = res.skippedCount > 0 ? `Saved ${res.savedCount} (${res.skippedCount} fault${res.skippedCount === 1 ? '' : 's'})` : `Saved ${res.savedCount} Qs ✓`;
-                item.note = res.skippedCount > 0 ? 'Faults queued for end review' : (res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : 'Added to Bank');
+                item.note = res.skippedCount > 0 ? 'Faults queued for Staged Crops' : (res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : 'Added to Bank');
               } else {
                 item.status = res.savedCount > 0 ? (res.skippedCount > 0 ? 'partial' : 'done') : 'error';
                 item.statusLabel = res.savedCount > 0 ? (res.skippedCount > 0 ? `Saved ${res.savedCount} (${res.skippedCount} no key)` : `Saved ${res.savedCount} Qs ✓`) : 'No keys found';
@@ -24296,14 +24905,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
         refreshGlobalCountsAndSelects();
         renderBank();
         renderTestsHub();
-        const faultMsg = batchFaults.length > 0 ? ` • ${batchFaults.length} fault(s) ready to review` : '';
+        const faultMsg = batchFaults.length > 0 ? ` • ${batchFaults.length} fault(s) loaded into Staged Crops` : '';
         setQueueProgress(true, stopRequested ? 'Queue Stopped' : 'Batch Queue Complete!', 100, `Processed ${doneCount}/${totalCount} PDF(s) safely${faultMsg}.`);
         playExamForgeSound('pdf_done');
         showToast(`Batch Queue finished: processed ${doneCount} PDF(s)${faultMsg}!`);
         renderQueueList();
         if (autoSaveCleanMode && batchFaults.length > 0) {
-          faultIdx = 0;
-          renderFaultReviewer();
+          loadBatchFaultsIntoStagedPanel();
         }
       }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'examforge-offline-v2.51';
+const CACHE_NAME = 'examforge-offline-v2.54';
 
 const APP_SHELL_URLS = [
   './',
@@ -11,8 +11,18 @@ const CDN_ASSETS = [
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
+  'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
 ];
+
+const STATIC_CDN_HOSTS = new Set([
+  'cdn.tailwindcss.com',
+  'unpkg.com',
+  'cdn.jsdelivr.net',
+  'cdnjs.cloudflare.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+]);
 
 async function cacheAppShellResponse(cache, req, res) {
   if (!res || !res.ok) return;
@@ -83,9 +93,12 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Skip Vercel telemetry & non-http(s) requests so they never block offline mode
+  // Skip non-http(s), Vercel telemetry, backend APIs, and ALL P2P signaling/external dynamic hosts
   if (!url.protocol.startsWith('http')) return;
   if (url.pathname.startsWith('/_vercel/')) return;
+  if (url.pathname.startsWith('/api/')) return;
+  const isSameOrigin = url.origin === self.location.origin;
+  if (!isSameOrigin && !STATIC_CDN_HOSTS.has(url.hostname)) return;
 
   // Navigation requests (opening/reloading the app): Network-first with no-store, updating ALL shell cache keys
   if (req.mode === 'navigate') {
@@ -110,7 +123,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static & CDN assets: Cache-first, fallback to network and update cache
+  // Static same-origin & whitelisted CDN assets: Cache-first, fallback to network and update cache
   event.respondWith(
     caches.match(req, { ignoreSearch: false }).then((cached) => {
       if (cached) return cached;
