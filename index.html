@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.62</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.63</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -9639,7 +9639,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.62',
+          appVersion: 'v2.63',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -10394,7 +10394,7 @@
         const hasAnswerLikeTokens = meaningfulAkItems.some((it) => /^(?:Q\.?|A\.?|Ans\.?|[A-D](?:\s*,\s*[A-D])*|\([A-D](?:\s*,\s*[A-D])*\)|[A-D]\s*[-–—>→:]\s*[P-T])/i.test(it.str.trim()));
         const needsImageTableOcr = pageHasAkOrGroupHdr && !hasAnswerLikeTokens && meaningfulAkItems.length < 30;
         let isOcrPage = false;
-        if ((meaningfulAkItems.length < 3 || needsImageTableOcr) && enableOcr) {
+        if ((meaningfulAkItems.length < 3 || needsImageTableOcr) && enableOcr && !window._efSkipBrowserOcrForCurrentDoc) {
           if (meaningfulAkItems.length < 3) items.length = 0;
           try {
             ocrCount++;
@@ -22951,7 +22951,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.62';
+      const CURRENT_APP_VERSION = 'v2.63';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -25332,6 +25332,30 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
         return (lowTextPages / Math.max(1, samplePages.length)) >= 0.75 && totalMeaningfulChars < 180;
       }
+
+      async function detectIfPdfNeedsLocalOcr(pdfDoc) {
+        if (!pdfDoc || !pdfDoc.numPages) return false;
+        const totalPages = pdfDoc.numPages;
+        const samplePages = [];
+        const step = Math.max(1, Math.floor(totalPages / 8));
+        for (let p = 1; p <= totalPages && samplePages.length < 8; p += step) samplePages.push(p);
+        if (!samplePages.includes(totalPages) && samplePages.length < 8) samplePages.push(totalPages);
+        for (const pNum of samplePages) {
+          try {
+            const page = await pdfDoc.getPage(pNum);
+            const tc = await page.getTextContent();
+            const raw = (tc.items || []).map((it) => it.str || '').join(' ');
+            const cleaned = raw
+              .replace(/node\d+\\[^\s]*/gi, ' ')
+              .replace(/\b(?:ALLEN|JEE[-\s]*(?:MAIN|ADV(?:ANCED)?|PHYSICS|CHEMISTRY|MATHS?)|PAGE\s*\d+|www\.[a-z0-9.\-]+)\b/gi, ' ')
+              .replace(/[^A-Za-z0-9]/g, '');
+            if (cleaned.length < 25) return true;
+          } catch {
+            return true;
+          }
+        }
+        return false;
+      }
       const progBox = document.getElementById('bq-overall-progress');
       const progTitle = document.getElementById('bq-progress-title');
       const progPct = document.getElementById('bq-progress-pct');
@@ -26012,7 +26036,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
         let localOcrUsedCount = 0;
         let totalDuplicatesSkipped = 0;
         const localOcrCfg = getLocalOcrSettings();
-        const localOcrReady = localOcrCfg.enabled ? (await checkLocalOcrHealth(localOcrCfg.url)).ok : false;
+        let localOcrReady = localOcrCfg.enabled ? (await checkLocalOcrHealth(localOcrCfg.url)).ok : false;
+        const ensureLocalOcrReady = async () => {
+          const cfg = getLocalOcrSettings();
+          if (!cfg.enabled) { localOcrReady = false; return false; }
+          if (localOcrReady) return true;
+          localOcrReady = (await checkLocalOcrHealth(cfg.url)).ok;
+          return localOcrReady;
+        };
 
         await runWithBackgroundKeepAlive('Batch PDF Queue', async () => {
           for (const item of pending) {
@@ -26031,24 +26062,27 @@ CRITICAL RULES FOR ZERO MISTAKES:
               const buf = await item.file.arrayBuffer();
               const u8 = new Uint8Array(buf);
               await loadPdfBytesIntoSlot(u8, item.name, 'questions');
+              window._efSkipBrowserOcrForCurrentDoc = false;
               const isScannedImageOnly = await detectIfPdfIsImageOnly(state.docs.questions.pdfDoc);
-              if (isScannedImageOnly) {
-                if (localOcrReady) {
+              const needsLocalOcrQ = isScannedImageOnly || (await ensureLocalOcrReady() && await detectIfPdfNeedsLocalOcr(state.docs.questions.pdfDoc));
+              if (needsLocalOcrQ) {
+                if (await ensureLocalOcrReady()) {
                   setQueueProgress(true, `Local OCR ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.12) / totalCount) * 100, 'Sending scanned PDF to Local OCR Companion...');
                   item.statusLabel = 'Local OCR...';
                   renderQueueList();
                   const ocrRes = await runLocalOcrCompanion(u8, item.name);
                   if (ocrRes.ok && ocrRes.bytes?.length) {
                     localOcrUsedCount++;
+                    window._efSkipBrowserOcrForCurrentDoc = true;
                     await loadPdfBytesIntoSlot(ocrRes.bytes, item.name, 'questions');
-                  } else {
+                  } else if (isScannedImageOnly) {
                     skippedScannedCount++;
                     item.status = 'skipped';
                     item.statusLabel = 'Local OCR Failed';
                     item.note = `Local OCR error: ${ocrRes.error || 'failed'}. Try AI Auto or check companion window.`;
                     continue;
                   }
-                } else {
+                } else if (isScannedImageOnly) {
                   skippedScannedCount++;
                   item.status = 'skipped';
                   item.statusLabel = 'Scanned — Use AI / Local OCR';
@@ -26073,14 +26107,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
                     const solBuf = await sf.file.arrayBuffer();
                     let solU8 = new Uint8Array(solBuf);
                     await loadPdfBytesIntoSlot(solU8, sf.name, 'solutions');
-                    if (localOcrReady && await detectIfPdfIsImageOnly(state.docs.solutions.pdfDoc)) {
-                      setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.05) / totalCount) * 100, `OCR on ${sf.name}...`);
+                    const solnHasScanned = await detectIfPdfNeedsLocalOcr(state.docs.solutions.pdfDoc);
+                    if (solnHasScanned && await ensureLocalOcrReady()) {
+                      setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.05) / totalCount) * 100, `Local OCR on ${sf.name}...`);
                       const sOcr = await runLocalOcrCompanion(solU8, sf.name);
                       if (sOcr.ok && sOcr.bytes?.length) {
+                        localOcrUsedCount++;
+                        window._efSkipBrowserOcrForCurrentDoc = true;
                         await loadPdfBytesIntoSlot(sOcr.bytes, sf.name, 'solutions');
                       }
                     }
                     await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                    window._efSkipBrowserOcrForCurrentDoc = false;
                     await bgYield();
                   }
                 }
