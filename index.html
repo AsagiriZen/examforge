@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ForgePrep — PDF2CBT Studio</title>
   <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
+  <meta name="color-scheme" content="light dark" id="meta-color-scheme" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ForgePrep" />
@@ -19,10 +20,19 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
+    html {
+      background-color: #f8fafc;
+      color-scheme: light;
+    }
+    html.dark-mode {
+      background-color: #090e1a !important;
+      color-scheme: dark;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     .pdf-canvas-wrap {
       position: relative;
@@ -194,6 +204,51 @@
     }
 
     /* ==================== DARK MODE (COMPREHENSIVE, REFINED, DISABLED IN NTA MODE) ==================== */
+
+    /* ==================== SOFT (EYE-CARE GREY) THEME ==================== */
+    html.soft-mode {
+      background-color: #dfe4ec !important;
+      color-scheme: light;
+    }
+    html.soft-mode body {
+      background-color: #dfe4ec !important;
+      color: #1e293b !important;
+    }
+    html.soft-mode #app-sidebar,
+    html.soft-mode #main-header {
+      background-color: #e7ebf2 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.soft-mode [class*="bg-white"] {
+      background-color: #edf0f5 !important;
+    }
+    html.soft-mode [class*="bg-slate-50"] {
+      background-color: #e3e8f0 !important;
+    }
+    html.soft-mode [class*="bg-slate-100"] {
+      background-color: #d8dfe9 !important;
+    }
+    html.soft-mode [class*="bg-slate-200"] {
+      background-color: #cbd5e1 !important;
+    }
+    html.soft-mode #pdf-dropzone {
+      background-color: #d3dae5 !important;
+    }
+    html.soft-mode [class*="border-slate-100"],
+    html.soft-mode [class*="border-slate-200"] {
+      border-color: #c7d0de !important;
+    }
+    html.soft-mode input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html.soft-mode select,
+    html.soft-mode textarea {
+      background-color: #f2f4f8 !important;
+      border-color: #c4cedc !important;
+      color: #0f172a !important;
+    }
+    html.soft-mode img {
+      filter: brightness(0.95) contrast(1.02);
+    }
+
     html.dark-mode body { background-color: #090e1a !important; color: #e2e8f0 !important; }
     html.dark-mode #app-sidebar,
     html.dark-mode #main-header { background-color: #0d1424 !important; border-color: #1e293b !important; color: #e2e8f0 !important; }
@@ -769,10 +824,19 @@
   </style>
   <script>
     try {
-      if (localStorage.getItem('examforge_theme') === 'dark') {
+      var initTheme = localStorage.getItem('examforge_theme') || 'light';
+      var isDarkInit = initTheme === 'dark';
+      var isSoftInit = initTheme === 'soft';
+      document.documentElement.style.colorScheme = isDarkInit ? 'dark' : 'light';
+      document.documentElement.style.backgroundColor = isDarkInit ? '#090e1a' : (isSoftInit ? '#dfe4ec' : '#f8fafc');
+      var mc = document.getElementById('meta-color-scheme');
+      if (mc) mc.setAttribute('content', isDarkInit ? 'dark' : 'light');
+      var mt = document.getElementById('meta-theme-color');
+      if (mt) mt.setAttribute('content', isDarkInit ? '#090e1a' : (isSoftInit ? '#e7ebf2' : '#ffffff'));
+      if (isDarkInit) {
         document.documentElement.classList.add('dark', 'dark-mode');
-        var mt = document.getElementById('meta-theme-color');
-        if (mt) mt.setAttribute('content', '#0f172a');
+      } else if (isSoftInit) {
+        document.documentElement.classList.add('soft-mode');
       }
     } catch {}
   </script>
@@ -806,7 +870,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.40</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.45</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -2824,6 +2888,19 @@
           <span><strong>Over 50 MB or facing another issue?</strong> Please join the official <span id="report-discord-link-wrap" class="font-bold">ForgePrep Discord server</span> to report large files (&gt;50 MB) or get direct help with any other bug.</span>
         </div>
       </div>
+      <div id="report-progress-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-indigo-900 flex items-center gap-1.5 min-w-0">
+            <span id="report-progress-spinner" class="inline-block w-3 h-3 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin shrink-0"></span>
+            <span id="report-progress-label" class="truncate">Preparing diagnostic report...</span>
+          </span>
+          <span id="report-progress-pct" class="font-mono font-bold text-indigo-700 shrink-0">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-indigo-200/70 overflow-hidden">
+          <div id="report-progress-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <p id="report-progress-detail" class="text-[11px] text-indigo-800 leading-snug">Collecting diagnostic logs &amp; crop data...</p>
+      </div>
       <div class="flex flex-wrap justify-end gap-2 pt-1">
         <button type="button" id="report-modal-cancel" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancel</button>
         <button type="button" id="report-modal-download-btn" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Download ZIP</button>
@@ -2852,17 +2929,17 @@
     </div>
   </div>
 
-  <!-- ==================== P2P MULTI-DEVICE SYNC MODAL ==================== -->
+  <!-- ==================== MULTI-DEVICE SYNC MODAL (P2P + GOOGLE DRIVE) ==================== -->
   <div id="p2p-sync-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">P2P Multi-Device Sync</h3>
-            <p class="text-[11px] text-slate-500 truncate">Pair multiple phones, tablets &amp; laptops — scan QR once, then tap Sync</p>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Multi-Device P2P Sync</h3>
+            <p class="text-[11px] text-slate-500 truncate">Direct encrypted browser-to-browser sync — zero cloud storage, no login</p>
           </div>
         </div>
         <button id="p2p-close-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
@@ -2871,96 +2948,91 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 scrollbar-thin">
-        <!-- Important notice: both devices open -->
-        <div class="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-900">
-          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-          <div class="leading-relaxed">
-            <strong>Both devices must have ForgePrep open at the same time</strong> when pairing or pressing Sync. Data transfers directly between your browsers (encrypted, zero cloud storage) and your Gemini API key is never shared.
-          </div>
-        </div>
-
-        <!-- Status & This Device -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="p2p-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-              <span id="p2p-status-text" class="text-xs font-semibold text-slate-700">Connecting to signaling relay...</span>
-            </div>
-            <button id="p2p-reconnect-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition">Reconnect</button>
-          </div>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <label class="text-[11px] font-semibold text-slate-600 shrink-0">This Device:</label>
-            <input id="p2p-self-name" type="text" maxlength="32" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. My Laptop" />
-            <span id="p2p-self-id-pill" class="text-[10px] font-mono px-2 py-1 rounded-md bg-slate-200/80 text-slate-600 shrink-0">ID: ---</span>
-          </div>
-        </div>
-
-        <!-- Live Progress Box -->
-        <div id="p2p-progress-box" class="hidden rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 space-y-2">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span id="p2p-progress-title" class="font-bold text-blue-900">Syncing...</span>
-            <span id="p2p-progress-pct" class="font-mono font-bold text-blue-700">0%</span>
-          </div>
-          <div class="w-full h-2 rounded-full bg-blue-200/70 overflow-hidden">
-            <div id="p2p-progress-bar" class="h-full bg-blue-600 transition-all duration-150" style="width: 0%"></div>
-          </div>
-          <p id="p2p-progress-detail" class="text-[11px] text-blue-800">Keep both devices open until sync completes...</p>
-        </div>
-
-        <!-- Paired Devices List -->
-        <div class="space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Paired Devices</h4>
-            <div class="flex items-center gap-2">
-              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none" title="Syncing raw source PDFs takes longer on large libraries">
-                <input id="p2p-include-pdfs" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
-                <span>Include raw PDFs</span>
-              </label>
-              <button id="p2p-sync-all-btn" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition">Sync All</button>
-            </div>
-          </div>
-          <div id="p2p-paired-list" class="space-y-2"></div>
-        </div>
-
-        <!-- Pair a New Device (QR + Code) -->
-        <div class="rounded-xl border border-slate-200 p-3.5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="text-xs font-bold text-slate-800">Pair Another Device (Phone, Tablet, Laptop...)</h4>
-            <div class="flex items-center gap-1.5">
-              <button id="p2p-toggle-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">Show My QR</button>
-              <button id="p2p-scan-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">Scan QR</button>
+        <div id="sync-panel-p2p" class="space-y-4">
+          <div class="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-900">
+            <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="leading-relaxed">
+              <strong>Both devices must have ForgePrep open at the same time</strong> when pairing or pressing Sync. Data transfers directly between your browsers (encrypted, zero cloud storage) and your Gemini API key is never shared.
             </div>
           </div>
 
-          <!-- Show QR Panel -->
-          <div id="p2p-qr-panel" class="hidden pt-1 space-y-2.5">
-            <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <div id="p2p-qr-canvas" class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs shrink-0"></div>
-              <div class="space-y-2 text-xs text-slate-600 min-w-0 flex-1">
-                <p class="font-semibold text-slate-800">Scan this QR code from your other device</p>
-                <p class="text-[11px] leading-relaxed">Open <strong>ForgePrep → Sync Devices → Scan QR</strong> on your phone, tablet, or second laptop. You only need to scan once—both devices will remember each other.</p>
-                <div class="flex items-center gap-1.5 pt-1">
-                  <button id="p2p-copy-code-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">Copy Pairing Code</button>
-                  <button id="p2p-rotate-secret-btn" type="button" class="text-[11px] font-medium px-2 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition" title="Generate a fresh pairing secret">Reset Key</button>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="p2p-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                <span id="p2p-status-text" class="text-xs font-semibold text-slate-700">Connecting to signaling relay...</span>
+              </div>
+              <button id="p2p-reconnect-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition">Reconnect</button>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label class="text-[11px] font-semibold text-slate-600 shrink-0">This Device:</label>
+              <input id="p2p-self-name" type="text" maxlength="32" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. My Laptop" />
+              <span id="p2p-self-id-pill" class="text-[10px] font-mono px-2 py-1 rounded-md bg-slate-200/80 text-slate-600 shrink-0">ID: ---</span>
+            </div>
+          </div>
+
+          <div id="p2p-progress-box" class="hidden rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="p2p-progress-title" class="font-bold text-blue-900">Syncing...</span>
+              <span id="p2p-progress-pct" class="font-mono font-bold text-blue-700">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-blue-200/70 overflow-hidden">
+              <div id="p2p-progress-bar" class="h-full bg-blue-600 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <p id="p2p-progress-detail" class="text-[11px] text-blue-800">Keep both devices open until sync completes...</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Paired Devices</h4>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none" title="Syncing raw source PDFs takes longer on large libraries">
+                  <input id="p2p-include-pdfs" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span>Include raw PDFs</span>
+                </label>
+                <button id="p2p-sync-all-btn" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition">Sync All</button>
+              </div>
+            </div>
+            <div id="p2p-paired-list" class="space-y-2"></div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold text-slate-800">Pair Another Device (Phone, Tablet, Laptop...)</h4>
+              <div class="flex items-center gap-1.5">
+                <button id="p2p-toggle-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">Show My QR</button>
+                <button id="p2p-scan-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">Scan QR</button>
+              </div>
+            </div>
+
+            <div id="p2p-qr-panel" class="hidden pt-1 space-y-2.5">
+              <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <div id="p2p-qr-canvas" class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs shrink-0"></div>
+                <div class="space-y-2 text-xs text-slate-600 min-w-0 flex-1">
+                  <p class="font-semibold text-slate-800">Scan this QR code from your other device</p>
+                  <p class="text-[11px] leading-relaxed">Open <strong>ForgePrep → Sync Devices → Scan QR</strong> on your phone, tablet, or second laptop. You only need to scan once—both devices will remember each other.</p>
+                  <div class="flex items-center gap-1.5 pt-1">
+                    <button id="p2p-copy-code-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">Copy Pairing Code</button>
+                    <button id="p2p-rotate-secret-btn" type="button" class="text-[11px] font-medium px-2 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition" title="Generate a fresh pairing secret">Reset Key</button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Camera Scanner Panel -->
-          <div id="p2p-scanner-panel" class="hidden pt-1 space-y-2">
-            <div id="p2p-qr-reader" class="w-full max-w-xs mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black"></div>
-            <div class="flex justify-center">
-              <button id="p2p-stop-scan-btn" type="button" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">Stop Camera</button>
+            <div id="p2p-scanner-panel" class="hidden pt-1 space-y-2">
+              <div id="p2p-qr-reader" class="w-full max-w-xs mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black"></div>
+              <div class="flex justify-center">
+                <button id="p2p-stop-scan-btn" type="button" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">Stop Camera</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input id="p2p-manual-code-input" type="text" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Or paste pairing code from another device..." />
+              <button id="p2p-pair-code-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Pair</button>
             </div>
           </div>
-
-          <!-- Manual Code Fallback -->
-          <div class="flex items-center gap-2 pt-1">
-            <input id="p2p-manual-code-input" type="text" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Or paste pairing code from another device..." />
-            <button id="p2p-pair-code-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Pair</button>
-          </div>
         </div>
+
       </div>
     </div>
   </div>
@@ -8190,7 +8262,7 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    async function buildMissingAnswerErrorsZip(issueMeta = null) {
+    async function buildMissingAnswerErrorsZip(issueMeta = null, onProgress = null) {
       if (state.staged.length === 0) return null;
       const missing = state.staged.filter((it) => !hasStagedAnswer(it));
       if (!issueMeta && missing.length === 0) return null;
@@ -8210,6 +8282,7 @@
       };
 
       // Gather raw text of unique Question PDF pages involved in target items (capped at 40 pages to keep file lean)
+      onProgress?.(8, 'Reading diagnostic metadata...', 'Extracting text & crop coordinates...');
       const qPagesSet = Array.from(new Set(targetItems.map((m) => m.pageNum).filter(Boolean))).sort((a, b) => a - b).slice(0, 40);
       const questionPageTexts = {};
       for (const pNum of qPagesSet) {
@@ -8499,6 +8572,7 @@
         return { bytes: bestBytes, note: noteParts.length ? `${folder}: ${noteParts.join(' + ')}` : null };
       };
 
+      onProgress?.(20, 'Loading attached PDF(s)...', 'Reading Question & Solutions PDF bytes...');
       const rawQBytes = await loadSlotRawBytes(state.docs.questions);
       const rawSBytes = await loadSlotRawBytes(state.docs.solutions);
       const hasBothPdfs = !!(rawQBytes && rawSBytes);
@@ -8519,7 +8593,9 @@
         }
       };
 
+      if (rawQBytes?.byteLength) onProgress?.(32, 'Optimizing Question PDF...', 'Keeping text crisp & compressing large scans if needed...');
       await attachOptimizedPdf(state.docs.questions, rawQBytes, 'questions');
+      if (rawSBytes?.byteLength) onProgress?.(44, 'Optimizing Solutions PDF...', 'Packing Solutions PDF into report...');
       await attachOptimizedPdf(state.docs.solutions, rawSBytes, 'solutions');
       if (pdfOptimizationNotes.length > 0) {
         report.pdfInfo.pdfOptimizationNotes = pdfOptimizationNotes;
@@ -8527,6 +8603,7 @@
       }
 
       const safeName = (state.docs.questions.name || 'pdf').replace(/[^a-z0-9]+/gi, '_').slice(0, 32);
+      onProgress?.(54, 'Building ZIP archive...', 'Packaging diagnostic JSON, PDF(s) & screenshots...');
       const blob = buildZipBlob(zipEntries);
       const tag = issueMeta && missing.length === 0 ? 'crop_issue' : `${missing.length}missing`;
       const now = new Date();
@@ -8696,12 +8773,49 @@
       if (discordWrap && FORGEPREP_DISCORD_INVITE) {
         discordWrap.innerHTML = `<a href="${escapeHtml(FORGEPREP_DISCORD_INVITE)}" target="_blank" rel="noopener noreferrer" class="underline text-indigo-700 hover:text-indigo-900">ForgePrep Discord server</a>`;
       }
+      setReportProgress(false);
       modal?.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
     }
 
     function reportErrorsToDeveloper() {
       openReportIssueModal('Missing or Wrong Answer Key');
+    }
+
+    function setReportProgress(visible, label = '', pct = 0, detail = '', tone = 'loading') {
+      const box = document.getElementById('report-progress-box');
+      if (!box) return;
+      box.classList.toggle('hidden', !visible);
+      if (!visible) return;
+      const lblEl = document.getElementById('report-progress-label');
+      const pctEl = document.getElementById('report-progress-pct');
+      const barEl = document.getElementById('report-progress-bar');
+      const detEl = document.getElementById('report-progress-detail');
+      const spinEl = document.getElementById('report-progress-spinner');
+      const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+      if (lblEl) lblEl.textContent = label || 'Working...';
+      if (pctEl) pctEl.textContent = `${safePct}%`;
+      if (barEl) barEl.style.width = `${safePct}%`;
+      if (detEl) detEl.textContent = detail || '';
+      if (tone === 'success') {
+        box.className = 'rounded-xl border border-emerald-200 bg-emerald-50/85 p-3 space-y-1.5';
+        if (barEl) barEl.className = 'h-full bg-emerald-600 transition-all duration-200';
+        if (pctEl) pctEl.className = 'font-mono font-bold text-emerald-700 shrink-0';
+        if (detEl) detEl.className = 'text-[11px] text-emerald-800 leading-snug';
+        if (spinEl) spinEl.className = 'hidden';
+      } else if (tone === 'error') {
+        box.className = 'rounded-xl border border-rose-200 bg-rose-50/85 p-3 space-y-1.5';
+        if (barEl) barEl.className = 'h-full bg-rose-600 transition-all duration-200';
+        if (pctEl) pctEl.className = 'font-mono font-bold text-rose-700 shrink-0';
+        if (detEl) detEl.className = 'text-[11px] text-rose-800 leading-snug';
+        if (spinEl) spinEl.className = 'hidden';
+      } else {
+        box.className = 'rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 space-y-1.5';
+        if (barEl) barEl.className = 'h-full bg-indigo-600 transition-all duration-200';
+        if (pctEl) pctEl.className = 'font-mono font-bold text-indigo-700 shrink-0';
+        if (detEl) detEl.className = 'text-[11px] text-indigo-800 leading-snug';
+        if (spinEl) spinEl.className = 'inline-block w-3 h-3 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin shrink-0';
+      }
     }
 
     async function submitDeveloperIssueReport(mode = 'upload') {
@@ -8711,63 +8825,133 @@
         userNote: (document.getElementById('report-user-note')?.value || '').trim(),
         screenshots: [...pendingReportScreenshots]
       };
+      const sendBtn = document.getElementById('report-modal-send-btn');
+      const dlBtn = document.getElementById('report-modal-download-btn');
+      const origSendText = sendBtn ? sendBtn.textContent : 'Send to Developer';
+      const origDlText = dlBtn ? dlBtn.textContent : 'Download ZIP';
+
       if (mode === 'download') {
-        showToast('Building diagnostic ZIP...', 'info');
-        const bundle = await buildMissingAnswerErrorsZip(issueMeta);
-        if (!bundle) return;
-        const url = URL.createObjectURL(bundle.blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = bundle.filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-        clearReportScreenshots();
-        document.getElementById('report-issue-modal')?.classList.add('hidden');
-        showToast(`Downloaded ${bundle.filename}!`);
+        if (sendBtn) sendBtn.disabled = true;
+        if (dlBtn) { dlBtn.disabled = true; dlBtn.textContent = 'Building...'; }
+        try {
+          setReportProgress(true, 'Building diagnostic ZIP...', 5, 'Collecting crop metadata & PDF(s)...');
+          const bundle = await buildMissingAnswerErrorsZip(issueMeta, (p, lbl, det) => {
+            setReportProgress(true, lbl, Math.round((p / 55) * 95), det);
+          });
+          if (!bundle) {
+            setReportProgress(false);
+            return;
+          }
+          setReportProgress(true, 'ZIP Ready!', 100, `Downloading ${bundle.filename} (${(bundle.blob.size / (1024 * 1024)).toFixed(2)} MB)...`, 'success');
+          const url = URL.createObjectURL(bundle.blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = bundle.filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          clearReportScreenshots();
+          setTimeout(() => {
+            setReportProgress(false);
+            document.getElementById('report-issue-modal')?.classList.add('hidden');
+          }, 700);
+          showToast(`Downloaded ${bundle.filename}!`);
+        } catch (err) {
+          setReportProgress(true, 'Could not build ZIP', 100, err?.message || 'Unexpected error while packing ZIP.', 'error');
+          showToast(`Could not build ZIP (${err?.message || 'unknown error'}).`, 'error');
+        } finally {
+          if (sendBtn) sendBtn.disabled = false;
+          if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = origDlText; }
+        }
         return;
       }
+
       if (!navigator.onLine) {
+        setReportProgress(true, 'Offline', 0, 'Connect to the internet or click Download ZIP instead.', 'error');
         showToast('You are offline. Connect to the internet or click Download ZIP instead.', 'error');
         return;
       }
-      const sendBtn = document.getElementById('report-modal-send-btn');
-      const origText = sendBtn ? sendBtn.textContent : 'Send to Developer';
       if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Uploading...'; }
+      if (dlBtn) dlBtn.disabled = true;
       try {
-        showToast('Packing diagnostic report, PDF(s) & screenshots...', 'info');
-        const bundle = await buildMissingAnswerErrorsZip(issueMeta);
-        if (!bundle) return;
+        setReportProgress(true, 'Preparing diagnostic report...', 5, 'Packing diagnostic JSON, PDF(s) & screenshots...');
+        const bundle = await buildMissingAnswerErrorsZip(issueMeta, (p, lbl, det) => {
+          setReportProgress(true, lbl, p, det);
+        });
+        if (!bundle) {
+          setReportProgress(false);
+          return;
+        }
+        const totalMb = (bundle.blob.size / (1024 * 1024)).toFixed(2);
         if (bundle.blob.size > 50 * 1024 * 1024) {
+          setReportProgress(true, 'ZIP exceeds 50 MB limit', 100, `Archive is ${totalMb} MB. Click Download ZIP and share it on Discord.`, 'error');
           showToast('ZIP exceeds 50 MB limit. Click Download ZIP and share it in the official ForgePrep Discord server.', 'error');
           return;
         }
-        const mod = await import('https://esm.sh/@vercel/blob@0.27.0/client');
-        showToast(`Uploading ${(bundle.blob.size / (1024 * 1024)).toFixed(1)} MB report...`, 'info');
-        await mod.upload(bundle.filename, bundle.blob, {
-          access: 'public',
-          handleUploadUrl: '/api/report-error',
-          clientPayload: JSON.stringify({
-            appVersion: 'v2.40',
-            issueType: issueMeta.issueType,
-            affectedQuestions: issueMeta.affectedQuestions,
-            userNote: issueMeta.userNote,
-            pdfName: bundle.report.pdfInfo.questionsPdfName || 'Unknown PDF',
-            totalStaged: bundle.report.pdfInfo.totalStaged,
-            missingCount: bundle.missingCount,
-            includedPdfs: bundle.includedPdfs,
-            screenshotCount: bundle.screenshotCount
+        const clientPayloadStr = JSON.stringify({
+          appVersion: 'v2.45',
+          issueType: issueMeta.issueType,
+          affectedQuestions: issueMeta.affectedQuestions,
+          userNote: issueMeta.userNote,
+          pdfName: bundle.report.pdfInfo.questionsPdfName || 'Unknown PDF',
+          totalStaged: bundle.report.pdfInfo.totalStaged,
+          missingCount: bundle.missingCount,
+          includedPdfs: bundle.includedPdfs,
+          screenshotCount: bundle.screenshotCount
+        });
+        const useMultipart = bundle.blob.size > 4 * 1024 * 1024;
+        const callbackUrl = `${window.location.origin}/api/report-error`;
+        setReportProgress(true, 'Requesting upload token...', 58, `Connecting to /api/report-error (${totalMb} MB ZIP)...`);
+        const tokenRes = await fetch('/api/report-error', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'blob.generate-client-token',
+            payload: {
+              pathname: bundle.filename,
+              callbackUrl,
+              clientPayload: clientPayloadStr,
+              multipart: useMultipart
+            }
           })
         });
+        const tokenJson = await tokenRes.json().catch(() => ({}));
+        if (!tokenRes.ok || !tokenJson?.clientToken) {
+          throw new Error(tokenJson?.error || `HTTP ${tokenRes.status} from /api/report-error`);
+        }
+        setReportProgress(true, 'Uploading report...', 64, `Uploading ${totalMb} MB to secure storage...`);
+        const mod = await import('https://esm.sh/@vercel/blob@0.27.0/client');
+        await mod.put(bundle.filename, bundle.blob, {
+          access: 'public',
+          token: tokenJson.clientToken,
+          contentType: 'application/zip',
+          multipart: useMultipart,
+          onUploadProgress: (evt) => {
+            const pctVal = typeof evt?.percentage === 'number'
+              ? evt.percentage
+              : (evt?.total ? (evt.loaded / evt.total) * 100 : 0);
+            const mapped = 64 + (Math.max(0, Math.min(100, pctVal)) * 0.34);
+            const loadedMb = evt?.loaded ? (evt.loaded / (1024 * 1024)).toFixed(2) : '0.00';
+            setReportProgress(true, 'Uploading report...', mapped, `Uploaded ${loadedMb} / ${totalMb} MB (${Math.round(pctVal)}%)...`);
+          }
+        });
+        setReportProgress(true, 'Report sent to developer!', 100, 'Upload complete — Discord notification queued.', 'success');
+        playExamForgeSound('pdf_done');
         clearReportScreenshots();
-        document.getElementById('report-issue-modal')?.classList.add('hidden');
+        setTimeout(() => {
+          setReportProgress(false);
+          document.getElementById('report-issue-modal')?.classList.add('hidden');
+        }, 900);
         showToast('Issue report sent to developer! Thank you for helping improve ForgePrep.', 'success');
       } catch (err) {
         console.error('Report upload failed:', err);
-        showToast(`Could not send report (${err?.message || 'endpoint unavailable'}). Download ZIP or share on the official ForgePrep Discord server.`, 'error');
+        const msg = err?.message || 'endpoint unavailable';
+        setReportProgress(true, 'Upload failed', 100, `${msg} — you can click Download ZIP and share it on Discord.`, 'error');
+        showToast(`Could not send report (${msg}). Download ZIP or share on the official ForgePrep Discord server.`, 'error');
       } finally {
-        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = origText; }
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = origSendText; }
+        if (dlBtn) { dlBtn.disabled = false; dlBtn.textContent = origDlText; }
       }
     }
 
@@ -18990,9 +19174,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (parsed.practiceSettings && typeof parsed.practiceSettings === 'object') {
             savePracticeSettings({ ...getPracticeSettings(), ...parsed.practiceSettings });
           }
-          if (parsed.theme === 'dark' || parsed.theme === 'light') {
+          if (parsed.theme === 'dark' || parsed.theme === 'light' || parsed.theme === 'soft') {
             localStorage.setItem('examforge_theme', parsed.theme);
-            if (typeof applyTheme === 'function') applyTheme(parsed.theme);
+            if (typeof syncThemeForActiveMode === 'function') syncThemeForActiveMode();
           }
           if (parsed.activityDays && typeof parsed.activityDays === 'object') {
             const mergedAct = { ...getActivityMap() };
@@ -20958,8 +21142,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
     // ==================== PWA INSTALLABILITY & DARK MODE (DISABLED IN NTA MODE) ====================
     let deferredPwaPrompt = null;
 
+    function getUserThemePref() {
+      const t = localStorage.getItem('examforge_theme');
+      return (t === 'dark' || t === 'soft') ? t : 'light';
+    }
+
     function getUserDarkPref() {
-      return localStorage.getItem('examforge_theme') === 'dark';
+      return getUserThemePref() === 'dark';
     }
 
     function isNtaInterfaceActive() {
@@ -20970,14 +21159,41 @@ CRITICAL RULES FOR ZERO MISTAKES:
     }
 
     function syncThemeForActiveMode() {
-      const wantDark = getUserDarkPref() && !isNtaInterfaceActive();
+      const pref = getUserThemePref();
+      const activeTheme = isNtaInterfaceActive() ? 'light' : pref;
+      const wantDark = activeTheme === 'dark';
+      const wantSoft = activeTheme === 'soft';
       document.documentElement.classList.toggle('dark-mode', wantDark);
-      const metaTheme = document.getElementById('meta-theme-color');
-      if (metaTheme) metaTheme.setAttribute('content', wantDark ? '#0f172a' : '#ffffff');
+      document.documentElement.classList.toggle('dark', wantDark);
+      document.documentElement.classList.toggle('soft-mode', wantSoft);
+      document.documentElement.style.colorScheme = wantDark ? 'dark' : 'light';
+      document.documentElement.style.backgroundColor = wantDark ? '#090e1a' : (wantSoft ? '#dfe4ec' : '#f8fafc');
+      const metaScheme = document.getElementById('meta-color-scheme');
+      if (metaScheme) metaScheme.setAttribute('content', wantDark ? 'dark' : 'light');
+      const nextThemeHex = wantDark ? '#090e1a' : (wantSoft ? '#e7ebf2' : '#ffffff');
+      const oldMeta = document.getElementById('meta-theme-color');
+      if (oldMeta) oldMeta.remove();
+      const freshMeta = document.createElement('meta');
+      freshMeta.id = 'meta-theme-color';
+      freshMeta.name = 'theme-color';
+      freshMeta.content = nextThemeHex;
+      document.head.appendChild(freshMeta);
       const icon = document.getElementById('theme-toggle-icon');
       const lbl = document.getElementById('theme-toggle-label');
-      if (icon) icon.setAttribute('data-lucide', getUserDarkPref() ? 'sun' : 'moon');
-      if (lbl) lbl.textContent = getUserDarkPref() ? 'Light' : 'Dark';
+      const btn = document.getElementById('theme-toggle-btn');
+      if (pref === 'light') {
+        if (icon) icon.setAttribute('data-lucide', 'sun');
+        if (lbl) lbl.textContent = 'Light';
+        if (btn) btn.title = 'Theme: Light — click for Soft (Eye-Care Grey)';
+      } else if (pref === 'soft') {
+        if (icon) icon.setAttribute('data-lucide', 'cloud');
+        if (lbl) lbl.textContent = 'Soft';
+        if (btn) btn.title = 'Theme: Soft Grey — click for Dark Mode';
+      } else {
+        if (icon) icon.setAttribute('data-lucide', 'moon');
+        if (lbl) lbl.textContent = 'Dark';
+        if (btn) btn.title = 'Theme: Dark — click for Light Mode';
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -21017,12 +21233,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
         if (isNtaInterfaceActive()) {
-          showToast('Dark mode is disabled during NTA Interface tests.', 'info');
+          showToast('Theme switching is disabled during NTA Interface tests.', 'info');
           return;
         }
-        const nextDark = !getUserDarkPref();
-        localStorage.setItem('examforge_theme', nextDark ? 'dark' : 'light');
+        const cur = getUserThemePref();
+        const next = cur === 'light' ? 'soft' : (cur === 'soft' ? 'dark' : 'light');
+        localStorage.setItem('examforge_theme', next);
         syncThemeForActiveMode();
+        const names = { light: 'Light Mode', soft: 'Soft Grey (Eye-Care)', dark: 'Dark Mode' };
+        showToast(`Switched to ${names[next]}`, 'info');
       });
 
       // Attach dynamic Web App Manifest with 192x192 & 512x512 PNG icons
@@ -21040,8 +21259,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
           start_url: absStart,
           scope: absScope,
           display: 'standalone',
-          background_color: '#f8fafc',
-          theme_color: getUserDarkPref() ? '#0f172a' : '#ffffff',
+          background_color: getUserThemePref() === 'dark' ? '#090e1a' : (getUserThemePref() === 'soft' ? '#dfe4ec' : '#f8fafc'),
+          theme_color: getUserThemePref() === 'dark' ? '#090e1a' : (getUserThemePref() === 'soft' ? '#e7ebf2' : '#ffffff'),
           icons: [
             { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
             { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -21066,7 +21285,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.40';
+      const CURRENT_APP_VERSION = 'v2.45';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -22749,6 +22968,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         setTimeout(() => { if (typeof window.Peer === 'function') ensurePeerConnected(); }, 2500);
       }
     })();
+
 
   </script>
 </body>

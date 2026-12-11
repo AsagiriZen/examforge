@@ -5,13 +5,31 @@ const RETENTION_DAYS = 30;
 const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 const MAX_TOTAL_BYTES = 750 * 1024 * 1024; // 750 MB safety cap under Vercel Hobby 1 GB limit
 
-async function cleanupOldReportBlobs(keepUrl) {
+async function readJsonBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return req.body;
+  }
+  if (typeof req.body === 'string' && req.body.trim()) {
+    return JSON.parse(req.body);
+  }
+  if (Buffer.isBuffer(req.body) && req.body.length > 0) {
+    return JSON.parse(req.body.toString('utf8'));
+  }
+  const chunks = [];
+  for await (const chunk of req) {
+    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  return raw ? JSON.parse(raw) : {};
+}
+
+async function cleanupOldReportBlobs(keepUrl, token) {
   try {
     const allZips = [];
     let cursor = undefined;
     let pages = 0;
     do {
-      const page = await list({ limit: 100, cursor });
+      const page = await list({ limit: 100, cursor, token });
       for (const b of (page.blobs || [])) {
         if (b && b.url && /\.zip$/i.test(b.pathname || '')) {
           allZips.push(b);
@@ -52,7 +70,7 @@ async function cleanupOldReportBlobs(keepUrl) {
 
     const urls = Array.from(toDelete);
     for (let i = 0; i < urls.length; i += 50) {
-      await del(urls.slice(i, i + 50));
+      await del(urls.slice(i, i + 50), { token });
     }
   } catch (err) {
     console.warn('Old report cleanup skipped:', err?.message || err);
@@ -60,15 +78,33 @@ async function cleanupOldReportBlobs(keepUrl) {
 }
 
 module.exports = async function handler(req, res) {
+  // Quick diagnostic GET check (exposes only booleans, never secrets)
+  if (req.method === 'GET') {
+    return res.status(200).json({
+      ok: true,
+      endpoint: '/api/report-error',
+      hasBlobToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      hasDiscordWebhook: Boolean(process.env.DISCORD_WEBHOOK_URL)
+    });
+  }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+  if (!blobToken) {
+    return res.status(500).json({
+      error: 'Server missing BLOB_READ_WRITE_TOKEN. Connect a Vercel Blob store in Storage tab and Redeploy.'
+    });
+  }
+
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const body = await readJsonBody(req);
 
     const jsonResponse = await handleUpload({
+      token: blobToken,
       body,
       request: req,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
@@ -145,12 +181,13 @@ module.exports = async function handler(req, res) {
         }
 
         // Auto-delete error ZIPs older than 30 days (and enforce 750 MB storage cap)
-        await cleanupOldReportBlobs(blob.url);
+        await cleanupOldReportBlobs(blob.url, blobToken);
       }
     });
 
     return res.status(200).json(jsonResponse);
   } catch (err) {
+    console.error('report-error handler failed:', err);
     return res.status(400).json({ error: err?.message || 'Upload failed' });
   }
 };
