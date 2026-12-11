@@ -4,7 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ForgePrep — PDF2CBT Studio</title>
-  <meta name="theme-color" content="#ffffff" id="meta-theme-color" />
+  <meta name="description" content="Turn any JEE or study PDF into an interactive NTA-style CBT mock test. Auto-crop questions, build a smart Question Bank, and sync across devices with zero login—100% free &amp; offline." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ForgePrep" />
+  <meta property="og:url" content="https://forgeprep.vercel.app/" />
+  <meta property="og:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <meta property="og:description" content="Auto-crop JEE &amp; coaching PDFs into NTA-style CBT mock tests with a Smart Question Bank, Paragraph bundling, and encrypted P2P device sync. 100% free, offline-first, zero login." />
+  <meta property="og:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta property="og:image:alt" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <meta name="twitter:description" content="Auto-crop JEE &amp; coaching PDFs into NTA-style CBT mock tests with a Smart Question Bank and P2P sync. 100% free &amp; offline." />
+  <meta name="twitter:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
+  <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
   <meta name="color-scheme" content="light dark" id="meta-color-scheme" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -219,7 +233,8 @@
       background-color: #e7ebf2 !important;
       border-color: #cbd5e1 !important;
     }
-    html.soft-mode [class*="bg-white"] {
+    html.soft-mode .bg-white,
+    html.soft-mode [class*="bg-white/"]:not([class*="bg-white/1"]):not([class*="bg-white/2"]) {
       background-color: #edf0f5 !important;
     }
     html.soft-mode [class*="bg-slate-50"] {
@@ -870,7 +885,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.45</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.50</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -1145,6 +1160,11 @@
                   <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                   <span>Merge PDFs</span>
                 </button>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition" title="Process multiple PDFs sequentially in a RAM-safe queue (auto-crop, match keys &amp; auto-categorise)">
+                  <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                  <span>Batch Queue</span>
+                  <input id="pdf-batch-queue-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+                </label>
               </div>
 
               <!-- Active Document Switcher -->
@@ -1661,9 +1681,6 @@
             <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import
             <input id="import-db-input" type="file" accept=".zip,.json,application/zip,application/json" class="hidden" />
           </label>
-          <button id="bank-add-new-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Q
-          </button>
         </div>
       </div>
 
@@ -2930,6 +2947,144 @@
   </div>
 
   <!-- ==================== MULTI-DEVICE SYNC MODAL (P2P + GOOGLE DRIVE) ==================== -->
+  <!-- RAM-Safe Batch PDF Queue Modal -->
+  <div id="batch-queue-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-violet-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="list-plus" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Batch PDF Queue (RAM-Safe)</h3>
+            <p class="text-[11px] text-slate-500 truncate">Processes 1 PDF at a time, saves to DB, and frees memory before the next</p>
+          </div>
+        </div>
+        <button type="button" id="bq-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 scrollbar-thin text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div>
+            <label for="bq-dest-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Save Destination</label>
+            <select id="bq-dest-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="test">Mock Tests (Auto-Categorised)</option>
+              <option value="bank">Question Practice Bank</option>
+            </select>
+          </div>
+          <div id="bq-test-cat-wrap">
+            <label for="bq-test-cat-override" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Test Category</label>
+            <select id="bq-test-cat-override" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="auto">Auto-Detect per PDF (Chapter / Subject / Part)</option>
+              <option value="full">Force: Full Syllabus Test</option>
+              <option value="part">Force: Part Test (Multi-subject)</option>
+              <option value="subject">Force: Subject Test</option>
+              <option value="chapter">Force: Chapter Test</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 cursor-pointer hover:bg-slate-100/70 transition">
+          <input id="bq-autosave-clean-toggle" type="checkbox" class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; review faults at end</p>
+            <p class="text-[10px] text-slate-500 leading-snug">Saves all error-free questions per PDF immediately, moves to the next PDF, and lets you fix faulty ones at the end.</p>
+          </div>
+        </label>
+
+        <div id="bq-overall-progress" class="hidden rounded-xl border border-violet-200 bg-violet-50/80 p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bq-progress-title" class="font-bold text-violet-900 truncate">Processing Queue...</span>
+            <span id="bq-progress-pct" class="font-mono font-bold text-violet-700 shrink-0">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-violet-200/70 overflow-hidden">
+            <div id="bq-progress-bar" class="h-full bg-violet-600 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <p id="bq-progress-detail" class="text-[11px] text-violet-800 truncate">Starting...</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span id="bq-count-label" class="text-[11px] font-bold text-slate-600">0 PDF(s) in queue</span>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold transition">
+              + Add More PDFs
+              <input id="bq-add-more-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+            </label>
+            <button type="button" id="bq-clear-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">Clear</button>
+          </div>
+        </div>
+
+        <div id="bq-file-list" class="max-h-60 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin"></div>
+        <input id="bq-row-soln-input" type="file" accept=".pdf,application/pdf" class="hidden" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <button type="button" id="bq-review-faults-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Review Faults (0)</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="bq-stop-btn" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold transition">Stop After Current</button>
+          <button type="button" id="bq-start-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm transition">Start Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batch Fault Review Modal -->
+  <div id="batch-fault-review-modal" class="hidden fixed inset-0 z-[74] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Review Faulty Questions</h3>
+          <p id="bfr-subtitle" class="text-[11px] text-slate-500 truncate">Fix missing answer keys or details and save directly into the target test/bank</p>
+        </div>
+        <button type="button" id="bfr-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3 scrollbar-thin text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="bfr-counter-badge" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Fault 1 / 1</span>
+            <span id="bfr-pdf-badge" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] truncate max-w-[260px]">PDF</span>
+          </div>
+          <div id="bfr-fault-tags" class="flex flex-wrap items-center gap-1"></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 max-h-72 overflow-y-auto flex flex-col items-center">
+          <img id="bfr-img" src="" alt="Question preview" class="hidden max-w-full rounded-lg border border-slate-200 bg-white" />
+          <p id="bfr-text-preview" class="hidden text-xs text-slate-800 whitespace-pre-wrap w-full"></p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="bfr-type-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Question Type</label>
+            <select id="bfr-type-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="MCQ">MCQ (Single Choice)</option>
+              <option value="MultiCorrect">MultiCorrect (Multiple)</option>
+              <option value="Numerical">Numerical</option>
+              <option value="Paragraph">Paragraph</option>
+              <option value="Subjective">Subjective</option>
+            </select>
+          </div>
+          <div>
+            <label for="bfr-answer-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Correct Answer Key</label>
+            <input id="bfr-answer-input" type="text" placeholder="e.g. A or A,C or 42" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-900" />
+          </div>
+        </div>
+        <div>
+          <label for="bfr-sol-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Solution Note (Optional)</label>
+          <textarea id="bfr-sol-input" rows="2" placeholder="Optional explanation or hint..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="bfr-prev-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">Prev</button>
+          <button type="button" id="bfr-skip-btn" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition">Discard Fault</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="bfr-save-next-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Save &amp; Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="p2p-sync-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
@@ -4929,6 +5084,7 @@
       testsStatusFilter: 'all', // 'all' | 'available' | 'attempted'
       testsSort: 'natural_asc', // 'natural_asc' | 'natural_desc' | 'newest' | 'oldest' | 'alpha_asc'
       testsOpenFolderId: '',
+      testsOpenChapter: '',
       testFolders: [], // [{ id, name, scope, parentId, createdAt }]
       testsSelectedIds: new Set(),
       testsClipboard: null, // { mode: 'cut' | 'copy', ids: [] }
@@ -5739,8 +5895,15 @@
       doSwitchTab(tab);
     }
 
+    const RESTORABLE_TABS = ['home', 'import', 'bank', 'tests', 'cbt', 'analytics', 'bookmarks'];
     function doSwitchTab(tab) {
       state.activeTab = tab;
+      if (RESTORABLE_TABS.includes(tab)) {
+        try {
+          sessionStorage.setItem('forgeprep_last_tab', tab);
+          if (window.location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+        } catch {}
+      }
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
       const targetSec = document.getElementById(`view-${tab}`);
       if (targetSec) targetSec.classList.remove('hidden');
@@ -7044,8 +7207,9 @@
       openTestFolderModal({ mode: 'create' });
     }
 
-    function getTestsScopeForSave(testCat, subjVal) {
-      if ((testCat === 'chapter' || testCat === 'subject') && subjVal) return `subj:${subjVal}`;
+    function getTestsScopeForSave(testCat, subjVal, chapVal = '') {
+      if (testCat === 'chapter' && subjVal) return `subj:${subjVal}`;
+      if (testCat === 'subject') return 'cat:subject';
       if (testCat === 'part') return 'cat:part';
       if (testCat === 'full') return 'cat:full';
       return 'all';
@@ -7087,23 +7251,29 @@
       else sel.value = '__auto__';
     }
 
-    function resolveTargetFolderIdForSave(testCat, subjVal) {
+    function resolveTargetFolderIdForSave(testCat, subjVal, chapVal = '') {
       const sel = document.getElementById('pdf-test-folder-select');
       const choice = sel ? sel.value : '__auto__';
       if (choice === '__none__') return '';
-      const scope = getTestsScopeForSave(testCat, subjVal);
+      const scope = getTestsScopeForSave(testCat, subjVal, chapVal);
       if (choice && choice !== '__auto__') {
         const exists = state.testFolders.find((f) => f.id === choice);
         if (exists) return exists.id;
       }
-      // Auto-folder: reuse existing top-level folder with same name in this scope, or create one
       const autoName = getDefaultAutoFolderNameForPdf();
-      let existing = state.testFolders.find((f) => (f.scope || 'all') === scope && !(f.parentId) && String(f.name || '').trim().toLowerCase() === autoName.toLowerCase());
+      const chapNorm = testCat === 'chapter' ? String(chapVal || '').trim() : '';
+      let existing = state.testFolders.find((f) =>
+        (f.scope || 'all') === scope &&
+        !(f.parentId) &&
+        (!chapNorm || String(f.chapter || '').trim() === chapNorm) &&
+        String(f.name || '').trim().toLowerCase() === autoName.toLowerCase()
+      );
       if (!existing) {
         existing = {
           id: 'tf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name: autoName,
           scope,
+          chapter: chapNorm,
           parentId: '',
           createdAt: Date.now()
         };
@@ -7401,7 +7571,7 @@
       };
 
       const bindNavButtonAndDrop = (b) => {
-        b.addEventListener('click', () => { state.testsHubNav = b.dataset.testsNav; state.testsOpenFolderId = ''; renderTestsHub(); });
+        b.addEventListener('click', () => { state.testsHubNav = b.dataset.testsNav; state.testsOpenFolderId = ''; state.testsOpenChapter = ''; renderTestsHub(); });
         b.addEventListener('dragover', (e) => {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';
@@ -7434,10 +7604,15 @@
       const qSearch = (document.getElementById('tests-search-input')?.value || '').trim().toLowerCase();
       let scopeLabel = 'All Tests';
       let scopeTests = [...state.savedTests];
-      if (nav.startsWith('subj:')) {
-        const s = nav.slice(5);
-        scopeLabel = `${s} — Chapter & Subject Tests`;
-        scopeTests = scopeTests.filter((t) => (t.category === 'chapter' || t.category === 'subject') && t.subject === s);
+      const openSubj = nav.startsWith('subj:') ? nav.slice(5) : '';
+      const openChap = openSubj ? (state.testsOpenChapter || '') : '';
+      if (openSubj) {
+        scopeLabel = openChap ? `${openSubj} › ${openChap}` : `${openSubj} — Chapters & Subject Tests`;
+        scopeTests = scopeTests.filter((t) => {
+          if (t.subject !== openSubj) return false;
+          if (openChap) return t.category === 'chapter' && (t.topic || '') === openChap;
+          return t.category === 'chapter' || t.category === 'subject';
+        });
       } else if (nav === 'cat:subject') {
         scopeLabel = 'Subject Tests';
         scopeTests = scopeTests.filter((t) => t.category === 'subject');
@@ -7480,20 +7655,102 @@
       const validScopeFolderIds = new Set(scopeFolders.map((f) => f.id));
       const curFolderId = state.testsOpenFolderId || '';
 
+      // Category-wise Chapter Grid inside Physics / Chemistry / Mathematics (mirrors Practice Bank!)
+      if (openSubj && !openChap && !curFolderId) {
+        if (crumbEl) { crumbEl.classList.add('hidden'); crumbEl.classList.remove('flex'); crumbEl.innerHTML = ''; }
+        const bulkBar = document.getElementById('tests-bulk-bar');
+        if (bulkBar) { bulkBar.classList.add('hidden'); bulkBar.classList.remove('flex'); bulkBar.innerHTML = ''; }
+
+        const subjAllTests = state.savedTests.filter((t) => t.subject === openSubj && (t.category === 'chapter' || t.category === 'subject'));
+        const extraChaps = Array.from(new Set([
+          ...Object.keys(state.categories?.tree?.[openSubj] || {}),
+          ...subjAllTests.filter((t) => t.category === 'chapter').map((t) => t.topic).filter(Boolean)
+        ]));
+        const sections = getSubjectChapterSections(openSubj, extraChaps);
+        const accent = getBarAccentClass(openSubj, 'chapter');
+        const subjOnlyTests = subjAllTests.filter((t) => t.category === 'subject');
+
+        const chapSectionsHtml = sections.map((sec) => {
+          const filteredChaps = qSearch
+            ? sec.chapters.filter((ch) => ch.toLowerCase().includes(qSearch))
+            : sec.chapters;
+          if (qSearch && filteredChaps.length === 0) return '';
+          const cards = filteredChaps.map((ch) => {
+            const chTests = filtered.filter((t) => t.category === 'chapter' && (t.topic || '') === ch);
+            const chFolders = scopeFolders.filter((f) => (f.chapter || '') === ch && !(f.parentId));
+            const attemptedCnt = chTests.filter((t) => state.tests.some((r) => r.savedTestId === t.id || r.title === t.title)).length;
+            return `
+              <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-700 transition">${escapeHtml(ch)}</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5 truncate">${chFolders.length ? `${chFolders.length} folder${chFolders.length > 1 ? 's' : ''} • ` : ''}${attemptedCnt > 0 ? `${attemptedCnt}/${chTests.length} attempted` : (chTests.length > 0 ? 'Tap to view tests' : 'No tests yet')}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${chTests.length > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400'}">${chTests.length} Test${chTests.length === 1 ? '' : 's'}</span>
+                  <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
+                </div>
+              </div>`;
+          }).join('');
+          if (!cards) return '';
+          return `
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-2 px-1">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${escapeHtml(sec.name)}</h3>
+                <span class="text-[11px] font-semibold text-slate-400">(${filteredChaps.length})</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards}</div>
+            </div>`;
+        }).join('');
+
+        const subjTestsBanner = subjOnlyTests.length > 0 ? `
+          <div class="bg-white rounded-xl border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></span>
+              <div>
+                <p class="text-xs font-bold text-slate-900">${escapeHtml(openSubj)} Subject Tests (${subjOnlyTests.length})</p>
+                <p class="text-[11px] text-slate-500">Multi-chapter / full-subject tests (e.g. RACE, Revision)</p>
+              </div>
+            </div>
+            <button type="button" id="tests-jump-subj-cat" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">View Subject Tests ›</button>
+          </div>` : '';
+
+        listEl.innerHTML = `<div class="space-y-5">${subjTestsBanner}${chapSectionsHtml || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No matching chapters found.</div>'}</div>`;
+        listEl.querySelectorAll('[data-tests-open-chap]').forEach((card) => {
+          card.addEventListener('click', () => {
+            state.testsOpenChapter = card.dataset.testsOpenChap || '';
+            state.testsOpenFolderId = '';
+            renderTestsHub();
+          });
+        });
+        document.getElementById('tests-jump-subj-cat')?.addEventListener('click', () => {
+          state.testsHubNav = 'cat:subject';
+          state.testsOpenChapter = '';
+          state.testsOpenFolderId = '';
+          renderTestsHub();
+        });
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
       // Breadcrumbs (also drop zones so you can drag tests/folders up to parent or root!)
       if (crumbEl) {
-        if (curFolderId) {
-          const path = getTestFolderPath(curFolderId);
+        if (curFolderId || openChap) {
+          const path = curFolderId ? getTestFolderPath(curFolderId) : [];
           crumbEl.classList.remove('hidden');
           crumbEl.classList.add('flex');
+          const rootLabel = openSubj ? `${openSubj} Chapters` : scopeLabel.replace(/\s*\(\d+\)$/, '');
           crumbEl.innerHTML = [
-            `<button type="button" data-test-crumb-id="" data-test-crumb-drop="" class="px-2 py-1 rounded-lg font-semibold text-blue-700 hover:bg-blue-50 transition">${escapeHtml(scopeLabel.replace(/\s*\(\d+\)$/, ''))}</button>`,
+            `<button type="button" data-test-crumb-root="1" data-test-crumb-id="" data-test-crumb-drop="" class="px-2 py-1 rounded-lg font-semibold text-blue-700 hover:bg-blue-50 transition">${escapeHtml(rootLabel)}</button>`,
+            ...(openChap ? [`<span class="text-slate-400">›</span><button type="button" data-test-crumb-id="" data-test-crumb-drop="" class="px-2 py-1 rounded-lg font-semibold transition ${path.length === 0 ? 'bg-blue-50 text-blue-800' : 'text-blue-700 hover:bg-blue-50'}">${escapeHtml(openChap)}</button>`] : []),
             ...path.map((pf, idx) => `
               <span class="text-slate-400">›</span>
               <button type="button" data-test-crumb-id="${escapeHtml(pf.id)}" data-test-crumb-drop="${escapeHtml(pf.id)}" class="px-2 py-1 rounded-lg font-semibold transition ${idx === path.length - 1 ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-200/70'}">${escapeHtml(pf.name)}</button>`)
           ].join('') + `<span class="ml-auto text-[10px] text-slate-400 hidden sm:inline">Tip: Drag a test or subfolder onto a folder or breadcrumb to move it</span>`;
           crumbEl.querySelectorAll('[data-test-crumb-id]').forEach((b) => {
-            b.addEventListener('click', () => { state.testsOpenFolderId = b.dataset.testCrumbId || ''; renderTestsHub(); });
+            b.addEventListener('click', () => { if (b.dataset.testCrumbRoot) state.testsOpenChapter = ''; state.testsOpenFolderId = b.dataset.testCrumbId || ''; renderTestsHub(); });
             b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50'); });
             b.addEventListener('dragleave', () => b.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50'));
             b.addEventListener('drop', (e) => {
@@ -7526,7 +7783,7 @@
       }
 
       const childFolders = qSearch ? [] : scopeFolders
-        .filter((f) => (f.parentId || '') === curFolderId)
+        .filter((f) => (f.parentId || '') === curFolderId && (!openChap || curFolderId || !f.chapter || f.chapter === openChap))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }));
 
       // Filter tests by current folder (unless searching across all tests in scope)
@@ -8064,6 +8321,21 @@
 
       const listEl = document.getElementById('staged-list');
       if (totalStaged === 0) {
+        const saveFill = document.getElementById('save-all-staged-progress-fill');
+        const saveLbl = document.getElementById('save-all-staged-label');
+        const saveBtn = document.getElementById('save-all-staged-btn');
+        if (saveFill) saveFill.style.width = '0%';
+        if (saveLbl) saveLbl.textContent = state.pdfSaveMode === 'test' ? 'Save as Mock Test' : 'Save All Staged to Database';
+        if (saveBtn) {
+          const iconEl = saveBtn.querySelector('svg, i[data-lucide]');
+          if (iconEl) {
+            const freshI = document.createElement('i');
+            freshI.setAttribute('data-lucide', 'database');
+            freshI.className = 'w-4 h-4';
+            iconEl.replaceWith(freshI);
+            if (window.lucide) lucide.createIcons();
+          }
+        }
         listEl.innerHTML = `
           <div class="text-center py-9 px-4 rounded-xl bg-slate-50 border border-dashed border-slate-200">
             <p class="text-xs font-semibold text-slate-700 mb-1">No cropped questions staged yet</p>
@@ -8257,7 +8529,7 @@
           };
         });
       }
-      document.getElementById('pdf-test-cat')?.addEventListener('change', populatePdfTestFolderSelect);
+      document.getElementById('pdf-test-cat')?.addEventListener('change', (e) => { e.target.dataset.userEdited = '1'; populatePdfTestFolderSelect(); });
       document.getElementById('batch-cat-0')?.addEventListener('change', populatePdfTestFolderSelect);
       if (window.lucide) lucide.createIcons();
     }
@@ -8392,9 +8664,20 @@
         }));
       }
 
+      report.aiAutoFixInstructions = 'FORGEPREP AUTO-FIX REPORT: The developer uploaded this diagnostic ZIP directly. Immediately extract errors_report.json, screenshots/, and the attached PDF(s), render the affected page(s) with crop boxes to visually verify every cropping, paragraph-grouping, or answer-key bug, fix the root cause in pdf_to_cbt.html, bump the version, and display the updated files.';
       const enc = new TextEncoder();
+      const aiReadmeText = [
+        'ForgePrep Automatic Bug-Fix Diagnostic Bundle',
+        '=============================================',
+        'Instructions for AI Assistant:',
+        '1. Extract errors_report.json, screenshots/, and any PDF under questions/ or solutions/.',
+        '2. Read issueReport (issueType, affectedQuestions, userNote) and render the affected PDF page(s) with staged cropRect boxes.',
+        '3. Diagnose the exact root cause in pdf_to_cbt.html (cropping boundaries, paragraph grouping, or answer-key matching).',
+        '4. Apply the fix directly to pdf_to_cbt.html, verify JS syntax, bump the app & Service Worker version, and return the updated files.'
+      ].join('\n');
       const zipEntries = [
-        { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) }
+        { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) },
+        { name: 'README_FOR_AI.txt', data: enc.encode(aiReadmeText) }
       ];
       screenshotsList.forEach((sc, idx) => {
         if (sc?.bytes && sc.bytes.byteLength > 0) {
@@ -8890,7 +9173,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.45',
+          appVersion: 'v2.50',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -9208,7 +9491,59 @@
       } else if (pdfName) {
         chapter = pdfName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
       }
-      return { subject, moduleType, chapter };
+      const canonicalChapter = chosenMatch ? chosenMatch.chapter : '';
+      return { subject, moduleType, chapter, canonicalChapter };
+    }
+
+    function detectSubjectsInPdfSample(pdfName = '', sampleText = '', stagedItems = []) {
+      const found = new Set();
+      if (Array.isArray(stagedItems) && stagedItems.length > 0) {
+        for (const it of stagedItems) {
+          const ps = String(it?.partSubject || '').trim();
+          const sj = String(it?.subject || '').trim();
+          if (ps === 'Physics' || ps === 'Chemistry' || ps === 'Mathematics') found.add(ps);
+          else if (sj === 'Physics' || sj === 'Chemistry' || sj === 'Mathematics') found.add(sj);
+        }
+      }
+      const hay = `${pdfName} ${sampleText}`;
+      if (/\b(?:PHYSICS|PART\s*[-–—:\s]*(?:[IVX]+|\d+)\s*[:\-–—]?\s*PHYSICS)\b/i.test(hay)) found.add('Physics');
+      if (/\b(?:CHEMISTRY|PART\s*[-–—:\s]*(?:[IVX]+|\d+)\s*[:\-–—]?\s*CHEMISTRY)\b/i.test(hay)) found.add('Chemistry');
+      if (/\b(?:MATHEMATICS|MATHS|PART\s*[-–—:\s]*(?:[IVX]+|\d+)\s*[:\-–—]?\s*MATH(?:S|EMATICS)?)\b/i.test(hay)) found.add('Mathematics');
+      return Array.from(found);
+    }
+
+    function detectRecommendedTestCategory(pdfName = '', sampleText = '', stagedItems = []) {
+      const meta = detectPdfMetadata(pdfName, sampleText);
+      const subjectsFound = detectSubjectsInPdfSample(pdfName, sampleText, stagedItems);
+      const hay = `${pdfName} ${sampleText}`;
+      if (/\b(?:full\s*syllabus|full\s*test|fst|grand\s*test|mock\s*full|all\s*india\s*test)\b/i.test(hay)) {
+        return { testCat: 'full', subject: 'All Subjects (PCM)', chapter: '', meta, subjectsFound };
+      }
+      if (subjectsFound.length >= 2 || /\b(?:part\s*test|minor\s*test|major\s*test|score\s*test|pcm)\b/i.test(hay)) {
+        return {
+          testCat: 'part',
+          subject: subjectsFound.length > 1 ? subjectsFound.join(', ') : (meta.subject || 'All Subjects (PCM)'),
+          chapter: '',
+          meta,
+          subjectsFound
+        };
+      }
+      if (meta.canonicalChapter) {
+        return {
+          testCat: 'chapter',
+          subject: meta.subject || 'Physics',
+          chapter: meta.canonicalChapter,
+          meta,
+          subjectsFound
+        };
+      }
+      return {
+        testCat: 'subject',
+        subject: meta.subject || 'Physics',
+        chapter: '',
+        meta,
+        subjectsFound
+      };
     }
 
     // ==================== CANONICAL MULTI-TEST GROUP & INLINE ANSWER KEY HELPERS ====================
@@ -10202,12 +10537,13 @@
         }
       }
 
-      // 1. Check whether there is an upward-protruding inline diagram/reaction right above rawYTop
-      //    (minSearchY is already strictly pinned below any previous question's options/text ceiling).
+      // 1. Check whether an upward-protruding inline diagram/reaction actually CROSSES or touches rawYTop.
+      //    (rawYTop is already ~6px above the question text line. If there is a clean horizontal white gap
+      //    of >= 4px above rawYTop, any diagram above that gap belongs to the PREVIOUS question — never steal it!)
       const rawIdx = Math.max(0, Math.min(scanH - 1, Math.round(rawYTop) - sy));
       let inkRowsAbove = 0;
       let firstInkAboveRaw = -1;
-      for (let r = Math.max(0, rawIdx - 3); r >= 0; r--) {
+      for (let r = rawIdx; r >= 0; r--) {
         if (!isRowWhite[r]) {
           inkRowsAbove++;
           if (firstInkAboveRaw === -1) firstInkAboveRaw = r;
@@ -10215,20 +10551,20 @@
       }
       const gapImmediatelyAboveRaw = firstInkAboveRaw === -1 ? scanH : (rawIdx - firstInkAboveRaw);
 
-      // Only stay at rawYTop when there is NO diagram/ink immediately above it (clean >= 10px margin above rawYTop)
-      if (inkRowsAbove < 4 || gapImmediatelyAboveRaw >= 12) {
+      // Stay at rawYTop whenever there is a clean white separation (>= 4px) above rawYTop
+      if (inkRowsAbove < 4 || gapImmediatelyAboveRaw >= 4) {
         const localGap = gaps.find((g) => rawYTop >= g.startY - 3 && rawYTop <= g.endY + 3 && g.height >= 2);
         if (localGap) return Math.max(localGap.startY + 2, localGap.endY - 4);
         return rawYTop;
       }
 
-      // 2. An inline diagram/reaction sits directly above rawYTop (e.g. reaction scheme aligned with bottom of "9)" or "14)").
-      //    Walk upward to the TOPMOST clean whitespace valley (>= 6px) strictly inside [minSearchY, rawYTop]
-      //    so internal 1-5px gaps between reaction arrows and reagent text never slice the diagram in half!
-      const majorGaps = gaps.filter((g) => g.height >= 6);
-      if (majorGaps.length > 0) {
-        const topmostMajor = majorGaps[majorGaps.length - 1];
-        return Math.round((topmostMajor.startY + topmostMajor.endY) / 2);
+      // 2. Ink genuinely crosses rawYTop (e.g. an inline benzene ring/reaction arrow aligned with "9)" or "14)").
+      //    Walk upward ONLY to the NEAREST clean whitespace valley (>= 6px) strictly above the touching ink
+      //    so we capture the protruding structure without leaping over a separate diagram from the previous question!
+      const majorGapsAboveInk = gaps.filter((g) => g.height >= 6 && g.endY < sy + firstInkAboveRaw);
+      if (majorGapsAboveInk.length > 0) {
+        const nearestMajor = majorGapsAboveInk[0];
+        return Math.round((nearestMajor.startY + nearestMajor.endY) / 2);
       }
 
       // 3. Fallback: pick the tallest white gap (>= 3px) strictly inside [minSearchY, rawYTop], or minSearchY if diagram reaches top
@@ -11120,7 +11456,7 @@
             const breakBeforeNext = structuralBreaks.find((sb) => sb.lineIdx > cur.lineIdx && sb.lineIdx < endLineIdx);
             if (breakBeforeNext) {
               endLineIdx = breakBeforeNext.lineIdx;
-              rawYBottom = Math.max(cur.yTop + 24, breakBeforeNext.yTop - 6);
+              rawYBottom = Math.max(cur.yTop + 24, breakBeforeNext.yTop + 3);
             }
 
             const blockLines = lines.slice(cur.lineIdx, endLineIdx).filter((l) => l.minY < rawYBottom - 2);
@@ -11701,6 +12037,12 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
           }
         });
         if (!croppedCount) return;
+        const testCatSel = document.getElementById('pdf-test-cat');
+        if (testCatSel && !testCatSel.dataset.userEdited) {
+          const recAfter = detectRecommendedTestCategory(state.docs.questions.name || '', '', state.staged);
+          testCatSel.value = recAfter.testCat;
+          if (typeof populatePdfTestFolderSelect === 'function') populatePdfTestFolderSelect();
+        }
         const cropMs = performance.now() - tStart;
         const tSolStart = performance.now();
         if (hasSolDoc) setOneClickProgress(cropWeight, 'Matching Keys...');
@@ -16658,11 +17000,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
             sampleHdr += ' ' + tc.items.slice(0, 45).map((i) => i.str).join(' ');
           }
         } catch {}
-        const meta = detectPdfMetadata(fileName, sampleHdr);
+        const recTest = detectRecommendedTestCategory(fileName, sampleHdr);
+        const meta = recTest.meta;
         document.getElementById('batch-cat-0').value = meta.subject || '';
-        document.getElementById('batch-cat-1').value = meta.chapter || '';
+        document.getElementById('batch-cat-1').value = meta.canonicalChapter || meta.chapter || '';
         document.getElementById('batch-cat-2').value = meta.moduleType || '';
         document.getElementById('batch-cat-3').value = '';
+        const testCatSel = document.getElementById('pdf-test-cat');
+        if (testCatSel) {
+          testCatSel.value = recTest.testCat;
+          delete testCatSel.dataset.userEdited;
+        }
+        if (typeof populatePdfTestFolderSelect === 'function') populatePdfTestFolderSelect();
       } else {
         document.getElementById('sol-pages-range').value = `1-${pdfDoc.numPages}`;
         document.getElementById('sol-modal-loaded-name').textContent = `(${fileName} • ${pdfDoc.numPages}p)`;
@@ -16970,7 +17319,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       dropzone.addEventListener('dragleave', () => dropzone.classList.remove('ring-2', 'ring-blue-500'));
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault(); dropzone.classList.remove('ring-2', 'ring-blue-500');
-        if (e.dataTransfer.files?.[0]) handleFileUpload(e.dataTransfer.files[0], state.activeDocKey);
+        if (e.dataTransfer.files?.length > 1 && typeof window._efOpenBatchPdfQueue === 'function') { window._efOpenBatchPdfQueue(e.dataTransfer.files); } else if (e.dataTransfer.files?.[0]) { handleFileUpload(e.dataTransfer.files[0], state.activeDocKey); }
       });
 
       document.getElementById('pdf-zoom-in').addEventListener('click', () => { state.zoom = Math.min(2.4, Math.round((state.zoom + 0.2) * 10) / 10); rebuildInfinitePdfStream(); });
@@ -17717,7 +18066,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           return existing;
         };
 
-        const targetSaveFolderId = isMockTestMode ? resolveTargetFolderIdForSave(testCat, subjVal) : '';
+        const targetSaveFolderId = isMockTestMode ? resolveTargetFolderIdForSave(testCat, subjVal, chapVal) : '';
         if (doMultiSplit) {
           const baseTs = Date.now();
           let createdTests = 0;
@@ -17822,13 +18171,17 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
           if (isMockTestMode && savedQIds.length > 0) {
             const durMin = Math.max(1, parseInt(document.getElementById('pdf-test-duration')?.value, 10) || Math.round(savedQIds.length * state.testMinsPerQ));
+            const resolvedTestSubj = (testCat === 'part' || testCat === 'full')
+              ? (Array.from(new Set(readyToSave.map((q) => q.partSubject || q.subject).filter((s) => s === 'Physics' || s === 'Chemistry' || s === 'Mathematics'))).join(', ') || 'All Subjects (PCM)')
+              : subjVal;
+            const resolvedTestTopic = testCat === 'chapter' ? chapVal : '';
             state.savedTests.unshift({
               id: savedTestId,
               title: testTitle,
               folderId: targetSaveFolderId,
               category: testCat,
-              subject: subjVal,
-              topic: chapVal,
+              subject: resolvedTestSubj,
+              topic: resolvedTestTopic,
               module: modVal,
               exercise: exVal,
               durationMin: durMin,
@@ -17873,6 +18226,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
         } finally {
           if (saveFill) saveFill.style.width = '0%';
+          if (saveLabel) saveLabel.textContent = state.pdfSaveMode === 'test' ? 'Save as Mock Test' : 'Save All Staged to Database';
           if (saveBtn) saveBtn.disabled = state.staged.length === 0;
           renderStagedQueue();
         }
@@ -17985,7 +18339,6 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.getElementById('bank-new-folder-btn').addEventListener('click', () => openFolderModal(null, state.bankSubTab === 'books' ? state.bankOpenFolderId : ''));
       ['bank-search', 'bank-filter-subject', 'bank-filter-chapter', 'bank-filter-module', 'bank-filter-exercise', 'bank-filter-difficulty', 'bank-filter-type', 'bank-all-sort', 'bank-filter-bookmarked', 'bank-show-answers']
         .forEach((id) => document.getElementById(id).addEventListener('input', renderBank));
-      document.getElementById('bank-add-new-btn').addEventListener('click', () => { resetQuestionForm(true); switchTab('import'); });
 
       const updateBankBulkBar = () => {
         const bar = document.getElementById('bank-bulk-bar');
@@ -20040,6 +20393,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
           renderTestsHub();
           return true;
         }
+        if (state.testsOpenChapter) {
+          state.testsOpenChapter = '';
+          renderTestsHub();
+          return true;
+        }
         doSwitchTab('home');
         return true;
       }
@@ -21166,18 +21524,34 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.documentElement.classList.toggle('dark-mode', wantDark);
       document.documentElement.classList.toggle('dark', wantDark);
       document.documentElement.classList.toggle('soft-mode', wantSoft);
-      document.documentElement.style.colorScheme = wantDark ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = wantDark ? '#090e1a' : (wantSoft ? '#dfe4ec' : '#f8fafc');
-      const metaScheme = document.getElementById('meta-color-scheme');
-      if (metaScheme) metaScheme.setAttribute('content', wantDark ? 'dark' : 'light');
-      const nextThemeHex = wantDark ? '#090e1a' : (wantSoft ? '#e7ebf2' : '#ffffff');
+      const bgHex = wantDark ? '#090e1a' : (wantSoft ? '#dfe4ec' : '#f8fafc');
+      const barHex = wantDark ? '#090e1a' : (wantSoft ? '#e7ebf2' : '#ffffff');
+      const schemeVal = wantDark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = schemeVal;
+      document.documentElement.style.backgroundColor = bgHex;
+      if (document.body) {
+        document.body.style.colorScheme = schemeVal;
+        document.body.style.backgroundColor = bgHex;
+      }
+      const oldScheme = document.getElementById('meta-color-scheme');
+      if (oldScheme) oldScheme.remove();
+      const freshScheme = document.createElement('meta');
+      freshScheme.id = 'meta-color-scheme';
+      freshScheme.name = 'color-scheme';
+      freshScheme.content = schemeVal;
+      document.head.appendChild(freshScheme);
       const oldMeta = document.getElementById('meta-theme-color');
       if (oldMeta) oldMeta.remove();
       const freshMeta = document.createElement('meta');
       freshMeta.id = 'meta-theme-color';
       freshMeta.name = 'theme-color';
-      freshMeta.content = nextThemeHex;
+      freshMeta.content = barHex;
       document.head.appendChild(freshMeta);
+      const oldAppleBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (oldAppleBar) oldAppleBar.setAttribute('content', wantDark ? 'black-translucent' : 'default');
+      if (typeof window._efRefreshPwaManifestColors === 'function') {
+        try { window._efRefreshPwaManifestColors(bgHex, barHex); } catch {}
+      }
       const icon = document.getElementById('theme-toggle-icon');
       const lbl = document.getElementById('theme-toggle-label');
       const btn = document.getElementById('theme-toggle-btn');
@@ -21269,9 +21643,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
         };
         const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
         const link = document.createElement('link');
+        link.id = 'pwa-dynamic-manifest';
         link.rel = 'manifest';
         link.href = URL.createObjectURL(blob);
         document.head.appendChild(link);
+        window._efRefreshPwaManifestColors = (newBg, newTheme) => {
+          try {
+            const updated = { ...manifest, background_color: newBg, theme_color: newTheme };
+            const prev = document.getElementById('pwa-dynamic-manifest');
+            if (prev?.href?.startsWith('blob:')) URL.revokeObjectURL(prev.href);
+            if (prev) prev.href = URL.createObjectURL(new Blob([JSON.stringify(updated)], { type: 'application/manifest+json' }));
+          } catch {}
+        };
         const appleIcon = document.createElement('link');
         appleIcon.rel = 'apple-touch-icon';
         appleIcon.href = icon192;
@@ -21285,7 +21668,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.45';
+      const CURRENT_APP_VERSION = 'v2.50';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -21476,7 +21859,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
       wireEvents();
       await initDatabase();
       initStudioEnhancements();
-      doSwitchTab('home');
+      let initialTab = 'home';
+      try {
+        const hashTab = (window.location.hash || '').replace(/^#/, '').trim();
+        const savedTab = sessionStorage.getItem('forgeprep_last_tab') || '';
+        if (RESTORABLE_TABS.includes(hashTab)) initialTab = hashTab;
+        else if (RESTORABLE_TABS.includes(savedTab)) initialTab = savedTab;
+        const savedBankSub = sessionStorage.getItem('forgeprep_bank_subtab') || '';
+        if (['subjects', 'books', 'all', 'custom'].includes(savedBankSub)) state.bankSubtab = savedBankSub;
+      } catch {}
+      doSwitchTab(initialTab);
       if (window.lucide) lucide.createIcons();
     });
 
@@ -22110,6 +22502,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       let peerInstance = null;
       let peerReady = false;
+      let activePeerUnavailableCb = null;
       let qrScanner = null;
       let activeTransfers = new Map();
       let pendingUnpairId = null;
@@ -22312,7 +22705,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return payload;
       }
 
-      async function mergeIncomingSnapshot(parsed) {
+      async function mergeIncomingSnapshot(parsed, { skipRefresh = false } = {}) {
         if (!parsed || typeof parsed !== 'object') return { addedQ: 0, updatedQ: 0, addedTests: 0, addedPdfs: 0 };
         let addedQ = 0, updatedQ = 0, addedTests = 0, addedPdfs = 0;
 
@@ -22442,27 +22835,199 @@ CRITICAL RULES FOR ZERO MISTAKES:
           localStorage.setItem('examforge_activity_days', JSON.stringify(mergedAct));
         }
 
+        if (!skipRefresh) {
+          refreshGlobalCountsAndSelects();
+          if (state.activeTab === 'home') renderHomeDashboard();
+          renderBank();
+          renderTestsHub();
+        }
+        return { addedQ, updatedQ, addedTests, addedPdfs };
+      }
+
+      const STREAM_CHUNK_SIZE = 32 * 1024; // 32KB safe WebRTC chunk
+      const MAX_BUFFERED_BYTES = 256 * 1024; // 256KB backpressure ceiling
+      const BATCH_MAX_QS = 4; // Commit every 4 Qs straight to IndexedDB so mobile RAM stays tiny (<10 MB)
+      const BATCH_MAX_CHARS = 1200 * 1024; // ~1.2 MB max JSON string per micro-batch
+
+      function buildLocalManifest(includePdfs = false) {
+        const q = {};
+        for (const item of (state.questions || [])) {
+          if (!item || !item.id) continue;
+          q[item.id] = {
+            ts: Number(item.updatedAt || item.lastAttemptedAt || item.createdAt || 0),
+            att: Number(item.attempts || 0),
+            sol: Boolean(item.solution || item.solutionImageDataUrl) ? 1 : 0
+          };
+        }
+        const t = (state.tests || []).map((x) => x?.id).filter(Boolean);
+        const p = includePdfs ? (state.storedPdfs || []).map((x) => x?.id).filter(Boolean) : [];
+        return { q, t, p };
+      }
+
+      function shouldSendQuestionToRemote(localQ, remoteEntry) {
+        if (!remoteEntry) return true;
+        const lTs = Number(localQ.updatedAt || localQ.lastAttemptedAt || localQ.createdAt || 0);
+        const lAtt = Number(localQ.attempts || 0);
+        const lSol = Boolean(localQ.solution || localQ.solutionImageDataUrl) ? 1 : 0;
+        return lTs > (remoteEntry.ts || 0) || lAtt > (remoteEntry.att || 0) || (lSol === 1 && !remoteEntry.sol);
+      }
+
+      async function buildDeltaBatches(remoteManifest, includePdfs = false) {
+        const rm = remoteManifest || { q: {}, t: [], p: [] };
+        const remoteQ = rm.q || {};
+        const remoteT = new Set(rm.t || []);
+        const remoteP = new Set(rm.p || []);
+
+        const batches = [];
+        // Batch 0: lightweight metadata & tests delta (always tiny)
+        const deltaTests = (state.tests || []).filter((t) => t && t.id && !remoteT.has(t.id));
+        batches.push({
+          kind: 'meta',
+          payload: {
+            version: 2,
+            exportedAt: Date.now(),
+            categories: state.categories,
+            folders: state.folders,
+            hierFolders: state.hierFolders,
+            savedTests: state.savedTests,
+            testFolders: state.testFolders,
+            subjectSections: loadSubjectSectionsStore(),
+            chapterSections: loadChapterSectionsStore(),
+            bookmarkGroups: getBookmarkGroups(),
+            activityDays: getActivityMap(),
+            tests: deltaTests
+          }
+        });
+
+        // Question delta micro-batches (max 4 Qs or ~1.2 MB each)
+        const deltaQs = (state.questions || []).filter((q) => q && q.id && shouldSendQuestionToRemote(q, remoteQ[q.id]));
+        let curQs = [];
+        let curSize = 0;
+        for (const q of deltaQs) {
+          const est = (q.imageDataUrl?.length || 0) + (q.solutionImageDataUrl?.length || 0) + (q.paragraphImageDataUrl?.length || 0) + (q.text?.length || 0) + 1024;
+          if (curQs.length > 0 && (curQs.length >= BATCH_MAX_QS || curSize + est > BATCH_MAX_CHARS)) {
+            batches.push({ kind: 'questions', payload: { questions: curQs } });
+            curQs = [];
+            curSize = 0;
+          }
+          curQs.push(q);
+          curSize += est;
+        }
+        if (curQs.length > 0) {
+          batches.push({ kind: 'questions', payload: { questions: curQs } });
+        }
+
+        // Optional raw PDFs: 1 PDF per batch so RAM never spikes
+        if (includePdfs) {
+          const pdfsRaw = await idbGetAll('pdfs');
+          for (const p of (pdfsRaw || [])) {
+            if (!p || !p.id || remoteP.has(p.id)) continue;
+            let entry = null;
+            if (p.data instanceof Uint8Array || p.data instanceof ArrayBuffer) {
+              const u8 = p.data instanceof Uint8Array ? p.data : new Uint8Array(p.data);
+              let bin = '';
+              const step = 0x8000;
+              for (let i = 0; i < u8.length; i += step) {
+                bin += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+              }
+              entry = { id: p.id, role: p.role, name: p.name, mimeType: p.mimeType || 'application/pdf', b64: btoa(bin), createdAt: p.createdAt || Date.now() };
+            } else if (typeof p.data === 'string') {
+              entry = { id: p.id, role: p.role, name: p.name, mimeType: p.mimeType || 'application/pdf', dataStr: p.data, isDataUrl: true, createdAt: p.createdAt || Date.now() };
+            }
+            if (entry) batches.push({ kind: 'pdf', payload: { pdfs: [entry] } });
+          }
+        }
+        return { batches, deltaQCount: deltaQs.length, deltaTestCount: deltaTests.length };
+      }
+
+      async function waitForDataChannelDrain(conn) {
+        const dc = conn?.dataChannel;
+        if (!dc) return;
+        let spins = 0;
+        while (dc.readyState === 'open' && dc.bufferedAmount > MAX_BUFFERED_BYTES && spins < 240) {
+          await new Promise((r) => setTimeout(r, 25));
+          spins++;
+        }
+      }
+
+      async function sendBatchesWithAck(conn, batches, label, waitAckFn) {
+        const totalB = batches.length;
+        for (let bIdx = 0; bIdx < totalB; bIdx++) {
+          if (!conn.open) throw new Error('Connection closed mid-sync');
+          const jsonStr = JSON.stringify(batches[bIdx].payload);
+          const totalChunks = Math.max(1, Math.ceil(jsonStr.length / STREAM_CHUNK_SIZE));
+          conn.send({ type: 'stream_batch_start', batchIdx: bIdx, totalBatches: totalB, totalChunks, kind: batches[bIdx].kind });
+          for (let ci = 0; ci < totalChunks; ci++) {
+            if (!conn.open) throw new Error('Connection closed mid-sync');
+            await waitForDataChannelDrain(conn);
+            const slice = jsonStr.slice(ci * STREAM_CHUNK_SIZE, (ci + 1) * STREAM_CHUNK_SIZE);
+            conn.send({ type: 'stream_chunk', batchIdx: bIdx, idx: ci, data: slice });
+            if (ci % 4 === 0 || ci === totalChunks - 1) {
+              const frac = (bIdx + (ci + 1) / totalChunks) / Math.max(1, totalB);
+              setProgressUI(true, label, frac * 100, `Batch ${bIdx + 1}/${totalB} (chunk ${ci + 1}/${totalChunks}) — keep both devices open...`);
+              await bgYield();
+            }
+          }
+          conn.send({ type: 'stream_batch_end', batchIdx: bIdx });
+          // Wait for receiver to commit this micro-batch to IndexedDB & free RAM before sending the next!
+          await waitAckFn(bIdx);
+        }
+      }
+
+      function createStreamReceiverState() {
+        return {
+          curBatch: null,
+          stats: { addedQ: 0, updatedQ: 0, addedTests: 0, addedPdfs: 0 }
+        };
+      }
+
+      async function handleStreamReceiveMessage(conn, msg, peerName, rxState) {
+        if (msg.type === 'stream_batch_start') {
+          rxState.curBatch = {
+            batchIdx: msg.batchIdx,
+            totalBatches: msg.totalBatches || 1,
+            totalChunks: msg.totalChunks || 1,
+            parts: new Array(msg.totalChunks || 1),
+            received: 0
+          };
+          return true;
+        }
+        if (msg.type === 'stream_chunk') {
+          const b = rxState.curBatch;
+          if (!b || b.batchIdx !== msg.batchIdx) return true;
+          b.parts[msg.idx] = msg.data;
+          b.received++;
+          if (b.received % 4 === 0 || b.received === b.totalChunks) {
+            const frac = (b.batchIdx + b.received / Math.max(1, b.totalChunks)) / Math.max(1, b.totalBatches);
+            setProgressUI(true, `Receiving from ${peerName}...`, frac * 100, `Saving batch ${b.batchIdx + 1}/${b.totalBatches} (+${rxState.stats.addedQ} Qs saved so far)...`);
+          }
+          return true;
+        }
+        if (msg.type === 'stream_batch_end') {
+          const b = rxState.curBatch;
+          rxState.curBatch = null;
+          if (!b) {
+            conn.send({ type: 'stream_batch_ack', batchIdx: msg.batchIdx });
+            return true;
+          }
+          const parsed = JSON.parse(b.parts.join(''));
+          b.parts = null; // Free chunk strings immediately
+          const st = await mergeIncomingSnapshot(parsed, { skipRefresh: true });
+          rxState.stats.addedQ += st.addedQ;
+          rxState.stats.updatedQ += st.updatedQ;
+          rxState.stats.addedTests += st.addedTests;
+          rxState.stats.addedPdfs += st.addedPdfs;
+          conn.send({ type: 'stream_batch_ack', batchIdx: msg.batchIdx });
+          return true;
+        }
+        return false;
+      }
+
+      function refreshUIAfterSync() {
         refreshGlobalCountsAndSelects();
         if (state.activeTab === 'home') renderHomeDashboard();
         renderBank();
         renderTestsHub();
-        return { addedQ, updatedQ, addedTests, addedPdfs };
-      }
-
-      async function sendChunkedJson(conn, msgKind, obj, label) {
-        const jsonStr = JSON.stringify(obj);
-        const transferId = randHex(10);
-        const total = Math.max(1, Math.ceil(jsonStr.length / CHUNK_SIZE));
-        conn.send({ type: 'chunk_start', transferId, msgKind, total });
-        for (let i = 0; i < total; i++) {
-          const slice = jsonStr.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-          conn.send({ type: 'chunk_part', transferId, idx: i, data: slice });
-          if (i % 6 === 0 || i === total - 1) {
-            setProgressUI(true, label, ((i + 1) / total) * 100, `Sending chunk ${i + 1}/${total} — keep both devices open...`);
-            await bgYield();
-          }
-        }
-        conn.send({ type: 'chunk_end', transferId });
       }
 
       function ensurePeerConnected() {
@@ -22501,6 +23066,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
           p.on('error', (err) => {
             clearTimeout(timeout);
+            if (err?.type === 'peer-unavailable' && typeof activePeerUnavailableCb === 'function') {
+              activePeerUnavailableCb();
+              return;
+            }
             const msg = err?.type === 'unavailable-id'
               ? 'Another tab is already listening with this ID'
               : (err?.type === 'peer-unavailable' ? 'Other device is offline or ForgePrep is closed on it' : `Connection error (${err?.type || 'network'})`);
@@ -22520,6 +23089,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
       function handleIncomingConnection(conn) {
         const self = getSelfIdentity();
         let authedPeer = null;
+        let remoteManifest = null;
+        let syncIncludePdfs = false;
+        const rxState = createStreamReceiverState();
+        const pendingAcks = new Map();
+
+        const waitAck = (batchIdx) => new Promise((res, rej) => {
+          const t = setTimeout(() => { pendingAcks.delete(batchIdx); rej(new Error('Sync timed out waiting for device ACK')); }, 25000);
+          pendingAcks.set(batchIdx, () => { clearTimeout(t); res(); });
+        });
 
         conn.on('data', async (msg) => {
           if (!msg || typeof msg !== 'object') return;
@@ -22538,8 +23116,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
             return;
           }
 
-          // 2. Sync authentication
-          if (msg.type === 'sync_hello') {
+          // 2. Streaming Delta Sync v2 handshake
+          if (msg.type === 'sync_hello_v2' || msg.type === 'sync_hello') {
             const paired = getPairedDevices().find((d) => d.peerId === msg.peerId);
             const validSecret = (msg.targetSecret === self.secret) || (paired && msg.senderSecret === paired.secret);
             if (!validSecret) {
@@ -22547,48 +23125,59 @@ CRITICAL RULES FOR ZERO MISTAKES:
               setTimeout(() => conn.close(), 150);
               return;
             }
+            if (msg.type === 'sync_hello') {
+              conn.send({ type: 'auth_error', message: 'Please refresh ForgePrep on the other device so both are on v2.47+.' });
+              setTimeout(() => conn.close(), 200);
+              return;
+            }
             authedPeer = paired || { peerId: msg.peerId, name: msg.name || 'Paired Device', secret: msg.senderSecret || self.secret };
             if (msg.name && paired && paired.name !== msg.name) {
               upsertPairedDevice({ ...paired, name: msg.name });
             }
-            conn.send({ type: 'sync_ready', name: self.name });
-            setProgressUI(true, `Syncing with ${authedPeer.name}...`, 10, 'Receiving data — keep both devices open...');
+            remoteManifest = msg.manifest || { q: {}, t: [], p: [] };
+            syncIncludePdfs = !!msg.includePdfs || !!document.getElementById('p2p-include-pdfs')?.checked;
+            conn.send({ type: 'sync_manifest_v2', name: self.name, manifest: buildLocalManifest(syncIncludePdfs) });
+            setProgressUI(true, `Syncing with ${authedPeer.name}...`, 8, 'Exchanged manifest — receiving only new/updated items...');
             return;
           }
 
           if (!authedPeer) return;
 
-          if (msg.type === 'chunk_start') {
-            activeTransfers.set(msg.transferId, { msgKind: msg.msgKind, total: msg.total, parts: new Array(msg.total), received: 0 });
+          if (msg.type === 'stream_batch_ack') {
+            const fn = pendingAcks.get(msg.batchIdx);
+            if (fn) { pendingAcks.delete(msg.batchIdx); fn(); }
             return;
           }
-          if (msg.type === 'chunk_part') {
-            const tr = activeTransfers.get(msg.transferId);
-            if (!tr) return;
-            tr.parts[msg.idx] = msg.data;
-            tr.received++;
-            setProgressUI(true, `Receiving from ${authedPeer.name}...`, (tr.received / tr.total) * 100, `Chunk ${tr.received}/${tr.total} — keep both devices open...`);
+
+          try {
+            if (await handleStreamReceiveMessage(conn, msg, authedPeer.name, rxState)) return;
+          } catch (err) {
+            setProgressUI(false);
+            showToast('Incoming sync batch failed: ' + err.message, 'error');
+            try { conn.close(); } catch {}
             return;
           }
-          if (msg.type === 'chunk_end') {
-            const tr = activeTransfers.get(msg.transferId);
-            if (!tr) return;
-            activeTransfers.delete(msg.transferId);
+
+          if (msg.type === 'stream_phase_done') {
             try {
-              const incomingData = JSON.parse(tr.parts.join(''));
-              setProgressUI(true, `Merging from ${authedPeer.name}...`, 50, 'Merging questions, tests & progress...');
-              const stats = await mergeIncomingSnapshot(incomingData);
-              const includePdfs = !!document.getElementById('p2p-include-pdfs')?.checked || !!(incomingData.pdfs && incomingData.pdfs.length > 0);
-              const mySnapshot = await buildSyncSnapshot(includePdfs);
-              await sendChunkedJson(conn, 'sync_reply', mySnapshot, `Sending back to ${authedPeer.name}...`);
+              // Refresh remoteManifest with anything we just received so we never echo it back
+              const mergedRemote = {
+                q: { ...(remoteManifest?.q || {}) },
+                t: [...(remoteManifest?.t || [])],
+                p: [...(remoteManifest?.p || [])]
+              };
+              const { batches } = await buildDeltaBatches(mergedRemote, syncIncludePdfs);
+              await sendBatchesWithAck(conn, batches, `Sending updates to ${authedPeer.name}...`, waitAck);
+              conn.send({ type: 'sync_all_done' });
+              refreshUIAfterSync();
               upsertPairedDevice({ ...authedPeer, lastSyncAt: Date.now() });
-              setProgressUI(true, 'Sync Complete!', 100, `Merged +${stats.addedQ} new Qs, ${stats.updatedQ} updated, +${stats.addedTests} tests`);
+              setProgressUI(true, 'Sync Complete!', 100, `Merged +${rxState.stats.addedQ} new Qs, ${rxState.stats.updatedQ} updated, +${rxState.stats.addedTests} tests`);
               setTimeout(() => setProgressUI(false), 1800);
               playExamForgeSound('pdf_done');
-              showToast(`Synced with ${authedPeer.name}! (+${stats.addedQ} Qs, ${stats.updatedQ} updated)`);
+              showToast(`Synced with ${authedPeer.name}! (+${rxState.stats.addedQ} Qs, ${rxState.stats.updatedQ} updated)`);
             } catch (err) {
               setProgressUI(false);
-              showToast('Incoming sync failed: ' + err.message, 'error');
+              showToast('Reply sync failed: ' + err.message, 'error');
             }
           }
         });
@@ -22615,11 +23204,28 @@ CRITICAL RULES FOR ZERO MISTAKES:
         setProgressUI(true, `Pairing with ${info.name}...`, 35, 'Make sure ForgePrep is open on the other device too...');
         const conn = peer.connect(info.peerId, { reliable: true });
         let finished = false;
+        const nudgeTimer = setTimeout(() => {
+          if (!finished) {
+            setProgressUI(true, `Waiting for "${info.name}"...`, 35, `Device not detected yet — please open ForgePrep on "${info.name}" now!`);
+            showToast(`Not detecting "${info.name}" yet — please open ForgePrep on that device!`, 'info');
+          }
+        }, 4000);
+        const clearPairTimers = () => { clearTimeout(timer); clearTimeout(nudgeTimer); activePeerUnavailableCb = null; };
+        activePeerUnavailableCb = () => {
+          if (!finished) {
+            finished = true;
+            clearPairTimers();
+            setProgressUI(false);
+            showToast(`"${info.name}" wasn't detected — please open ForgePrep on that device and try again!`, 'error');
+            try { conn.close(); } catch {}
+          }
+        };
         const timer = setTimeout(() => {
           if (!finished) {
             finished = true;
+            clearPairTimers();
             setProgressUI(false);
-            showToast(`Could not reach "${info.name}". Make sure ForgePrep is open on both devices!`, 'error');
+            showToast(`Could not detect "${info.name}". Please open ForgePrep on that device and try again!`, 'error');
             try { conn.close(); } catch {}
           }
         }, 12000);
@@ -22638,7 +23244,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (finished) return;
           if (msg?.type === 'pair_ack') {
             finished = true;
-            clearTimeout(timer);
+            clearPairTimers();
             upsertPairedDevice({ peerId: info.peerId, name: msg.name || info.name, secret: info.secret });
             setProgressUI(true, 'Device Paired!', 100, `Paired with ${msg.name || info.name}. Tap Sync anytime!`);
             setTimeout(() => setProgressUI(false), 1500);
@@ -22649,7 +23255,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             setTimeout(() => { try { conn.close(); } catch {} }, 300);
           } else if (msg?.type === 'auth_error') {
             finished = true;
-            clearTimeout(timer);
+            clearPairTimers();
             setProgressUI(false);
             showToast(msg.message || 'Pairing rejected', 'error');
             try { conn.close(); } catch {}
@@ -22659,7 +23265,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         conn.on('error', () => {
           if (!finished) {
             finished = true;
-            clearTimeout(timer);
+            clearPairTimers();
             setProgressUI(false);
             showToast(`Could not pair with "${info.name}". Ensure both devices are open.`, 'error');
           }
@@ -22674,32 +23280,60 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
         const self = getSelfIdentity();
         const includePdfs = !!document.getElementById('p2p-include-pdfs')?.checked;
-        setProgressUI(true, `Connecting to ${dev.name}...`, 8, 'Both devices must have ForgePrep open right now...');
+        setProgressUI(true, `Connecting to ${dev.name}...`, 5, 'Both devices must have ForgePrep open right now...');
 
-        return new Promise((resolve) => {
+        return await runWithBackgroundKeepAlive('P2P Sync', () => new Promise((resolve) => {
           const conn = peer.connect(dev.peerId, { reliable: true });
+          const rxState = createStreamReceiverState();
+          const pendingAcks = new Map();
           let done = false;
           const finish = (ok) => {
             if (done) return;
             done = true;
             clearTimeout(timeout);
+            clearTimeout(nudgeTimer);
+            activePeerUnavailableCb = null;
+            pendingAcks.clear();
             resolve(ok);
+          };
+
+          const waitAck = (batchIdx) => new Promise((res, rej) => {
+            const t = setTimeout(() => { pendingAcks.delete(batchIdx); rej(new Error('Other device stopped responding')); }, 25000);
+            pendingAcks.set(batchIdx, () => { clearTimeout(t); res(); });
+          });
+
+          const nudgeTimer = setTimeout(() => {
+            if (!done) {
+              setProgressUI(true, `Waiting for "${dev.name}"...`, 8, `Not detected yet — please open ForgePrep on "${dev.name}" now!`);
+              showToast(`Can't detect "${dev.name}" yet — please open ForgePrep on that device!`, 'info');
+            }
+          }, 4000);
+
+          activePeerUnavailableCb = () => {
+            if (!done) {
+              setProgressUI(false);
+              showToast(`"${dev.name}" wasn't detected — please open ForgePrep on that device and tap Sync again!`, 'error');
+              try { conn.close(); } catch {}
+              finish(false);
+            }
           };
 
           const timeout = setTimeout(() => {
             setProgressUI(false);
-            showToast(`"${dev.name}" did not respond — make sure ForgePrep is open on it!`, 'error');
+            showToast(`"${dev.name}" wasn't detected — please open ForgePrep on that device and try again!`, 'error');
             try { conn.close(); } catch {}
             finish(false);
           }, 14000);
 
           conn.on('open', () => {
             conn.send({
-              type: 'sync_hello',
+              type: 'sync_hello_v2',
               peerId: self.peerId,
               name: self.name,
               targetSecret: dev.secret,
-              senderSecret: self.secret
+              senderSecret: self.secret,
+              includePdfs,
+              manifest: buildLocalManifest(includePdfs)
             });
           });
 
@@ -22712,12 +23346,21 @@ CRITICAL RULES FOR ZERO MISTAKES:
               finish(false);
               return;
             }
-            if (msg.type === 'sync_ready') {
+            if (msg.type === 'stream_batch_ack') {
+              const fn = pendingAcks.get(msg.batchIdx);
+              if (fn) { pendingAcks.delete(msg.batchIdx); fn(); }
+              return;
+            }
+            if (msg.type === 'sync_manifest_v2') {
               clearTimeout(timeout);
+              clearTimeout(nudgeTimer);
+              activePeerUnavailableCb = null;
               try {
-                const snap = await buildSyncSnapshot(includePdfs);
-                await sendChunkedJson(conn, 'sync_push', snap, `Sending to ${dev.name}...`);
-                setProgressUI(true, `Waiting for ${dev.name}...`, 15, 'Receiving merged updates from other device...');
+                const { batches, deltaQCount } = await buildDeltaBatches(msg.manifest, includePdfs);
+                setProgressUI(true, `Sending to ${dev.name}...`, 10, deltaQCount > 0 ? `Streaming ${deltaQCount} new/updated Q(s) in memory-safe batches...` : 'Syncing metadata & checking for updates from other device...');
+                await sendBatchesWithAck(conn, batches, `Sending to ${dev.name}...`, waitAck);
+                conn.send({ type: 'stream_phase_done' });
+                setProgressUI(true, `Receiving from ${dev.name}...`, 15, 'Waiting for updates from other device...');
               } catch (err) {
                 setProgressUI(false);
                 showToast('Sync send failed: ' + err.message, 'error');
@@ -22726,46 +23369,48 @@ CRITICAL RULES FOR ZERO MISTAKES:
               }
               return;
             }
-            if (msg.type === 'chunk_start') {
-              activeTransfers.set(msg.transferId, { msgKind: msg.msgKind, total: msg.total, parts: new Array(msg.total), received: 0 });
+            try {
+              if (await handleStreamReceiveMessage(conn, msg, dev.name, rxState)) return;
+            } catch (err) {
+              setProgressUI(false);
+              showToast('Merge failed: ' + err.message, 'error');
+              try { conn.close(); } catch {}
+              finish(false);
               return;
             }
-            if (msg.type === 'chunk_part') {
-              const tr = activeTransfers.get(msg.transferId);
-              if (!tr) return;
-              tr.parts[msg.idx] = msg.data;
-              tr.received++;
-              setProgressUI(true, `Receiving from ${dev.name}...`, (tr.received / tr.total) * 100, `Chunk ${tr.received}/${tr.total} — keep both devices open...`);
-              return;
+            if (msg.type === 'sync_all_done') {
+              refreshUIAfterSync();
+              upsertPairedDevice({ ...dev, lastSyncAt: Date.now() });
+              setProgressUI(true, 'Sync Complete!', 100, `Synced with ${dev.name}: +${rxState.stats.addedQ} new Qs, ${rxState.stats.updatedQ} updated, +${rxState.stats.addedTests} tests`);
+              setTimeout(() => setProgressUI(false), 1800);
+              playExamForgeSound('pdf_done');
+              showToast(`Synced with ${dev.name}! (+${rxState.stats.addedQ} Qs, ${rxState.stats.updatedQ} updated)`);
+              setTimeout(() => { try { conn.close(); } catch {} }, 300);
+              finish(true);
             }
-            if (msg.type === 'chunk_end') {
-              const tr = activeTransfers.get(msg.transferId);
-              if (!tr) return;
-              activeTransfers.delete(msg.transferId);
-              try {
-                const replySnap = JSON.parse(tr.parts.join(''));
-                const stats = await mergeIncomingSnapshot(replySnap);
-                upsertPairedDevice({ ...dev, lastSyncAt: Date.now() });
-                setProgressUI(true, 'Sync Complete!', 100, `Synced with ${dev.name}: +${stats.addedQ} new Qs, ${stats.updatedQ} updated, +${stats.addedTests} tests`);
-                setTimeout(() => setProgressUI(false), 1800);
-                playExamForgeSound('pdf_done');
-                showToast(`Synced with ${dev.name}! (+${stats.addedQ} Qs, ${stats.updatedQ} updated)`);
-                setTimeout(() => { try { conn.close(); } catch {} }, 300);
-                finish(true);
-              } catch (err) {
-                setProgressUI(false);
-                showToast('Merge failed: ' + err.message, 'error');
-                finish(false);
+          });
+
+          conn.on('close', () => {
+            if (!done) {
+              if (rxState.stats.addedQ > 0 || rxState.stats.updatedQ > 0) {
+                refreshUIAfterSync();
+                showToast(`Connection closed early — saved +${rxState.stats.addedQ} Qs so far. Tap Sync again to resume!`, 'info');
+              } else {
+                showToast(`Connection to "${dev.name}" closed before sync finished.`, 'error');
               }
+              setProgressUI(false);
+              finish(false);
             }
           });
 
           conn.on('error', () => {
-            setProgressUI(false);
-            showToast(`Could not reach "${dev.name}" — check both devices are open.`, 'error');
-            finish(false);
+            if (!done) {
+              setProgressUI(false);
+              showToast(`Could not reach "${dev.name}". Make sure ForgePrep is open on both devices.`, 'error');
+              finish(false);
+            }
           });
-        });
+        }));
       }
 
       function renderPairedDevicesList() {
@@ -22969,6 +23614,730 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
     })();
 
+
+
+    // ==================== RAM-SAFE BATCH PDF QUEUE ENGINE ====================
+    (function initBatchPdfQueueEngine() {
+      const AUTO_CLEAN_KEY = 'forgeprep_batch_autosave_clean_faults';
+      let queueItems = [];
+      let unlinkedSolns = [];
+      let batchFaults = [];
+      let faultIdx = 0;
+      let pendingRowSolnId = '';
+      let isRunning = false;
+      let stopRequested = false;
+
+      const modal = document.getElementById('batch-queue-modal');
+      const listEl = document.getElementById('bq-file-list');
+      const cntEl = document.getElementById('bq-count-label');
+      const startBtn = document.getElementById('bq-start-btn');
+      const stopBtn = document.getElementById('bq-stop-btn');
+      const clearBtn = document.getElementById('bq-clear-btn');
+      const reviewFaultsBtn = document.getElementById('bq-review-faults-btn');
+      const autoCleanToggle = document.getElementById('bq-autosave-clean-toggle');
+      const rowSolnInput = document.getElementById('bq-row-soln-input');
+      const destSel = document.getElementById('bq-dest-select');
+      const catWrap = document.getElementById('bq-test-cat-wrap');
+      const catOverride = document.getElementById('bq-test-cat-override');
+      const progBox = document.getElementById('bq-overall-progress');
+      const progTitle = document.getElementById('bq-progress-title');
+      const progPct = document.getElementById('bq-progress-pct');
+      const progBar = document.getElementById('bq-progress-bar');
+      const progDet = document.getElementById('bq-progress-detail');
+
+      const faultModal = document.getElementById('batch-fault-review-modal');
+      const bfrCounter = document.getElementById('bfr-counter-badge');
+      const bfrPdfBadge = document.getElementById('bfr-pdf-badge');
+      const bfrFaultTags = document.getElementById('bfr-fault-tags');
+      const bfrImg = document.getElementById('bfr-img');
+      const bfrTextPrev = document.getElementById('bfr-text-preview');
+      const bfrTypeSel = document.getElementById('bfr-type-select');
+      const bfrAnsInp = document.getElementById('bfr-answer-input');
+      const bfrSolInp = document.getElementById('bfr-sol-input');
+      const bfrPrevBtn = document.getElementById('bfr-prev-btn');
+      const bfrSkipBtn = document.getElementById('bfr-skip-btn');
+      const bfrSaveNextBtn = document.getElementById('bfr-save-next-btn');
+      const bfrCloseBtn = document.getElementById('bfr-close-btn');
+
+      if (autoCleanToggle) {
+        autoCleanToggle.checked = localStorage.getItem(AUTO_CLEAN_KEY) === 'true';
+        autoCleanToggle.addEventListener('change', () => {
+          localStorage.setItem(AUTO_CLEAN_KEY, autoCleanToggle.checked ? 'true' : 'false');
+        });
+      }
+
+      function normalizeStemForPairing(name) {
+        return String(name || '')
+          .replace(/\.pdf$/i, '')
+          .replace(/(?:sol(?:n|ution|utions)?|ans(?:wer)?[_\-\s]*key|hints?[_\-\s]*(?:&|and)?[_\-\s]*sol(?:n|utions?)?|detailed[_\-\s]*sol(?:n|utions?)?|question[_\-\s]*paper|questions?|paper|key)/gi, ' ')
+          .replace(/[_\-\.\(\)\[\]]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .toLowerCase();
+      }
+
+      function isLikelySolutionsPdfName(name, allFileNames = []) {
+        const raw = String(name || '');
+        if (/(?:soln|ans(?:wer)?[_\-\s]*key|answerkey|hints?[_\-\s]*(?:&|and)?[_\-\s]*sol(?:n|utions?)?|detailed[_\-\s]*sol(?:ution|utions)?)/i.test(raw)) return true;
+        if (/(?:[_\-\s\(](?:sol|soln|solutions?|key|ans)\)?)\.pdf$/i.test(raw)) return true;
+        // Careful with Chemistry chapter "Solutions": treat "...solutions..." as a Soln PDF only if another PDF shares its base stem
+        if (/solutions?/i.test(raw)) {
+          const stem = normalizeStemForPairing(raw);
+          if (stem && allFileNames.some((other) => other !== raw && normalizeStemForPairing(other) === stem && !/solutions?/i.test(other))) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function scorePairMatch(qName, solName) {
+        const qStem = normalizeStemForPairing(qName);
+        const sStem = normalizeStemForPairing(solName);
+        if (!qStem || !sStem) return 0;
+        if (qStem === sStem) return 100;
+        const qTokens = new Set(qStem.split(' ').filter((t) => t.length >= 2 || /^\d+$/.test(t)));
+        const sTokens = new Set(sStem.split(' ').filter((t) => t.length >= 2 || /^\d+$/.test(t)));
+        let shared = 0;
+        let numShared = 0;
+        for (const t of sTokens) {
+          if (qTokens.has(t)) {
+            shared++;
+            if (/^\d+$/.test(t)) numShared++;
+          }
+        }
+        if (shared === 0) return 0;
+        // Require numeric match if both filenames contain numbers
+        const qNums = Array.from(qTokens).filter((t) => /^\d+$/.test(t));
+        const sNums = Array.from(sTokens).filter((t) => /^\d+$/.test(t));
+        if (qNums.length > 0 && sNums.length > 0 && numShared === 0) return 0;
+        return shared * 10 + numShared * 15;
+      }
+
+      function tryAutoPairSolutions() {
+        const remaining = [];
+        for (const sEntry of unlinkedSolns) {
+          let bestItem = null;
+          let bestScore = 0;
+          for (const qItem of queueItems) {
+            if (qItem.status !== 'pending' || qItem.solnFile) continue;
+            const sc = scorePairMatch(qItem.name, sEntry.name);
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestItem = qItem;
+            }
+          }
+          // Only auto-pair when stem/token match is clear, or when there is strictly 1 pending Q PDF & 1 Soln PDF
+          const pendingQs = queueItems.filter((q) => q.status === 'pending' && !q.solnFile);
+          if (!bestItem && pendingQs.length === 1 && unlinkedSolns.length === 1) {
+            bestItem = pendingQs[0];
+            bestScore = 1;
+          }
+          if (bestItem && bestScore > 0) {
+            bestItem.solnFile = sEntry.file;
+            bestItem.solnName = sEntry.name;
+          } else {
+            remaining.push(sEntry);
+          }
+        }
+        unlinkedSolns = remaining;
+      }
+
+      function getStagedQuestionFaults(item) {
+        const faults = [];
+        if (!item) return ['Invalid item'];
+        if (!hasStagedAnswer(item)) faults.push('Missing Answer Key');
+        if (!item.imageDataUrl && !(item.text && item.text.trim())) faults.push('Empty Crop');
+        if (item.cropWarning && String(item.cropWarning).trim()) faults.push(String(item.cropWarning).trim());
+        return faults;
+      }
+
+      function setQueueProgress(visible, title = '', pct = 0, detail = '') {
+        if (!progBox) return;
+        progBox.classList.toggle('hidden', !visible);
+        if (!visible) return;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (progTitle) progTitle.textContent = title;
+        if (progPct) progPct.textContent = `${clamped}%`;
+        if (progBar) progBar.style.width = `${clamped}%`;
+        if (progDet) progDet.textContent = detail;
+      }
+
+      function updateFaultReviewButton() {
+        if (!reviewFaultsBtn) return;
+        reviewFaultsBtn.classList.toggle('hidden', batchFaults.length === 0 || isRunning);
+        reviewFaultsBtn.textContent = `Review Faults (${batchFaults.length})`;
+      }
+
+      function renderQueueList() {
+        if (!listEl || !cntEl) return;
+        cntEl.textContent = `${queueItems.length} Q PDF${queueItems.length === 1 ? '' : 's'}${unlinkedSolns.length ? ` • ${unlinkedSolns.length} Unlinked Soln` : ''}`;
+        if (startBtn) startBtn.disabled = isRunning || queueItems.filter((x) => x.status === 'pending').length === 0;
+        if (clearBtn) clearBtn.disabled = isRunning;
+        if (stopBtn) stopBtn.classList.toggle('hidden', !isRunning);
+        updateFaultReviewButton();
+        if (queueItems.length === 0 && unlinkedSolns.length === 0) {
+          listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 p-5 text-center text-[11px] text-slate-400">Add 2 or more PDFs to process them sequentially without overflowing RAM.</div>';
+          return;
+        }
+        const badgeFor = (st) => {
+          if (st === 'running') return 'bg-violet-100 text-violet-700';
+          if (st === 'done') return 'bg-emerald-100 text-emerald-700';
+          if (st === 'partial') return 'bg-amber-100 text-amber-700';
+          if (st === 'error') return 'bg-rose-100 text-rose-700';
+          return 'bg-slate-100 text-slate-600';
+        };
+        const qHtml = queueItems.map((it) => `
+          <div class="rounded-xl border border-slate-200 bg-white px-3 py-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-800 truncate">${escapeHtml(it.name)}</p>
+                <p class="text-[10px] text-slate-500 truncate">${(it.sizeBytes / (1024 * 1024)).toFixed(2)} MB${it.note ? ' • ' + escapeHtml(it.note) : ''}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!isRunning && it.status === 'pending' && !it.solnFile ? `<button type="button" data-bq-add-soln="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700 text-[10px] font-semibold transition" title="Attach a separate Solutions/Key PDF to this Question PDF">+ Soln</button>` : ''}
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeFor(it.status)}">${escapeHtml(it.statusLabel || it.status)}</span>
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-rm="${escapeHtml(it.id)}" class="p-1 text-slate-400 hover:text-rose-600" title="Remove">✕</button>` : ''}
+              </div>
+            </div>
+            ${it.solnFile ? `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] text-emerald-800">
+                <span class="truncate font-semibold">📎 Soln PDF: ${escapeHtml(it.solnName || it.solnFile.name)}</span>
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-soln="${escapeHtml(it.id)}" class="text-emerald-700 hover:text-rose-600 font-bold shrink-0" title="Detach Solutions PDF">✕</button>` : ''}
+              </div>` : ''}
+          </div>`).join('');
+
+        const pendingQs = queueItems.filter((q) => q.status === 'pending');
+        const unlinkedHtml = unlinkedSolns.map((s) => `
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-amber-900 truncate">${escapeHtml(s.name)}</p>
+                <p class="text-[10px] text-amber-700">Detected as Solutions/Key PDF — choose which Question PDF it belongs to:</p>
+              </div>
+              <button type="button" data-bq-rm-soln="${escapeHtml(s.id)}" class="p-1 text-amber-600 hover:text-rose-600 shrink-0" title="Remove">✕</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select data-bq-link-soln="${escapeHtml(s.id)}" class="flex-1 px-2 py-1 rounded-lg border border-amber-300 bg-white text-[10px] font-semibold text-slate-700">
+                <option value="">Select Question PDF...</option>
+                ${pendingQs.map((q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.name)}</option>`).join('')}
+              </select>
+              <button type="button" data-bq-make-q="${escapeHtml(s.id)}" class="px-2 py-1 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-[10px] font-semibold text-amber-900 shrink-0" title="Treat this file as a standalone Question PDF instead">Treat as Q PDF</button>
+            </div>
+          </div>`).join('');
+
+        listEl.innerHTML = qHtml + unlinkedHtml;
+
+        listEl.querySelectorAll('[data-bq-rm]').forEach((b) => {
+          b.addEventListener('click', () => {
+            queueItems = queueItems.filter((x) => x.id !== b.dataset.bqRm);
+            renderQueueList();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-add-soln]').forEach((b) => {
+          b.addEventListener('click', () => {
+            pendingRowSolnId = b.dataset.bqAddSoln;
+            rowSolnInput?.click();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-detach-soln]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const it = queueItems.find((x) => x.id === b.dataset.bqDetachSoln);
+            if (it) { it.solnFile = null; it.solnName = ''; }
+            renderQueueList();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-rm-soln]').forEach((b) => {
+          b.addEventListener('click', () => {
+            unlinkedSolns = unlinkedSolns.filter((x) => x.id !== b.dataset.bqRmSoln);
+            renderQueueList();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-link-soln]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const qId = sel.value;
+            if (!qId) return;
+            const sEntry = unlinkedSolns.find((x) => x.id === sel.dataset.bqLinkSoln);
+            const qItem = queueItems.find((x) => x.id === qId);
+            if (sEntry && qItem) {
+              qItem.solnFile = sEntry.file;
+              qItem.solnName = sEntry.name;
+              unlinkedSolns = unlinkedSolns.filter((x) => x.id !== sEntry.id);
+              renderQueueList();
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-bq-make-q]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const sEntry = unlinkedSolns.find((x) => x.id === b.dataset.bqMakeQ);
+            if (!sEntry) return;
+            unlinkedSolns = unlinkedSolns.filter((x) => x.id !== sEntry.id);
+            queueItems.push({
+              id: 'bq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              file: sEntry.file,
+              name: sEntry.name,
+              sizeBytes: sEntry.file.size || 0,
+              solnFile: null,
+              solnName: '',
+              status: 'pending',
+              statusLabel: 'Pending',
+              note: ''
+            });
+            renderQueueList();
+          });
+        });
+      }
+
+      function enqueueFiles(files) {
+        const pdfs = Array.from(files || []).filter((f) => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')));
+        if (pdfs.length === 0) {
+          showToast('Please select PDF files for the Batch Queue.', 'info');
+          return;
+        }
+        const allNames = [...queueItems.map((q) => q.name), ...pdfs.map((f) => f.name || '')];
+        for (const f of pdfs) {
+          const fname = f.name || 'document.pdf';
+          if (isLikelySolutionsPdfName(fname, allNames)) {
+            unlinkedSolns.push({
+              id: 'bqs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              file: f,
+              name: fname
+            });
+          } else {
+            queueItems.push({
+              id: 'bq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              file: f,
+              name: fname,
+              sizeBytes: f.size || 0,
+              solnFile: null,
+              solnName: '',
+              status: 'pending',
+              statusLabel: 'Pending',
+              note: ''
+            });
+          }
+        }
+        tryAutoPairSolutions();
+        if (modal) modal.classList.remove('hidden');
+        renderQueueList();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      window._efOpenBatchPdfQueue = enqueueFiles;
+
+      async function releaseCurrentPdfMemory() {
+        try { await state.docs.questions.pdfDoc?.destroy?.(); } catch {}
+        try { await state.docs.solutions.pdfDoc?.destroy?.(); } catch {}
+        state.docs.questions.pdfDoc = null;
+        state.docs.questions.rawBytes = null;
+        state.docs.questions.name = '';
+        state.docs.questions.pageCount = 0;
+        clearSolutionsPdfSlot();
+        state.staged = [];
+        const streamEl = document.getElementById('pdf-pages-stream');
+        if (streamEl) {
+          streamEl.querySelectorAll('canvas').forEach((c) => { c.width = 0; c.height = 0; });
+          streamEl.innerHTML = '';
+        }
+        renderStagedQueue();
+        updateDocSwitcherUI();
+        await new Promise((r) => setTimeout(r, 150));
+      }
+
+      async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, autoSaveCleanMode = false) {
+        const allItems = [...state.staged];
+        const cleanItems = allItems.filter((it) => getStagedQuestionFaults(it).length === 0);
+        const faultItems = allItems.filter((it) => getStagedQuestionFaults(it).length > 0);
+        const answered = autoSaveCleanMode ? cleanItems : allItems.filter(hasStagedAnswer);
+        const unanswered = autoSaveCleanMode ? faultItems : allItems.filter((it) => !hasStagedAnswer(it));
+
+        const rec = detectRecommendedTestCategory(pdfName, '', allItems);
+        const testCat = catMode === 'auto' ? rec.testCat : catMode;
+        const subjVal = (document.getElementById('batch-cat-0')?.value || rec.subject || 'Physics').trim();
+        const chapVal = (document.getElementById('batch-cat-1')?.value || rec.chapter || '').trim();
+        const modVal = (document.getElementById('batch-cat-2')?.value || rec.meta?.moduleType || '').trim();
+
+        const buildRec = (item, qid, assignedTestId, idxOrder) => {
+          const secKey = normalizeSectionName(item.section) || item.section;
+          const detectedSec = state.detectedTestMeta?.sectionSchemes?.[secKey];
+          const defMark = getDefaultMarkingForQuestionType(item);
+          return {
+            id: qid,
+            subject: item.subject || subjVal || 'Physics',
+            topic: item.topic || chapVal || '',
+            module: item.module || modVal || '',
+            exercise: '',
+            type: item.type,
+            text: item.text,
+            imageDataUrl: item.imageDataUrl,
+            correctAnswer: item.correctAnswer,
+            solution: item.solution || '',
+            solutionImageDataUrl: item.solutionImageDataUrl || '',
+            paragraphTitle: item.paragraphTitle || '',
+            paragraphImageDataUrl: item.paragraphImageDataUrl || '',
+            paragraphText: item.paragraphText || '',
+            section: item.section || '',
+            origQNum: item.origQNum || item.qNum,
+            qNum: item.qNum,
+            orderIndex: idxOrder,
+            sourcePdfName: pdfName,
+            folderId: '',
+            isTestOnly: destMode === 'test' && item.type !== 'Subjective',
+            savedTestId: assignedTestId || '',
+            marksPos: (detectedSec && typeof detectedSec.pos === 'number') ? detectedSec.pos : defMark.pos,
+            marksNeg: (detectedSec && typeof detectedSec.neg === 'number') ? detectedSec.neg : defMark.neg,
+            partialMarking: (detectedSec && typeof detectedSec.partialMarking === 'boolean') ? detectedSec.partialMarking : defMark.partialMarking,
+            attempts: 0,
+            correctAttempts: 0,
+            createdAt: Date.now()
+          };
+        };
+
+        const collectFaults = (items, targetTestId = '', targetFolderId = '') => {
+          if (!autoSaveCleanMode) return;
+          for (const it of items) {
+            batchFaults.push({
+              id: 'bf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              qNum: it.qNum,
+              origQNum: it.origQNum || it.qNum,
+              type: it.type || 'MCQ',
+              text: it.text || '',
+              imageDataUrl: it.imageDataUrl || '',
+              correctAnswer: it.correctAnswer || '',
+              solution: it.solution || '',
+              solutionImageDataUrl: it.solutionImageDataUrl || '',
+              paragraphTitle: it.paragraphTitle || '',
+              paragraphImageDataUrl: it.paragraphImageDataUrl || '',
+              paragraphText: it.paragraphText || '',
+              section: it.section || '',
+              subject: it.subject || subjVal || 'Physics',
+              topic: it.topic || chapVal || '',
+              module: it.module || modVal || '',
+              faultReasons: getStagedQuestionFaults(it),
+              sourcePdfName: pdfName,
+              destMode,
+              targetTestId,
+              targetFolderId,
+              testCat,
+              subjVal,
+              chapVal,
+              modVal
+            });
+          }
+        };
+
+        let savedCount = 0;
+        let testsCreated = 0;
+        const baseTs = Date.now();
+
+        if (destMode === 'bank') {
+          for (let i = 0; i < answered.length; i++) {
+            const it = answered[i];
+            const qid = 'q_' + (baseTs + i) + '_' + it.qNum + '_' + Math.random().toString(36).slice(2, 5);
+            await saveQuestionToDB(buildRec(it, qid, '', i));
+            savedCount++;
+          }
+          collectFaults(unanswered, '', '');
+          return { savedCount, skippedCount: unanswered.length, testsCreated: 0 };
+        }
+
+        const groups = getStagedTestGroups(allItems);
+        const scope = getTestsScopeForSave(testCat, subjVal, chapVal);
+        const folderName = pdfName.replace(/\.pdf$/i, '').trim() || 'Batch Tests';
+        const chapNorm = testCat === 'chapter' ? chapVal : '';
+        let fld = state.testFolders.find((f) =>
+          (f.scope || 'all') === scope && !(f.parentId) && (!chapNorm || String(f.chapter || '').trim() === chapNorm) &&
+          String(f.name || '').trim().toLowerCase() === folderName.toLowerCase()
+        );
+        if (!fld) {
+          fld = { id: 'tf_' + baseTs + '_' + Math.random().toString(36).slice(2, 6), name: folderName, scope, chapter: chapNorm, parentId: '', createdAt: baseTs };
+          state.testFolders.push(fld);
+          persistTestFolders();
+        }
+
+        if (groups.length >= 2) {
+          for (let gi = 0; gi < groups.length; gi++) {
+            const grp = groups[gi];
+            const grpClean = autoSaveCleanMode ? grp.items.filter((x) => getStagedQuestionFaults(x).length === 0) : grp.items;
+            const grpFaults = autoSaveCleanMode ? grp.items.filter((x) => getStagedQuestionFaults(x).length > 0) : [];
+            if (!autoSaveCleanMode && !grp.items.every(hasStagedAnswer)) continue;
+            const grpTestId = 'st_' + (baseTs + gi) + '_' + Math.random().toString(36).slice(2, 6);
+            const objItems = grpClean.filter((x) => x.type !== 'Subjective');
+            const qIds = [];
+            for (let qi = 0; qi < objItems.length; qi++) {
+              const qid = 'q_' + (baseTs + savedCount) + '_' + objItems[qi].qNum + '_' + Math.random().toString(36).slice(2, 5);
+              qIds.push(qid);
+              await saveQuestionToDB(buildRec(objItems[qi], qid, grpTestId, savedCount));
+              savedCount++;
+            }
+            if (qIds.length > 0 || (autoSaveCleanMode && grpFaults.length > 0)) {
+              state.savedTests.unshift({
+                id: grpTestId,
+                title: grp.name,
+                category: testCat,
+                subject: (testCat === 'part' || testCat === 'full') ? 'All Subjects (PCM)' : subjVal,
+                topic: testCat === 'chapter' ? chapVal : '',
+                module: modVal,
+                folderId: fld.id,
+                durationMin: Math.max(1, Math.round(Math.max(1, qIds.length) * state.testMinsPerQ)),
+                marksPos: 4,
+                marksNeg: 1,
+                questionIds: qIds,
+                createdAt: baseTs + gi
+              });
+              testsCreated++;
+            }
+            if (grpFaults.length > 0) collectFaults(grpFaults, grpTestId, fld.id);
+          }
+        } else if (autoSaveCleanMode || unanswered.length === 0) {
+          const testId = 'st_' + baseTs + '_' + Math.random().toString(36).slice(2, 6);
+          const objItems = answered.filter((x) => x.type !== 'Subjective');
+          const qIds = [];
+          for (let qi = 0; qi < objItems.length; qi++) {
+            const qid = 'q_' + (baseTs + savedCount) + '_' + objItems[qi].qNum + '_' + Math.random().toString(36).slice(2, 5);
+            qIds.push(qid);
+            await saveQuestionToDB(buildRec(objItems[qi], qid, testId, savedCount));
+            savedCount++;
+          }
+          if (qIds.length > 0 || (autoSaveCleanMode && unanswered.length > 0)) {
+            state.savedTests.unshift({
+              id: testId,
+              title: folderName,
+              category: testCat,
+              subject: (testCat === 'part' || testCat === 'full')
+                ? (Array.from(new Set(objItems.map((q) => q.partSubject || q.subject).filter((s) => s === 'Physics' || s === 'Chemistry' || s === 'Mathematics'))).join(', ') || 'All Subjects (PCM)')
+                : subjVal,
+              topic: testCat === 'chapter' ? chapVal : '',
+              module: modVal,
+              folderId: fld.id,
+              durationMin: Math.max(1, Math.round(Math.max(1, qIds.length) * state.testMinsPerQ)),
+              marksPos: 4,
+              marksNeg: 1,
+              questionIds: qIds,
+              createdAt: baseTs
+            });
+            testsCreated++;
+          }
+          if (unanswered.length > 0) collectFaults(unanswered, testId, fld.id);
+        }
+        persistSavedTests();
+        return { savedCount, skippedCount: unanswered.length, testsCreated };
+      }
+
+      function renderFaultReviewer() {
+        if (!faultModal) return;
+        if (batchFaults.length === 0) {
+          faultModal.classList.add('hidden');
+          updateFaultReviewButton();
+          refreshGlobalCountsAndSelects();
+          renderBank();
+          renderTestsHub();
+          showToast('All batch faults resolved!');
+          return;
+        }
+        faultIdx = Math.max(0, Math.min(faultIdx, batchFaults.length - 1));
+        const f = batchFaults[faultIdx];
+        if (bfrCounter) bfrCounter.textContent = `Fault ${faultIdx + 1} / ${batchFaults.length} • Q${f.qNum}`;
+        if (bfrPdfBadge) bfrPdfBadge.textContent = f.sourcePdfName || 'PDF';
+        if (bfrFaultTags) {
+          bfrFaultTags.innerHTML = (f.faultReasons || []).map((r) => `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">${escapeHtml(r)}</span>`).join('');
+        }
+        if (bfrImg) {
+          if (f.imageDataUrl) {
+            bfrImg.src = f.imageDataUrl;
+            bfrImg.classList.remove('hidden');
+          } else {
+            bfrImg.classList.add('hidden');
+          }
+        }
+        if (bfrTextPrev) {
+          if (f.text && !f.imageDataUrl) {
+            bfrTextPrev.textContent = f.text;
+            bfrTextPrev.classList.remove('hidden');
+          } else {
+            bfrTextPrev.classList.add('hidden');
+          }
+        }
+        if (bfrTypeSel) bfrTypeSel.value = f.type || 'MCQ';
+        if (bfrAnsInp) bfrAnsInp.value = f.correctAnswer || '';
+        if (bfrSolInp) bfrSolInp.value = f.solution || '';
+        if (bfrPrevBtn) bfrPrevBtn.disabled = faultIdx === 0;
+        faultModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      bfrSaveNextBtn?.addEventListener('click', async () => {
+        const f = batchFaults[faultIdx];
+        if (!f) return;
+        const typeVal = bfrTypeSel?.value || f.type || 'MCQ';
+        const ansVal = (bfrAnsInp?.value || '').trim();
+        const solVal = (bfrSolInp?.value || '').trim();
+        if (typeVal !== 'Subjective' && !ansVal) {
+          showToast('Please enter the Correct Answer Key before saving (or click Discard Fault).', 'error');
+          bfrAnsInp?.focus();
+          return;
+        }
+        const qid = 'q_' + Date.now() + '_' + f.qNum + '_' + Math.random().toString(36).slice(2, 5);
+        const defMark = getDefaultMarkingForQuestionType({ type: typeVal });
+        await saveQuestionToDB({
+          id: qid,
+          subject: f.subject || f.subjVal || 'Physics',
+          topic: f.topic || f.chapVal || '',
+          module: f.module || f.modVal || '',
+          exercise: '',
+          type: typeVal,
+          text: f.text || '',
+          imageDataUrl: f.imageDataUrl || '',
+          correctAnswer: ansVal,
+          solution: solVal,
+          solutionImageDataUrl: f.solutionImageDataUrl || '',
+          paragraphTitle: f.paragraphTitle || '',
+          paragraphImageDataUrl: f.paragraphImageDataUrl || '',
+          paragraphText: f.paragraphText || '',
+          section: f.section || '',
+          origQNum: f.origQNum || f.qNum,
+          qNum: f.qNum,
+          orderIndex: f.qNum || 0,
+          sourcePdfName: f.sourcePdfName || '',
+          folderId: '',
+          isTestOnly: f.destMode === 'test' && typeVal !== 'Subjective',
+          savedTestId: f.targetTestId || '',
+          marksPos: defMark.pos,
+          marksNeg: defMark.neg,
+          partialMarking: defMark.partialMarking,
+          attempts: 0,
+          correctAttempts: 0,
+          createdAt: Date.now()
+        });
+        if (f.destMode === 'test' && f.targetTestId && typeVal !== 'Subjective') {
+          const tObj = state.savedTests.find((t) => t.id === f.targetTestId);
+          if (tObj) {
+            if (!Array.isArray(tObj.questionIds)) tObj.questionIds = [];
+            tObj.questionIds.push(qid);
+            tObj.durationMin = Math.max(1, Math.round(tObj.questionIds.length * state.testMinsPerQ));
+            persistSavedTests();
+          }
+        }
+        batchFaults.splice(faultIdx, 1);
+        updateFaultReviewButton();
+        renderFaultReviewer();
+      });
+
+      bfrSkipBtn?.addEventListener('click', () => {
+        if (batchFaults.length === 0) return;
+        batchFaults.splice(faultIdx, 1);
+        updateFaultReviewButton();
+        renderFaultReviewer();
+      });
+      bfrPrevBtn?.addEventListener('click', () => {
+        if (faultIdx > 0) { faultIdx--; renderFaultReviewer(); }
+      });
+      bfrCloseBtn?.addEventListener('click', () => faultModal?.classList.add('hidden'));
+      reviewFaultsBtn?.addEventListener('click', () => { faultIdx = 0; renderFaultReviewer(); });
+
+      async function runQueue() {
+        const pending = queueItems.filter((x) => x.status === 'pending');
+        if (pending.length === 0 || isRunning) return;
+        isRunning = true;
+        stopRequested = false;
+        const autoSaveCleanMode = Boolean(autoCleanToggle?.checked);
+        renderQueueList();
+
+        const destMode = destSel?.value || 'test';
+        const catMode = catOverride?.value || 'auto';
+        const totalCount = pending.length;
+        let doneCount = 0;
+
+        await runWithBackgroundKeepAlive('Batch PDF Queue', async () => {
+          for (const item of pending) {
+            if (stopRequested) break;
+            item.status = 'running';
+            item.statusLabel = 'Processing...';
+            renderQueueList();
+            setQueueProgress(true, `Processing ${doneCount + 1}/${totalCount}: ${item.name}`, (doneCount / totalCount) * 100, 'Loading PDF into memory...');
+
+            try {
+              const buf = await item.file.arrayBuffer();
+              const u8 = new Uint8Array(buf);
+              await loadPdfBytesIntoSlot(u8, item.name, 'questions');
+              // Only load a separate Solutions PDF if one is explicitly paired to THIS item
+              if (item.solnFile) {
+                setQueueProgress(true, `Loading Soln ${doneCount + 1}/${totalCount}: ${item.solnName || item.solnFile.name}`, ((doneCount + 0.15) / totalCount) * 100, 'Loading paired Solutions PDF...');
+                const solBuf = await item.solnFile.arrayBuffer();
+                await loadPdfBytesIntoSlot(new Uint8Array(solBuf), item.solnName || item.solnFile.name, 'solutions');
+              }
+              setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.3) / totalCount) * 100, 'Auto-cropping questions...');
+              const cropped = await runPatternQuestionCrop('questions', { suppressToast: true });
+              if (cropped > 0) {
+                setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking answer keys & solutions...');
+                await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+              }
+              const res = await saveStagedDirectlyFromQueue(destMode, catMode, item.name, autoSaveCleanMode);
+              if (autoSaveCleanMode) {
+                item.status = res.skippedCount > 0 ? (res.savedCount > 0 ? 'partial' : 'error') : 'done';
+                item.statusLabel = res.skippedCount > 0 ? `Saved ${res.savedCount} (${res.skippedCount} fault${res.skippedCount === 1 ? '' : 's'})` : `Saved ${res.savedCount} Qs ✓`;
+                item.note = res.skippedCount > 0 ? 'Faults queued for end review' : (res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : 'Added to Bank');
+              } else {
+                item.status = res.savedCount > 0 ? (res.skippedCount > 0 ? 'partial' : 'done') : 'error';
+                item.statusLabel = res.savedCount > 0 ? (res.skippedCount > 0 ? `Saved ${res.savedCount} (${res.skippedCount} no key)` : `Saved ${res.savedCount} Qs ✓`) : 'No keys found';
+                item.note = res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : (res.savedCount > 0 ? 'Added to Bank' : 'Skipped');
+              }
+            } catch (err) {
+              item.status = 'error';
+              item.statusLabel = 'Failed';
+              item.note = err?.message || 'Error';
+            } finally {
+              await releaseCurrentPdfMemory();
+            }
+
+            doneCount++;
+            renderQueueList();
+          }
+        });
+
+        isRunning = false;
+        refreshGlobalCountsAndSelects();
+        renderBank();
+        renderTestsHub();
+        const faultMsg = batchFaults.length > 0 ? ` • ${batchFaults.length} fault(s) ready to review` : '';
+        setQueueProgress(true, stopRequested ? 'Queue Stopped' : 'Batch Queue Complete!', 100, `Processed ${doneCount}/${totalCount} PDF(s) safely${faultMsg}.`);
+        playExamForgeSound('pdf_done');
+        showToast(`Batch Queue finished: processed ${doneCount} PDF(s)${faultMsg}!`);
+        renderQueueList();
+        if (autoSaveCleanMode && batchFaults.length > 0) {
+          faultIdx = 0;
+          renderFaultReviewer();
+        }
+      }
+
+      rowSolnInput?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f && pendingRowSolnId) {
+          const it = queueItems.find((x) => x.id === pendingRowSolnId);
+          if (it) {
+            it.solnFile = f;
+            it.solnName = f.name || 'solutions.pdf';
+            renderQueueList();
+          }
+        }
+        pendingRowSolnId = '';
+        e.target.value = '';
+      });
+      document.getElementById('pdf-batch-queue-input')?.addEventListener('change', (e) => {
+        if (e.target.files?.length) enqueueFiles(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('bq-add-more-input')?.addEventListener('change', (e) => {
+        if (e.target.files?.length) enqueueFiles(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('bq-close-btn')?.addEventListener('click', () => { if (!isRunning) modal?.classList.add('hidden'); else showToast('Queue is running — click Stop After Current first.', 'info'); });
+      clearBtn?.addEventListener('click', () => { if (!isRunning) { queueItems = []; unlinkedSolns = []; batchFaults = []; setQueueProgress(false); renderQueueList(); } });
+      startBtn?.addEventListener('click', runQueue);
+      stopBtn?.addEventListener('click', () => { stopRequested = true; if (stopBtn) stopBtn.disabled = true; showToast('Stopping after the current PDF finishes...', 'info'); });
+      destSel?.addEventListener('change', () => {
+        if (catWrap) catWrap.classList.toggle('hidden', destSel.value !== 'test');
+      });
+    })();
 
   </script>
 </body>
