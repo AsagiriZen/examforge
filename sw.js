@@ -1,4 +1,4 @@
-const CACHE_NAME = 'examforge-offline-v2.17';
+const CACHE_NAME = 'examforge-offline-v2.40';
 
 const APP_SHELL_URLS = [
   './',
