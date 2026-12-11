@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.54</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.57</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -3017,7 +3017,7 @@
         </div>
 
         <div id="bq-file-list" class="max-h-60 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin"></div>
-        <input id="bq-row-soln-input" type="file" accept=".pdf,application/pdf" class="hidden" />
+        <input id="bq-row-soln-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
       </div>
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
         <button type="button" id="bq-review-faults-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Load Faults into Staged (0)</button>
@@ -3323,7 +3323,7 @@
           </div>
           <div id="sol-file-input-wrap">
             <label class="block font-semibold text-slate-700 mb-1">Solutions / Answer Key PDF</label>
-            <input id="sol-pdf-input" type="file" accept="application/pdf,image/*" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
+            <input id="sol-pdf-input" type="file" accept="application/pdf,image/*" multiple class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
           </div>
         </div>
 
@@ -4890,17 +4890,31 @@
       }
     }
 
+    let _bgWakeLock = null;
+    let _bgSilentAudioEl = null;
+    const _bgWorkerYieldQueue = [];
+
+    function _bgFlushWorkerYields() {
+      while (_bgWorkerYieldQueue.length > 0) {
+        const fn = _bgWorkerYieldQueue.shift();
+        try { fn(); } catch {}
+      }
+    }
+
     function _bgStartWorker() {
       if (_bgWorker) return;
       try {
-        const code = 'let t=setInterval(()=>{postMessage(1);},16);onmessage=(e)=>{if(e.data==="stop"){clearInterval(t);close();}};';
+        const code = 'let t=setInterval(()=>{postMessage(1);},16);onmessage=(e)=>{if(e.data==="stop"){clearInterval(t);close();}else if(e.data==="yield"){postMessage(2);}};';
         const blob = new Blob([code], { type: 'application/javascript' });
         const url = URL.createObjectURL(blob);
         _bgWorker = new Worker(url);
         URL.revokeObjectURL(url);
-        _bgWorker.onmessage = () => {
+        _bgWorker.onmessage = (e) => {
           if (_bgActiveJobs > 0 && document.hidden) {
             _bgFlushPendingRafs();
+          }
+          if (e.data === 2 || _bgWorkerYieldQueue.length > 0) {
+            _bgFlushWorkerYields();
           }
         };
       } catch {
@@ -4909,6 +4923,7 @@
     }
 
     function _bgStopWorker() {
+      _bgFlushWorkerYields();
       if (!_bgWorker) return;
       try { _bgWorker.postMessage('stop'); } catch {}
       try { _bgWorker.terminate(); } catch {}
@@ -4916,44 +4931,78 @@
     }
 
     function _bgStartSilentAudioKeepAlive() {
-      if (_bgSilentAudio) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = _efAudioCtx || new AC();
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.value = 1;
-        gain.gain.value = 0.00001; // Inaudible keep-alive so Chromium doesn't throttle background CPU
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        _bgSilentAudio = { osc, gain };
-      } catch {
-        _bgSilentAudio = null;
+      if (!_bgSilentAudio) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            const ctx = _efAudioCtx || new AC();
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.value = 20;
+            gain.gain.value = 0.0004; // Sub-audible 20Hz keep-alive above Chromium's silence cutoff
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            _bgSilentAudio = { osc, gain };
+          }
+        } catch {
+          _bgSilentAudio = null;
+        }
+      }
+      // Also play a tiny looping silent WAV <audio> element so Chrome/Brave never freezes minimized tabs
+      if (!_bgSilentAudioEl) {
+        try {
+          const wav = new Uint8Array(44 + 8000);
+          const dv = new DataView(wav.buffer);
+          const ws = (off, s) => { for (let k = 0; k < s.length; k++) wav[off + k] = s.charCodeAt(k); };
+          ws(0, 'RIFF'); dv.setUint32(4, 36 + 8000, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+          dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+          dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+          ws(36, 'data'); dv.setUint32(40, 8000, true);
+          wav.fill(128, 44);
+          const blobUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+          const a = new Audio(blobUrl);
+          a.loop = true;
+          a.volume = 0.01;
+          a._blobUrl = blobUrl;
+          a.play().catch(() => {});
+          _bgSilentAudioEl = a;
+        } catch {
+          _bgSilentAudioEl = null;
+        }
       }
     }
 
     function _bgStopSilentAudioKeepAlive() {
-      if (!_bgSilentAudio) return;
-      try { _bgSilentAudio.osc.stop(); } catch {}
-      try { _bgSilentAudio.osc.disconnect(); } catch {}
-      try { _bgSilentAudio.gain.disconnect(); } catch {}
-      _bgSilentAudio = null;
+      if (_bgSilentAudio) {
+        try { _bgSilentAudio.osc.stop(); } catch {}
+        try { _bgSilentAudio.osc.disconnect(); } catch {}
+        try { _bgSilentAudio.gain.disconnect(); } catch {}
+        _bgSilentAudio = null;
+      }
+      if (_bgSilentAudioEl) {
+        try { _bgSilentAudioEl.pause(); } catch {}
+        try { if (_bgSilentAudioEl._blobUrl) URL.revokeObjectURL(_bgSilentAudioEl._blobUrl); } catch {}
+        _bgSilentAudioEl = null;
+      }
     }
 
     function _bgAcquireWebLock() {
-      if (_bgLockRelease || !navigator.locks || !navigator.locks.request) return;
-      try {
-        navigator.locks.request('forgeprep_active_bg_job', () => new Promise((resolve) => {
-          _bgLockRelease = resolve;
-          if (_bgActiveJobs <= 0) {
-            _bgLockRelease = null;
-            resolve();
-          }
-        })).catch(() => {});
-      } catch {}
+      if (!_bgLockRelease && navigator.locks && navigator.locks.request) {
+        try {
+          navigator.locks.request('forgeprep_active_bg_job', () => new Promise((resolve) => {
+            _bgLockRelease = resolve;
+            if (_bgActiveJobs <= 0) {
+              _bgLockRelease = null;
+              resolve();
+            }
+          })).catch(() => {});
+        } catch {}
+      }
+      if (!_bgWakeLock && navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then((wl) => { _bgWakeLock = wl; }).catch(() => {});
+      }
     }
 
     function _bgReleaseWebLock() {
@@ -4961,6 +5010,10 @@
         const rel = _bgLockRelease;
         _bgLockRelease = null;
         try { rel(); } catch {}
+      }
+      if (_bgWakeLock) {
+        try { _bgWakeLock.release(); } catch {}
+        _bgWakeLock = null;
       }
     }
 
@@ -5008,7 +5061,22 @@
         if (fn) fn();
       };
     }
+    function formatEtaSeconds(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return '';
+      if (sec < 5) return '< 5s left';
+      if (sec < 60) return `~${Math.ceil(sec)}s left`;
+      const m = Math.floor(sec / 60);
+      const s = Math.round(sec % 60);
+      return s > 0 ? `~${m}m ${s}s left` : `~${m}m left`;
+    }
+
     function bgYield() {
+      if (_bgWorker && _bgActiveJobs > 0) {
+        return new Promise((resolve) => {
+          _bgWorkerYieldQueue.push(resolve);
+          try { _bgWorker.postMessage('yield'); } catch { _bgFlushWorkerYields(); }
+        });
+      }
       if (_bgYieldChan) {
         return new Promise((resolve) => {
           _bgYieldQueue.push(resolve);
@@ -5314,7 +5382,9 @@
       if (!s) return;
       if (!state.categories.tree[s]) state.categories.tree[s] = {};
       if (c) {
-        if (!state.categories.tree[s][c]) state.categories.tree[s][c] = {};
+        const isNewChap = !state.categories.tree[s][c];
+        if (isNewChap) state.categories.tree[s][c] = {};
+        if (typeof addChapterToStore === 'function') addChapterToStore(s, c);
         if (m) {
           if (!state.categories.tree[s][c][m]) state.categories.tree[s][c][m] = [];
           if (e && !state.categories.tree[s][c][m].includes(e)) state.categories.tree[s][c][m].push(e);
@@ -8408,7 +8478,23 @@
         return;
       }
 
-      listEl.innerHTML = filterBannerHtml + visibleItems.map((item) => {
+      const STAGED_PAGE_SIZE = 40;
+      const totalPages = Math.max(1, Math.ceil(visibleItems.length / STAGED_PAGE_SIZE));
+      if (!state.stagedPage || state.stagedPage < 1) state.stagedPage = 1;
+      if (state.stagedPage > totalPages) state.stagedPage = totalPages;
+      const pageStartIdx = (state.stagedPage - 1) * STAGED_PAGE_SIZE;
+      const pageItems = visibleItems.slice(pageStartIdx, pageStartIdx + STAGED_PAGE_SIZE);
+      const pagerHtml = totalPages > 1
+        ? `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[10.5px] text-slate-700">
+            <span class="font-semibold">Showing ${pageStartIdx + 1}–${Math.min(pageStartIdx + STAGED_PAGE_SIZE, visibleItems.length)} of ${visibleItems.length} (Page ${state.stagedPage}/${totalPages})</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-staged-page="${Math.max(1, state.stagedPage - 1)}" ${state.stagedPage <= 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-white border border-slate-300 font-bold hover:bg-slate-50 disabled:opacity-40">← Prev</button>
+              <button type="button" data-staged-page="${Math.min(totalPages, state.stagedPage + 1)}" ${state.stagedPage >= totalPages ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-white border border-slate-300 font-bold hover:bg-slate-50 disabled:opacity-40">Next →</button>
+            </div>
+          </div>`
+        : '';
+
+      listEl.innerHTML = filterBannerHtml + pagerHtml + pageItems.map((item) => {
         const pathParts = [item.subject, item.topic, item.module, isSuppressedExercise(item.exercise) ? "" : item.exercise].filter(Boolean);
         const answered = hasStagedAnswer(item);
         const secShort = shortSectionLabel(item.section);
@@ -8535,9 +8621,20 @@
       document.getElementById('staged-batch-report-dev-btn')?.addEventListener('click', () => {
         reportErrorsToDeveloper();
       });
+      listEl.querySelectorAll('[data-staged-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const np = parseInt(btn.dataset.stagedPage || '1', 10);
+          if (!Number.isNaN(np) && np >= 1) {
+            state.stagedPage = np;
+            renderStagedQueue();
+            listEl.scrollTop = 0;
+          }
+        });
+      });
       listEl.querySelectorAll('[data-staged-pdf-filter]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.stagedFilterPdf = btn.dataset.stagedPdfFilter || '';
+          state.stagedPage = 1;
           renderStagedQueue();
         });
       });
@@ -8975,18 +9072,26 @@
             onProgress?.(22 + Math.round((packedIdx / Math.max(1, totalFilesToPack)) * 28), `Packing PDF ${packedIdx}/${totalFilesToPack}...`, pn);
             try {
               const qU8 = new Uint8Array(await entry.qFile.arrayBuffer());
-              let tmpDoc = null;
-              try { tmpDoc = await window.pdfjsLib.getDocument({ data: qU8.slice(0) }).promise; } catch {}
-              const tmpSlot = { name: pn, pdfDoc: tmpDoc };
-              const { bytes: finalU8, note } = await runWithBackgroundKeepAlive('Optimizing Batch Report PDF', async () => {
-                return await optimizeLargePdfForReport(tmpSlot, qU8, 'questions', batchPerPdfBudget);
-              });
-              try { await tmpDoc?.destroy?.(); } catch {}
+              let finalU8 = qU8;
+              let note = null;
+              // RAM-safe: only spawn a PDF.js worker & optimize if this PDF actually exceeds its per-file budget!
+              if (qU8.byteLength > batchPerPdfBudget) {
+                let tmpDoc = null;
+                try { tmpDoc = await window.pdfjsLib.getDocument({ data: qU8.slice(0) }).promise; } catch {}
+                const tmpSlot = { name: pn, pdfDoc: tmpDoc };
+                const res = await runWithBackgroundKeepAlive('Optimizing Batch Report PDF', async () => {
+                  return await optimizeLargePdfForReport(tmpSlot, qU8, 'questions', batchPerPdfBudget);
+                });
+                finalU8 = res.bytes;
+                note = res.note;
+                try { await tmpDoc?.destroy?.(); } catch {}
+              }
               const fname = pn.replace(/[\/:*?"<>|]+/g, '_');
               zipEntries.push({ name: `questions/${fname}`, data: finalU8 });
               includedPdfs.push(note ? `${fname} [${note}]` : fname);
               if (note) pdfOptimizationNotes.push(`${fname}: ${note}`);
               attachedNames.add(`questions/${fname}`);
+              await new Promise((r) => setTimeout(r, 25));
             } catch (err) {
               console.warn('Could not attach batch Q PDF:', pn, err);
             }
@@ -8997,18 +9102,25 @@
             onProgress?.(22 + Math.round((packedIdx / Math.max(1, totalFilesToPack)) * 28), `Packing Soln ${packedIdx}/${totalFilesToPack}...`, sn);
             try {
               const sU8 = new Uint8Array(await entry.solnFile.arrayBuffer());
-              let tmpDoc = null;
-              try { tmpDoc = await window.pdfjsLib.getDocument({ data: sU8.slice(0) }).promise; } catch {}
-              const tmpSlot = { name: sn, pdfDoc: tmpDoc };
-              const { bytes: finalU8, note } = await runWithBackgroundKeepAlive('Optimizing Batch Report Soln PDF', async () => {
-                return await optimizeLargePdfForReport(tmpSlot, sU8, 'solutions', batchPerPdfBudget);
-              });
-              try { await tmpDoc?.destroy?.(); } catch {}
+              let finalU8 = sU8;
+              let note = null;
+              if (sU8.byteLength > batchPerPdfBudget) {
+                let tmpDoc = null;
+                try { tmpDoc = await window.pdfjsLib.getDocument({ data: sU8.slice(0) }).promise; } catch {}
+                const tmpSlot = { name: sn, pdfDoc: tmpDoc };
+                const res = await runWithBackgroundKeepAlive('Optimizing Batch Report Soln PDF', async () => {
+                  return await optimizeLargePdfForReport(tmpSlot, sU8, 'solutions', batchPerPdfBudget);
+                });
+                finalU8 = res.bytes;
+                note = res.note;
+                try { await tmpDoc?.destroy?.(); } catch {}
+              }
               const fname = sn.replace(/[\/:*?"<>|]+/g, '_');
               zipEntries.push({ name: `solutions/${fname}`, data: finalU8 });
               includedPdfs.push(note ? `${fname} [${note}]` : fname);
               if (note) pdfOptimizationNotes.push(`${fname}: ${note}`);
               attachedNames.add(`solutions/${fname}`);
+              await new Promise((r) => setTimeout(r, 25));
             } catch (err) {
               console.warn('Could not attach batch Soln PDF:', sn, err);
             }
@@ -9016,11 +9128,11 @@
         }
       }
 
-      if (rawQBytes?.byteLength && !attachedNames.has(`questions/${(state.docs.questions.name || 'questions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
+      if (attachedNames.size === 0 && rawQBytes?.byteLength && !attachedNames.has(`questions/${(state.docs.questions.name || 'questions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
         onProgress?.(32, 'Optimizing Question PDF...', 'Keeping text crisp & compressing large scans if needed...');
         await attachOptimizedPdf(state.docs.questions, rawQBytes, 'questions');
       }
-      if (rawSBytes?.byteLength && !attachedNames.has(`solutions/${(state.docs.solutions.name || 'solutions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
+      if (attachedNames.size === 0 && rawSBytes?.byteLength && !attachedNames.has(`solutions/${(state.docs.solutions.name || 'solutions.pdf').replace(/[\/:*?"<>|]+/g, '_')}`)) {
         onProgress?.(44, 'Optimizing Solutions PDF...', 'Packing Solutions PDF into report...');
         await attachOptimizedPdf(state.docs.solutions, rawSBytes, 'solutions');
       }
@@ -9211,19 +9323,26 @@
       openReportIssueModal('Missing or Wrong Answer Key');
     }
 
+    let _reportEtaStartMs = 0;
     function setReportProgress(visible, label = '', pct = 0, detail = '', tone = 'loading') {
       const box = document.getElementById('report-progress-box');
       if (!box) return;
       box.classList.toggle('hidden', !visible);
-      if (!visible) return;
+      if (!visible) { _reportEtaStartMs = 0; return; }
       const lblEl = document.getElementById('report-progress-label');
       const pctEl = document.getElementById('report-progress-pct');
       const barEl = document.getElementById('report-progress-bar');
       const detEl = document.getElementById('report-progress-detail');
       const spinEl = document.getElementById('report-progress-spinner');
       const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+      if (!_reportEtaStartMs || safePct <= 2) _reportEtaStartMs = Date.now();
+      let etaStr = '';
+      if (tone === 'loading' && safePct >= 5 && safePct < 99) {
+        const elapsedSec = (Date.now() - _reportEtaStartMs) / 1000;
+        if (elapsedSec >= 1.5) etaStr = formatEtaSeconds((elapsedSec / safePct) * (100 - safePct));
+      }
       if (lblEl) lblEl.textContent = label || 'Working...';
-      if (pctEl) pctEl.textContent = `${safePct}%`;
+      if (pctEl) pctEl.textContent = etaStr ? `${safePct}% • ${etaStr}` : `${safePct}%`;
       if (barEl) barEl.style.width = `${safePct}%`;
       if (detEl) detEl.textContent = detail || '';
       if (tone === 'success') {
@@ -9319,7 +9438,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.54',
+          appVersion: 'v2.57',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -9411,8 +9530,12 @@
         dashNorm = dashNorm.replace(/^([OS]|JM|JA)-(I|II|III|IV|V)$/, (_, pfx, rom) => `${pfx}-${romanToNum[rom] || rom}`);
         return `EXERCISE-${dashNorm}`;
       }
+      // Guard against prose false positives like "Find density at cross section 2." or "in section 1 of the wire"
+      if (/\b(?:cross[-\s]+section|at\s+section|in\s+section|of\s+section|this\s+section|each\s+section|the\s+section|a\s+section|circular\s+section|conic\s+section)\b/i.test(str)) {
+        return '';
+      }
       // Strict word boundaries & explicit separator so words like "particle" NEVER match "PART I"!
-      const m = str.match(/(?:^|\s)(?:SECTION|PART)\b\s*(?:[-–—:]\s*|\s+)([IVX]+|\d+)\b(?:\s*\(\s*([ivx]+|\d+)\s*\))?/i);
+      const m = str.match(/(?:^|[\s:\[\(])(?:SECTION|PART)\b\s*(?:[-–—:]\s*|\s+)([IVX]+|\d+)\b(?:\s*\(\s*([ivx]+|\d+)\s*\))?/i);
       if (!m) return '';
       const main = m[1].toUpperCase();
       const sub = m[2] ? ` (${m[2].toLowerCase()})` : '';
@@ -9472,7 +9595,7 @@
       { subject: 'Physics', chapter: 'Thermal Properties of Matter', aliases: ['thermal properties of matter', 'thermal properties', 'calorimetry', 'heat transfer', 'thermal expansion', 'conduction', 'newton cooling'] },
       { subject: 'Physics', chapter: 'Thermodynamics', aliases: ['thermodynamics', 'first law of thermodynamics', 'carnot', 'heat engine', 'isothermal', 'adiabatic'] },
       { subject: 'Physics', chapter: 'Kinetic Theory of Gases', aliases: ['kinetic theory of gases', 'kinetic theory', 'ktg', 'degrees of freedom', 'rms speed'] },
-      { subject: 'Physics', chapter: 'Simple Harmonic Motion', aliases: ['simple harmonic motion', 'shm', 'oscillation', 'oscillations', 'pendulum', 'spring mass'] },
+      { subject: 'Physics', chapter: 'Simple Harmonic Motion', aliases: ['simple harmonic motion', 'shm', 'oscillation', 'oscillations', 'damped forced oscillation', 'damped oscillation', 'pendulum', 'spring mass'] },
       { subject: 'Physics', chapter: 'Waves', aliases: ['waves', 'wave motion', 'sound wave', 'sound waves', 'doppler', 'organ pipe', 'standing wave', 'string wave'] },
       { subject: 'Physics', chapter: 'Gravitation', aliases: ['gravitation', 'gravity', 'kepler', 'satellite', 'escape velocity', 'gravitational'] },
       { subject: 'Physics', chapter: 'Electrostatics', aliases: ['electrostatics', 'electrostatic', 'coulomb', 'gauss law', 'electric field', 'electric potential', 'dipole'] },
@@ -9485,7 +9608,7 @@
       { subject: 'Physics', chapter: 'Electromagnetic Waves', aliases: ['electromagnetic waves', 'em waves', 'emw', 'displacement current'] },
       { subject: 'Physics', chapter: 'Wave Optics', aliases: ['wave optics', 'ydse', 'interference', 'diffraction', 'polarisation', 'polarization', 'huygens'] },
       { subject: 'Physics', chapter: 'Geometrical Optics', aliases: ['geometrical optics', 'ray optics', 'refraction', 'reflection', 'lens', 'mirror', 'prism', 'optical instrument'] },
-      { subject: 'Physics', chapter: 'Atoms and Nuclei', aliases: ['atoms and nuclei', 'atomic physics', 'nuclear physics', 'radioactivity', 'bohr atom', 'nuclei', 'atoms'] },
+      { subject: 'Physics', chapter: 'Atoms and Nuclei', aliases: ['atoms and nuclei', 'modern physics', 'atomic physics', 'nuclear physics', 'radioactivity', 'bohr atom', 'nuclei', 'atoms'] },
       { subject: 'Physics', chapter: 'Dual Nature of Radiation', aliases: ['dual nature of radiation', 'dual nature', 'photoelectric', 'de broglie', 'matter waves', 'einstein photoelectric'] },
       { subject: 'Physics', chapter: 'Semiconductor', aliases: ['semiconductor', 'semiconductors', 'pn junction', 'diode', 'zener', 'transistor', 'logic gate'] },
       { subject: 'Physics', chapter: 'Communication Systems', aliases: ['communication systems', 'communication system', 'modulation', 'amplitude modulation'] },
@@ -9524,25 +9647,25 @@
       { subject: 'Chemistry', chapter: 'Practical Organic Chemistry', aliases: ['practical organic chemistry', 'poc', 'lassaigne', 'kjeldahl', 'dumas', 'carius', 'chromatography'] },
       // Mathematics
       { subject: 'Mathematics', chapter: 'Sets and Relations', aliases: ['sets and relations', 'set theory', 'equivalence relation', 'venn diagram'] },
-      { subject: 'Mathematics', chapter: 'Logarithm', aliases: ['logarithm', 'logarithms', 'log equation'] },
-      { subject: 'Mathematics', chapter: 'Quadratic Equation and Inequalities', aliases: ['quadratic equation and inequalities', 'quadratic equation', 'quadratic equations', 'quadratic', 'inequalities', 'wavy curve'] },
-      { subject: 'Mathematics', chapter: 'Sequences and Series', aliases: ['sequences and series', 'sequence and series', 'progression', 'ap gp', 'am gm'] },
+      { subject: 'Mathematics', chapter: 'Logarithm', aliases: ['logarithm', 'logarithms', 'log equation', 'log'] },
+      { subject: 'Mathematics', chapter: 'Quadratic Equation and Inequalities', aliases: ['quadratic equation and inequalities', 'quadratic equation', 'quadratic equations', 'quadratic', 'qe', 'inequalities', 'wavy curve'] },
+      { subject: 'Mathematics', chapter: 'Sequences and Series', aliases: ['sequences and series', 'sequence and series', 'sns', 's&s', 'progression', 'ap gp', 'am gm'] },
       { subject: 'Mathematics', chapter: 'Mathematical Induction', aliases: ['mathematical induction', 'pmi'] },
-      { subject: 'Mathematics', chapter: 'Binomial Theorem', aliases: ['binomial theorem', 'binomial', 'multinomial'] },
-      { subject: 'Mathematics', chapter: 'Matrices and Determinants', aliases: ['matrices and determinants', 'matrices', 'determinants', 'cramer', 'cayley hamilton'] },
+      { subject: 'Mathematics', chapter: 'Binomial Theorem', aliases: ['binomial theorem', 'binomial', 'bt', 'multinomial'] },
+      { subject: 'Mathematics', chapter: 'Matrices and Determinants', aliases: ['matrices and determinants', 'matrices', 'determinants', 'determinant', 'cramer', 'cayley hamilton'] },
       { subject: 'Mathematics', chapter: 'Permutations and Combinations', aliases: ['permutations and combinations', 'permutation and combination', 'p&c', 'pnc', 'derangement'] },
       { subject: 'Mathematics', chapter: 'Probability', aliases: ['probability', 'bayes theorem', 'conditional probability', 'bernoulli trials'] },
-      { subject: 'Mathematics', chapter: 'Vector Algebra', aliases: ['vector algebra', 'vectors', 'scalar triple product', 'vector triple product'] },
+      { subject: 'Mathematics', chapter: 'Vector Algebra', aliases: ['vector algebra', 'vectors', 'vector', 'scalar triple product', 'vector triple product'] },
       { subject: 'Mathematics', chapter: '3D Geometry', aliases: ['3d geometry', 'three dimensional geometry', '3d', 'direction cosines', 'skew lines', 'plane and line'] },
-      { subject: 'Mathematics', chapter: 'Complex Numbers', aliases: ['complex numbers', 'complex number', 'argand', 'de moivre', 'cube roots of unity'] },
+      { subject: 'Mathematics', chapter: 'Complex Numbers', aliases: ['complex numbers', 'complex number', 'complex', 'argand', 'de moivre', 'cube roots of unity'] },
       { subject: 'Mathematics', chapter: 'Statistics', aliases: ['statistics', 'variance', 'standard deviation', 'mean deviation'] },
       { subject: 'Mathematics', chapter: 'Mathematical Reasoning', aliases: ['mathematical reasoning', 'tautology', 'contrapositive'] },
-      { subject: 'Mathematics', chapter: 'Trigonometric Ratio and Identities', aliases: ['trigonometric ratio and identities', 'trigonometric ratios', 'trigonometry', 'compound angles'] },
-      { subject: 'Mathematics', chapter: 'Trigonometric Equations', aliases: ['trigonometric equations', 'trigonometric equation', 'trig equation'] },
+      { subject: 'Mathematics', chapter: 'Trigonometric Ratio and Identities', aliases: ['trigonometric ratio and identities', 'trigonometric ratios', 'trigonometry', 'compound angles', 'compound angle'] },
+      { subject: 'Mathematics', chapter: 'Trigonometric Equations', aliases: ['trigonometric equations', 'trigonometric equation', 'trig equation', 'te'] },
       { subject: 'Mathematics', chapter: 'Inverse Trigonometric Functions', aliases: ['inverse trigonometric functions', 'inverse trigonometry', 'itf', 'arcsin'] },
       { subject: 'Mathematics', chapter: 'Properties of Triangle', aliases: ['properties of triangle', 'solution of triangle', 'sot', 'pot', 'sine rule', 'cosine rule'] },
-      { subject: 'Mathematics', chapter: 'Height and Distance', aliases: ['height and distance', 'heights and distances', 'angle of elevation'] },
-      { subject: 'Mathematics', chapter: 'Straight Lines and Pair of Straight Lines', aliases: ['straight lines and pair of straight lines', 'straight lines', 'straight line', 'pair of straight lines', 'orthocentre', 'circumcentre'] },
+      { subject: 'Mathematics', chapter: 'Height and Distance', aliases: ['height and distance', 'heights and distances', 'height distance', 'angle of elevation'] },
+      { subject: 'Mathematics', chapter: 'Straight Lines and Pair of Straight Lines', aliases: ['straight lines and pair of straight lines', 'straight lines', 'straight line', 'st line', 'st lines', 'pair of straight lines', 'orthocentre', 'circumcentre'] },
       { subject: 'Mathematics', chapter: 'Circle', aliases: ['circle', 'circles', 'radical axis', 'orthogonal circles'] },
       { subject: 'Mathematics', chapter: 'Parabola', aliases: ['parabola', 'latus rectum', 'focal chord'] },
       { subject: 'Mathematics', chapter: 'Ellipse', aliases: ['ellipse', 'eccentricity', 'auxiliary circle'] },
@@ -9622,20 +9745,49 @@
       else if (/\b(?:mock|test|mathongo|score)\b/i.test(hay)) moduleType = 'Tests';
       else if (/\b(?:module|exercise\s*[\(#]|allen|resonance|fiitjee)\b/i.test(hay)) moduleType = 'Module';
 
+      // Strip Windows/publishing footer paths (e.g. "node06\...\4-Determinant-St.Line-Circle\...\.p65") so sibling folder names never hijack chapter detection!
+      const cleanSampleText = String(sampleText || '')
+        .replace(/[A-Za-z0-9_]+\\[^\s]{6,}/g, ' ')
+        .replace(/\S+\.p65\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const cleanPdfStem = String(pdfName || '')
+        .replace(/\.pdf$/i, '')
+        .replace(/\bcleaned\b/gi, ' ')
+        .replace(/^\d{1,3}\s*(?:gr|grp|sqb|race)\b\s*/i, '')
+        .replace(/[_]+/g, ' ')
+        .replace(/\s*,\s*/g, ', ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      // Detect combined multi-chapter filenames (e.g. "DE AUC", "Function ITF", "Relation, stats, reasoning", "Set, inequality")
+      // so we preserve them as their own clean chapter instead of mislabeling under only one of the sub-chapters!
+      const isCombinedMultiChapterName = /,|\b(?:de\s+auc|function\s+itf|fund(?:amental)?\s+of\s+(?:algebra|geometry)|elasticity\s+te\s+calorimetry)\b/i.test(cleanPdfStem);
+
       let chapter = '';
-      const topicMatch = sampleText.match(/Topic\s*:\s*([^\n]{3,60})/i);
-      const topicMatchRes = topicMatch ? matchCanonicalJeeChapter(topicMatch[1], subject) : null;
-      const fileMatchRes = pdfName ? matchCanonicalJeeChapter(pdfName, subject) : null;
-      const headerMatchRes = (!topicMatchRes && !fileMatchRes && sampleText) ? matchCanonicalJeeChapter(sampleText.slice(0, 400), subject) : null;
+      const topicMatch = cleanSampleText.match(/Topic\s*:\s*([^\n]{3,60})/i);
+      const topicMatchRes = (!isCombinedMultiChapterName && topicMatch) ? matchCanonicalJeeChapter(topicMatch[1], subject) : null;
+      const fileMatchRes = (!isCombinedMultiChapterName && pdfName) ? matchCanonicalJeeChapter(pdfName, subject) : null;
+      const headerMatchRes = (!isCombinedMultiChapterName && !topicMatchRes && !fileMatchRes && cleanSampleText)
+        ? matchCanonicalJeeChapter(cleanSampleText.slice(0, 400), subject)
+        : null;
       const chosenMatch = fileMatchRes || topicMatchRes || headerMatchRes;
 
       if (chosenMatch) {
         chapter = chosenMatch.chapter;
         if (!subject) subject = chosenMatch.subject;
-      } else if (topicMatch) {
+      } else if (topicMatch && !isCombinedMultiChapterName) {
         chapter = topicMatch[1].replace(/\s+/g, ' ').trim();
-      } else if (pdfName) {
-        chapter = pdfName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      } else if (cleanPdfStem) {
+        // Title-case clean custom chapter name (auto-created under detected subject when saved)
+        chapter = cleanPdfStem
+          .split(' ')
+          .map((w) => (/^(?:de|auc|itf|te|qe|bt|sns|gr|grp|shm|com|emi|ac|emw|3d|2d|lcd|aod|sot|pot)$/i.test(w) ? w.toUpperCase() : (w.length > 2 ? w[0].toUpperCase() + w.slice(1) : w)))
+          .join(' ');
+        if (!subject) {
+          const fallbackMatch = matchCanonicalJeeChapter(cleanPdfStem, '');
+          if (fallbackMatch) subject = fallbackMatch.subject;
+        }
       }
       const canonicalChapter = chosenMatch ? chosenMatch.chapter : '';
       return { subject, moduleType, chapter, canonicalChapter };
@@ -9882,13 +10034,18 @@
       try {
 
       const cleanAnsCell = (raw) => {
-        let s = String(raw || '').replace(/[–—−]/g, '-').trim().toUpperCase();
-        // Handle dual-key answer labels -> extract primary answer value
-        const ntaAllen = s.match(/ALLEN\s*:\s*([A-D0-9\.\-,]+)/i);
-        if (ntaAllen) return ntaAllen[1].trim();
-        const ntaOnly = s.match(/NTA\s*:\s*([A-D0-9\.\-,]+)/i);
-        if (ntaOnly) return ntaOnly[1].trim();
-        return s.replace(/\s+/g, '');
+        let s = String(raw || '').replace(/[–—−]/g, '-').replace(/\s+/g, ' ').trim();
+        if (/^(?:drop|dropped|bonus|all|mta)$/i.test(s)) return 'BONUS';
+        const byDual = s.match(/BY\s*NTA\s*\(?([^\)]+)\)?\s*BY\s*ALLEN\s*\(?([^\)]+)\)?/i);
+        if (byDual) return `${byDual[1].trim()} or ${byDual[2].trim()}`.toUpperCase();
+        const ntaAllen = s.match(/ALLEN\s*[:\(]\s*([A-D0-9\.\-,\s]+?)\)?(?:$|\s)/i);
+        if (ntaAllen) return ntaAllen[1].trim().toUpperCase();
+        const ntaOnly = s.match(/NTA\s*[:\(]\s*([A-D0-9\.\-,\s]+?)\)?(?:$|\s)/i);
+        if (ntaOnly) return ntaOnly[1].trim().toUpperCase();
+        if (/\b(?:or|to)\b/i.test(s)) {
+          return s.replace(/\s*\b(or|to)\b\s*/gi, (_, kw) => ` ${kw.toLowerCase()} `).trim();
+        }
+        return s.toUpperCase().replace(/\s+/g, '');
       };
 
       for (const pNum of pageList) {
@@ -9951,22 +10108,39 @@
               }
               ocrCtx.putImageData(imgData, 0, 0);
               const ocrRes = await ocrWorker.recognize(ocrCanvas);
-              const rawOcr = String(ocrRes?.data?.text || '');
-              const ocrLines = rawOcr
-                .split(/\r?\n/)
-                .map((s) => s
-                  .replace(/[\[\{]/g, '(')
-                  .replace(/[\]\}]/g, ')')
-                  .replace(/\(\s*[©¢]\s*\)/g, '(C)')
-                  .replace(/\(\s*(?:CO|C0|©0|C\.)\s*\)/gi, '(C)')
-                  .replace(/(\b\d{1,3})\s*[,:]\s*(?=\([A-D0-9])/g, '$1. ')
-                  .replace(/(\b\d{1,3})\s+\./g, '$1.')
-                  .replace(/\s+/g, ' ')
-                  .trim())
-                .filter(Boolean);
-              ocrLines.forEach((ln, idx) => {
-                items.push({ str: ln, x: 20, y: 30 + idx * 24, w: 400 });
-              });
+              const ocrWords = Array.isArray(ocrRes?.data?.words) ? ocrRes.data.words : [];
+              const scaleRatio = 1.5 / 2.5;
+              let addedWordBoxes = 0;
+              for (const wd of ocrWords) {
+                const rawW = String(wd?.text || '').trim();
+                if (!rawW || !wd.bbox) continue;
+                const cleanW = rawW
+                  .replace(/[©¢]/g, 'C')
+                  .replace(/^\(\s*(?:CO|C0|C\.)\s*\)$/i, '(C)');
+                const bx0 = wd.bbox.x0 * scaleRatio;
+                const by0 = wd.bbox.y0 * scaleRatio;
+                const bw = Math.max(4, (wd.bbox.x1 - wd.bbox.x0) * scaleRatio);
+                items.push({ str: cleanW, x: bx0, y: by0, w: bw });
+                addedWordBoxes++;
+              }
+              if (addedWordBoxes < 8) {
+                const rawOcr = String(ocrRes?.data?.text || '');
+                const ocrLines = rawOcr
+                  .split(/\r?\n/)
+                  .map((s) => s
+                    .replace(/[\[\{]/g, '(')
+                    .replace(/[\]\}]/g, ')')
+                    .replace(/\(\s*[©¢]\s*\)/g, '(C)')
+                    .replace(/\(\s*(?:CO|C0|©0|C\.)\s*\)/gi, '(C)')
+                    .replace(/(\b\d{1,3})\s*[,:]\s*(?=\([A-D0-9])/g, '$1. ')
+                    .replace(/(\b\d{1,3})\s+\./g, '$1.')
+                    .replace(/\s+/g, ' ')
+                    .trim())
+                  .filter(Boolean);
+                ocrLines.forEach((ln, idx) => {
+                  items.push({ str: ln, x: 20, y: 30 + idx * 24, w: 400 });
+                });
+              }
               isOcrPage = true;
             }
           } catch (ocrErr) {
@@ -10090,8 +10264,9 @@
           return false;
         };
 
+        let lastSubjectiveQNum = 0;
         // Helper to flush inline subjective answer key rows using 2D bounding boxes (preserves stacked fractions, m/s², AND crops crisp visual snippets!)
-        const parseInlineSubjectiveRows = async (startIdx) => {
+        const parseInlineSubjectiveRows = async (startIdx, prevLastQNum = 0) => {
           const allSubItems = [];
           let endIdx = startIdx;
           const footerNoiseRe = /^(?:node06\\|\$\/\/\(|ALLEN|®|E$|\d{1,3}E$)/i;
@@ -10121,20 +10296,41 @@
             await page.render({ canvasContext: pCtx, viewport: vp }).promise;
           } catch { pageCanvas = null; }
 
-          // Find sequential numbered markers "1.", "2.", ..., "28."
+          // Find sequential numbered markers "1.", "2.", ..., "60." (handles continuation pages starting at e.g. 41. AND multiple markers packed in one text run like "1. 80 2. 3 3. 3")
           const sortedForMarkers = [...allSubItems].sort((a, b) => a.y - b.y || a.x - b.x);
           const markers = [];
           for (const it of sortedForMarkers) {
+            const multiHits = Array.from(it.str.matchAll(/(?:^|\s)(\d{1,3})\.(?=\s|$)/g));
+            if (multiHits.length >= 2) {
+              const totalLen = Math.max(1, it.str.length);
+              for (let mi = 0; mi < multiHits.length; mi++) {
+                const mh = multiHits[mi];
+                const qn = parseInt(mh[1], 10);
+                const expectedNext = markers.length === 0 ? (prevLastQNum > 0 ? prevLastQNum + 1 : 1) : markers[markers.length - 1].qNum + 1;
+                const firstOk = markers.length === 0 && (prevLastQNum > 0 ? (qn >= prevLastQNum && qn <= prevLastQNum + 6) : qn <= 10);
+                const nextOk = markers.length > 0 && qn >= expectedNext && qn <= expectedNext + 4;
+                if (qn >= 1 && qn <= 200 && (firstOk || nextOk)) {
+                  const valStart = mh.index + mh[0].length;
+                  const valEnd = mi + 1 < multiHits.length ? multiHits[mi + 1].index : it.str.length;
+                  const fracX = it.x + (mh.index / totalLen) * (it.w || 80);
+                  markers.push({ qNum: qn, x: fracX, y: it.y, inlineRest: it.str.slice(valStart, valEnd).trim() });
+                }
+              }
+              continue;
+            }
             const m = it.str.match(/^(\d{1,3})\.$/);
             const mInline = !m && it.str.match(/^(\d{1,3})\.\s+(.+)$/);
             if (m || mInline) {
               const qn = parseInt((m || mInline)[1], 10);
-              const expectedNext = markers.length === 0 ? 1 : markers[markers.length - 1].qNum + 1;
-              if (qn >= 1 && qn <= 200 && (markers.length === 0 ? qn <= 5 : (qn >= expectedNext && qn <= expectedNext + 3))) {
+              const expectedNext = markers.length === 0 ? (prevLastQNum > 0 ? prevLastQNum + 1 : 1) : markers[markers.length - 1].qNum + 1;
+              const firstOk = markers.length === 0 && (prevLastQNum > 0 ? (qn >= prevLastQNum && qn <= prevLastQNum + 6) : qn <= 10);
+              const nextOk = markers.length > 0 && qn >= expectedNext && qn <= expectedNext + 4;
+              if (qn >= 1 && qn <= 200 && (firstOk || nextOk)) {
                 markers.push({ qNum: qn, x: it.x, y: it.y, inlineRest: mInline ? mInline[2] : '' });
               }
             }
           }
+          if (markers.length > 0) lastSubjectiveQNum = markers[markers.length - 1].qNum;
           if (markers.length === 0) return endIdx;
 
           // Group markers into visual horizontal bands (markers within 14px Y belong to the same row band)
@@ -10255,16 +10451,112 @@
           return endIdx;
         };
 
+        let lastEmittedBatch = null;
+        let handledContinuationSubj = false;
         for (let i = 0; i < rows.length; i++) {
+          if (!handledContinuationSubj && /^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName || '')) {
+            const rtTrim = rows[i].text.trim();
+            const isHeaderNoise = !rtTrim || /^(?:node\d+\\|\$\/\/\(|ALLEN|®|E$|\d{1,3}E$|JEE[-\s]*Physics|JEE[-\s]*Math|JEE[-\s]*Chem)/i.test(rtTrim) || rtTrim.length < 2;
+            if (!isHeaderNoise) {
+              handledContinuationSubj = true;
+              if (!normalizeSectionName(rtTrim) && !/^(?:Q\.?|Que\.?|Q\s*No\.?)\b/i.test(rtTrim) && /^\d{1,3}\.\s+\S/.test(rtTrim)) {
+                i = await parseInlineSubjectiveRows(i, lastSubjectiveQNum);
+                continue;
+              }
+            }
+          }
           const rText = rows[i].text;
-          const switched = detectSection(rText);
+          let combinedSecText = rText;
+          let consumedNextSubLine = false;
+          // Handle wrapped two-line section headers: "SECTION-I" on row i followed by "(iii)" on row i+1
+          if (i + 1 < rows.length && /^(?:SECTION|PART)\b\s*[-–—:]?\s*(?:[IVX]+|\d+)\s*$/i.test(rText.trim()) && /^\(\s*(?:[ivx]+|\d+)\s*\)$/i.test(rows[i + 1].text.trim())) {
+            combinedSecText = `${rText.trim()} ${rows[i + 1].text.trim()}`;
+            consumedNextSubLine = true;
+          }
+          const switched = detectSection(combinedSecText);
+          if (consumedNextSubLine) { i++; continue; }
 
-          // If we are inside EXERCISE-S / EXERCISE-S-1 / EXERCISE-S-2 (Subjective) and the next rows are inline numbered answers (no Que./Ans. grid)
-          if (switched && /^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName || '')) {
-            const hasGridAhead = rows.slice(i + 1, i + 4).some((r) => /^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(r.items[0]?.str || ''));
-            if (!hasGridAhead) {
-              i = await parseInlineSubjectiveRows(i + 1);
+          // Retroactive merged left-column section label placed vertically BELOW Q. 1..10 / A. (e.g. GRP "SECTION-I (i)" centered between rows 1..10 and 11..20)
+          if (switched && lastEmittedBatch && lastEmittedBatch.entries.length > 0) {
+            const normSwitched = normalizeSectionName(combinedSecText);
+            const batchSec = normalizeSectionName(lastEmittedBatch.section || '');
+            const isLeftOnly = rows[i].items.length > 0 && rows[i].items.every((it) => it.x < lastEmittedBatch.leftColEdgeX);
+            if (isLeftOnly && Math.abs(rows[i].y - lastEmittedBatch.ansY) <= 55 && normSwitched && /\([^)]+\)$/.test(normSwitched) && (!batchSec || batchSec === normSwitched.replace(/\s*\([^)]+\)$/, ''))) {
+              for (const be of lastEmittedBatch.entries) {
+                be.section = normSwitched;
+                be.sectionIdx = currentSectionIdx;
+              }
+              lastEmittedBatch = null;
               continue;
+            }
+          }
+
+          // If we are inside EXERCISE-S / EXERCISE-O / EXERCISE-JM / EXERCISE-JA and the next rows are inline numbered answers (no Que./Ans. grid, e.g. St line EXERCISE # O-4)
+          if (switched && /^EXERCISE-(?:S|O|JM|JA)(?:-\d+)?$/i.test(currentSectionName || '')) {
+            const hasGridAhead = rows.slice(i + 1, i + 4).some((r) => /^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(r.items[0]?.str || '') || /^(?:Q\.?|Que\.?)\s*\d/i.test(r.text.trim()));
+            const hasNumberedInlineAhead = rows.slice(i + 1, i + 4).some((r) => /^1\.\s+\S/.test(r.text.trim()));
+            if (!hasGridAhead && (/^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName) || hasNumberedInlineAhead)) {
+              const beforeLen = entries.length;
+              lastSubjectiveQNum = 0;
+              i = await parseInlineSubjectiveRows(i + 1, 0);
+              if (!/^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName)) {
+                for (let ei = beforeLen; ei < entries.length; ei++) entries[ei].isSubjectiveKey = false;
+              }
+              continue;
+            }
+          }
+
+          // Matrix Match sub-table: row with A B C D or (A) (B) (C ) (D) headers followed by P/Q/R/S/T values and Q.N / bare N below or beside it
+          const abcdItems = rows[i].items.filter((it) => /^\(?\s*[A-D]\s*\)?$/i.test(it.str.trim()));
+          if (!switched && abcdItems.length === 4 && abcdItems.map((it) => it.str.replace(/[\(\)\s]/g, '').toUpperCase()).join('') === 'ABCD' && i + 1 < rows.length) {
+            const valRow = rows[i + 1];
+            const valToks = valRow.items.filter((it) => /^[P-T](?:\s*,\s*[P-T])*$/i.test(it.str.trim()));
+            if (valToks.length >= 4) {
+              const findQNumInRow = (rObj) => {
+                if (!rObj) return [];
+                const found = [];
+                for (const m of rObj.text.matchAll(/(?:Q\.?|Que\.?)\s*(\d{1,3})\b/gi)) {
+                  found.push(parseInt(m[1], 10));
+                }
+                if (found.length === 0) {
+                  for (const it2 of rObj.items) {
+                    const mBare = it2.str.trim().match(/^(\d{1,3})$/);
+                    if (mBare) found.push(parseInt(mBare[1], 10));
+                    const mGlued = !mBare && it2.str.trim().match(/^[P-T](\d{1,3})$/i);
+                    if (mGlued) found.push(parseInt(mGlued[1], 10));
+                  }
+                }
+                return found;
+              };
+              let matQNums = findQNumInRow(rows[i]);
+              let consumedEnd = i + 1;
+              if (matQNums.length === 0) matQNums = findQNumInRow(rows[i + 1]);
+              if (matQNums.length === 0 && i + 2 < rows.length) {
+                const belowQs = findQNumInRow(rows[i + 2]);
+                if (belowQs.length > 0 && Math.abs(rows[i + 2].y - valRow.y) <= 36) {
+                  matQNums = belowQs;
+                  consumedEnd = i + 2;
+                }
+              }
+              if (matQNums.length === 0 && i - 1 >= 0) {
+                const aboveQs = findQNumInRow(rows[i - 1]);
+                if (aboveQs.length > 0 && Math.abs(rows[i].y - rows[i - 1].y) <= 36) matQNums = aboveQs;
+              }
+              if (matQNums.length >= 1) {
+                const pairStr = ['A', 'B', 'C', 'D'].map((ltr, idx2) => `${ltr}->${valToks[idx2].str.trim().toUpperCase().replace(/\s+/g, '')}`).join('; ');
+                entries.push({
+                  sectionIdx: currentSectionIdx,
+                  section: currentSectionName,
+                  partSubject: currentPartSubject,
+                  sectionPos: nextPartSecPos(currentPartSubject, currentSectionName),
+                  testGroup: pageTestGroup,
+                  qNum: matQNums[0],
+                  answer: pairStr,
+                  solutionPageNum: pNum
+                });
+                i = consumedEnd;
+                continue;
+              }
             }
           }
 
@@ -10299,7 +10591,7 @@
 
           const qLabelTok = rows[i].items.find((it) => /^(Q\.?|Que\.?|Q\s*No\.?)$/i.test(it.str));
           const minColX = qLabelTok ? qLabelTok.x + 4 : -Infinity;
-          const nums = rows[i].items.filter((it) => it.x >= minColX && /^\d{1,3}$/.test(it.str));
+          const nums = rows[i].items.filter((it) => it.x >= minColX && /^\d{1,3}(?:\s*\([a-z]\))?$/i.test(it.str.trim()));
           const hasQLabel = !!qLabelTok;
 
           if (nums.length >= 1 && (hasQLabel || nums.length >= 3)) {
@@ -10342,7 +10634,7 @@
             const isValidAnsItem = (it) => {
               if (it.x < ansMinX) return false;
               if (/^(A\.|Ans\.?|Answer\.?|Q\.?|Que\.?)$/i.test(it.str)) return false;
-              return /^[A-DP-T0-9\.\-,;>→:–—−\(\)\s]+$/i.test(it.str) || /^(?:NTA|Allen)\s*:?/i.test(it.str);
+              return /^(?:\b(?:or|to|by|nta|allen|drop|dropped|bonus|all|mta)\b|[A-DP-T0-9\.\-,;>→:–—−\(\)\[\]\s])+$/i.test(it.str);
             };
 
             if (ansLabelIdx !== -1) {
@@ -10391,6 +10683,19 @@
               for (const rIdx of bandRowIndices) {
                 const rowToks = rows[rIdx].items.filter(isValidAnsItem);
                 for (const it of rowToks) {
+                  const cleanStr = it.str.trim();
+                  // Split glued multi-correct option strings with zero spaces (e.g. "A,CA,CB,CA,CA,CA,BA,C,D" in 03 GR COM Collision)
+                  if (/^(?:[A-D](?:,[A-D])*){2,}$/.test(cleanStr) && /[A-D][A-D]/.test(cleanStr)) {
+                    const gluedParts = cleanStr.split(/(?<=[A-D])(?=[A-D])/);
+                    const spannedCols = [];
+                    for (let k = 0; k < nums.length; k++) {
+                      if (colCenters[k] >= it.x - 14 && colCenters[k] <= it.x + (it.w || 0) + 14) spannedCols.push(k);
+                    }
+                    if (spannedCols.length >= 2 && gluedParts.length === spannedCols.length) {
+                      for (let g = 0; g < gluedParts.length; g++) buckets[spannedCols[g]].push(gluedParts[g]);
+                      continue;
+                    }
+                  }
                   const tx = it.x + (it.w || 0) / 2;
                   let colIdx = -1;
                   for (let k = 0; k < nums.length; k++) {
@@ -10409,11 +10714,12 @@
                 }
               }
 
+              const batchCreated = [];
               for (let k = 0; k < nums.length; k++) {
                 if (buckets[k].length === 0) continue;
                 const hasMatrixTok = buckets[k].some((s) => /[A-DP-T]\s*(?:->|→|:|-|–|—|−)\s*[A-DP-T]/i.test(s));
                 const cellStr = buckets[k].join(hasMatrixTok ? '; ' : ' ');
-                entries.push({
+                const newEnt = {
                   sectionIdx: currentSectionIdx,
                   section: currentSectionName,
                   partSubject: currentPartSubject,
@@ -10422,8 +10728,16 @@
                   qNum: parseInt(nums[k].str, 10),
                   answer: cleanAnsCell(cellStr),
                   solutionPageNum: pNum
-                });
+                };
+                entries.push(newEnt);
+                batchCreated.push(newEnt);
               }
+              lastEmittedBatch = {
+                entries: batchCreated,
+                section: currentSectionName,
+                leftColEdgeX,
+                ansY: ansLabelIdx !== -1 ? rows[ansLabelIdx].y : rows[bandRowIndices[0]].y
+              };
               i = bandRowIndices[bandRowIndices.length - 1];
             }
           }
@@ -10520,13 +10834,18 @@
             && (!ent.partSubject || (s.subject || '').toLowerCase() === ent.partSubject.toLowerCase())
             && normalizeSectionName(s.section) === entNormSec
             && (s.origQNum || s.qNum) === ent.qNum);
-          // 1b. Parent-section fallback (e.g. SECTION-I (iv) -> SECTION-I) if sub-section parens were missing on one side
-          if (!target && /\([^)]+\)$/.test(entNormSec)) {
+          // 1b. Bidirectional parent-section fallback (e.g. SECTION-I (iv) <-> SECTION-I) if sub-section parens were missing on either side
+          if (!target) {
             const baseSec = entNormSec.replace(/\s*\([^)]+\)$/, '');
-            target = orderedStaged.find((s) => !usedQNums.has(s.qNum)
-              && (!ent.partSubject || (s.subject || '').toLowerCase() === ent.partSubject.toLowerCase())
-              && normalizeSectionName(s.section).replace(/\s*\([^)]+\)$/, '') === baseSec
-              && (s.origQNum || s.qNum) === ent.qNum);
+            target = orderedStaged.find((s) => {
+              if (usedQNums.has(s.qNum)) return false;
+              if (ent.partSubject && (s.subject || '').toLowerCase() !== ent.partSubject.toLowerCase()) return false;
+              if ((s.origQNum || s.qNum) !== ent.qNum) return false;
+              const sNorm = normalizeSectionName(s.section);
+              if (!sNorm) return false;
+              const oneHasParens = /\([^)]+\)$/.test(entNormSec) || /\([^)]+\)$/.test(sNorm);
+              return oneHasParens && sNorm.replace(/\s*\([^)]+\)$/, '') === baseSec;
+            });
           }
           // 1c. Global qNum match within same section (when questions restart 1..5 in Section-II while Answer Key uses 21..25)
           if (!target) {
@@ -11329,7 +11648,11 @@
               activeSectionName = '';
             } else {
               const normSec = isLikelyHeaderLine ? normalizeSectionName(txt) : '';
-              if (normSec) activeSectionName = normSec;
+              if (normSec) {
+                const nextTxt = (i + 1 < lines.length) ? lines[i + 1].text : '';
+                const isSubjHdr = /SUBJECTIVE\s*TYPE/i.test(txt) || /SUBJECTIVE\s*TYPE/i.test(nextTxt);
+                activeSectionName = isSubjHdr ? `${normSec} (Subjective)` : normSec;
+              }
             }
             lineSectionMap[i] = activeSectionName;
             linePartSubjMap[i] = activePartSubject;
@@ -11436,6 +11759,33 @@
             const isNotesOrRoughPage = /(?:important\s+notes?|space\s+for\s+rough\s+work|rough\s+work)/i.test(uniqueMeaningfulText) && uniqueMeaningfulText.length < 80;
             const uniqueMeaningfulChars = uniqueMeaningfulText.length;
             if (!isNotesOrRoughPage && uniqueMeaningfulChars < 80) {
+              try {
+                const hdrWorker = await ensureTesseractWorker();
+                if (hdrWorker) {
+                  const stripH = Math.max(80, Math.round(offCanvas.height * 0.24));
+                  const stripC = document.createElement('canvas');
+                  stripC.width = offCanvas.width;
+                  stripC.height = stripH;
+                  const sCtx = stripC.getContext('2d');
+                  sCtx.fillStyle = '#ffffff';
+                  sCtx.fillRect(0, 0, stripC.width, stripC.height);
+                  sCtx.drawImage(offCanvas, 0, 0, offCanvas.width, stripH, 0, 0, stripC.width, stripH);
+                  const hRes = await hdrWorker.recognize(stripC);
+                  const hText = String(hRes?.data?.text || '');
+                  if (/\bANSWER[\s\-]*KEY\b/i.test(hText) && !/\([A-D]\)/.test(hText)) {
+                    skippedAnswerKeyPages++;
+                    continue;
+                  }
+                  for (const hLn of hText.split(/\r?\n/)) {
+                    const ns = normalizeSectionName(hLn.trim());
+                    if (ns) {
+                      activeSectionName = ns;
+                      visualSeqQNum = 1;
+                      break;
+                    }
+                  }
+                }
+              } catch {}
               const vis = detectVisualQuestionBlocksOnCanvas(offCanvas, colLeftPx, colRightPx, visualStartHeaderBottomY);
               if (vis.blocks.length > 0) {
                 visualFallbackPages++;
@@ -11613,9 +11963,12 @@
             const blockText = blockLines.map((l) => l.text).join('\n');
 
             let detectedKey = '';
-            const parenAnsMatch = blockText.match(/(?:Ans(?:wer)?\.?|Correct\s*(?:Option|Answer)?)\s*[:\-\.]?\s*\(\s*([A-DP-T0-9\.\-,>\-\s→]+?)\s*\)/i);
+            const parenAnsMatch = blockText.match(/(?:Ans(?:wer)?\.?|Correct\s*(?:Option|Answer)?)\s*[:\-\.]?\s*\(\s*((?:\b(?:to|or)\b|[A-DP-T0-9\.\-,>\-\s→])+?)\s*\)/i);
             if (parenAnsMatch) {
-              detectedKey = parenAnsMatch[1].replace(/\s+/g, '').toUpperCase();
+              const rawParenVal = parenAnsMatch[1].replace(/\s+/g, ' ').trim();
+              detectedKey = /\b(?:to|or)\b/i.test(rawParenVal)
+                ? rawParenVal.replace(/\s*\b(to|or)\b\s*/gi, (_, kw) => ` ${kw.toLowerCase()} `)
+                : rawParenVal.replace(/\s+/g, '').toUpperCase();
             } else {
               const keyMatch = blockText.match(/(?:Ans(?:wer)?|Correct\s*(?:Option|Answer)?)\s*[:\-\.]\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?)(?=\s|$|[,\.;\)])/);
               if (keyMatch) {
@@ -11864,7 +12217,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         }
         const lineTexts = byY.map((r) => r.parts.join(' ').replace(/\s+/g, ' ').trim());
         const hasHdr = lineTexts.some((t) => t.length <= 100 && ansHdrRe.test(t));
-        const hasQueRow = lineTexts.some((t) => /^(?:Q\.?|Que\.?|Q\s*No\.?)\s+\d{1,3}\b/i.test(t));
+        const hasQueRow = lineTexts.some((t) => /^(?:Q\.?|Que\.?|Q\s*No\.?)\s*\d{1,3}/i.test(t));
         const hasAnsRow = lineTexts.some((t) => /^(?:A\.|Ans\.?|Answer\.?)\s+[A-DP-T0-9]/i.test(t));
         const hasWorkedSolHdr = lineTexts.slice(0, 12).some((t) => /\b(?:HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?|HINTS?\s*(?:&|AND)\s*SOLUTIONS?)\b|^SOLUTIONS?(?:\s+|$)/i.test(t));
         const hasSolLine = lineTexts.some((t) => /^Sol(?:ution)?\.\s+/i.test(t));
@@ -11896,6 +12249,45 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
           }
         }
         return [...detSet].sort((a, b) => a - b);
+      }
+      // Offline Scanned Answer Key Probe: if no text-based AK pages were found, check the last scanned pages with Tesseract.js
+      try {
+        const scannedTrailing = [];
+        const probeLimit = Math.min(total, 6);
+        for (let p = total; p >= Math.max(1, total - probeLimit + 1); p--) {
+          const pg = await pdfDoc.getPage(p);
+          const tc = await pg.getTextContent();
+          const cleanTxt = tc.items.map((i) => (i.str || '').trim()).filter((s) => s && !/^(?:\$\/\/\(1|®|ALLEN|E$|node\d+\\)/i.test(s)).join('');
+          if (cleanTxt.length < 25) scannedTrailing.push(p);
+        }
+        if (scannedTrailing.length > 0) {
+          const ocrW = await ensureTesseractWorker();
+          if (ocrW) {
+            let firstAkScanned = 0;
+            for (const p of scannedTrailing.sort((a, b) => a - b)) {
+              const pg = await pdfDoc.getPage(p);
+              const vp = pg.getViewport({ scale: 1.4 });
+              const c = document.createElement('canvas');
+              c.width = Math.round(vp.width);
+              c.height = Math.round(vp.height * 0.45);
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, c.width, c.height);
+              await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+              const res = await ocrW.recognize(c);
+              const txt = String(res?.data?.text || '');
+              if (/\b(?:ANSWER[\s\-]*KEY|KEY\s*TO\s*QUESTIONS)\b/i.test(txt) || (/\b(?:Que\.?|Q\.?)\s*\d/i.test(txt) && /\b(?:Ans\.?|A\.)\s*[A-D0-9]/i.test(txt))) {
+                firstAkScanned = p;
+                break;
+              }
+            }
+            if (firstAkScanned > 0) {
+              for (let p = firstAkScanned; p <= total; p++) detected.push(p);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Scanned Answer Key trailing probe failed:', err);
       }
       return detected;
     }
@@ -11958,7 +12350,21 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
 
     async function runAutoOfflineSolutionMatch(opts = {}) {
       return runWithBackgroundKeepAlive('Matching Solutions', async () => {
-        return await _runAutoOfflineSolutionMatchImpl(opts);
+        const res = await _runAutoOfflineSolutionMatchImpl(opts);
+        const extras = Array.isArray(state.extraSolutionFiles) ? state.extraSolutionFiles : [];
+        if (extras.length > 0 && !opts._isExtraPass) {
+          for (let ei = 0; ei < extras.length; ei++) {
+            const ef = extras[ei];
+            try {
+              const eBuf = new Uint8Array(await ef.arrayBuffer());
+              await loadPdfBytesIntoSlot(eBuf, ef.name || `solutions_${ei + 2}.pdf`, 'solutions');
+              await _runAutoOfflineSolutionMatchImpl({ ...opts, closeModal: ei === extras.length - 1 ? opts.closeModal : false, quietIfNone: true, _isExtraPass: true });
+            } catch (err) {
+              console.warn('Extra Solution PDF match failed:', ef?.name, err);
+            }
+          }
+        }
+        return res;
       });
     }
     async function _runAutoOfflineSolutionMatchImpl({ closeModal = true, quietIfNone = false, onProgress = null } = {}) {
@@ -17611,9 +18017,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
         syncSolMatcherModalUI();
       });
       document.getElementById('sol-pdf-input').addEventListener('change', async (e) => {
-        if (e.target.files?.[0]) {
-          await handleFileUpload(e.target.files[0], 'solutions');
+        const files = Array.from(e.target.files || []);
+        if (files.length > 0) {
+          state.extraSolutionFiles = files.slice(1);
+          await handleFileUpload(files[0], 'solutions');
           syncSolMatcherModalUI();
+          if (files.length > 1) {
+            showToast(`Loaded ${files.length} Solution/Key PDFs — all ${files.length} will be matched automatically!`, 'info');
+          }
         }
       });
       document.getElementById('run-sol-matcher-btn').addEventListener('click', runAutoMatchSolutions);
@@ -22115,7 +22526,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.54';
+      const CURRENT_APP_VERSION = 'v2.57';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -22952,6 +23363,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
       let connectPromise = null;
       let autoReconnectTimer = null;
       let reconnectAttempts = 0;
+      let lastRelayError = '';
+      let lastRelayErrorType = '';
       let activePeerUnavailableCb = null;
       const P2P_ICE_CONFIG = {
         iceCandidatePoolSize: 10,
@@ -23061,18 +23474,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
       }
 
+      let _p2pEtaStartMs = 0;
       function setProgressUI(visible, title = '', pct = 0, detail = '') {
         const box = document.getElementById('p2p-progress-box');
         if (!box) return;
         box.classList.toggle('hidden', !visible);
-        if (!visible) return;
+        if (!visible) { _p2pEtaStartMs = 0; return; }
         const tEl = document.getElementById('p2p-progress-title');
         const pEl = document.getElementById('p2p-progress-pct');
         const bEl = document.getElementById('p2p-progress-bar');
         const dEl = document.getElementById('p2p-progress-detail');
         if (tEl) tEl.textContent = title;
         const safePct = Math.max(0, Math.min(100, Math.round(pct)));
-        if (pEl) pEl.textContent = `${safePct}%`;
+        if (!_p2pEtaStartMs || safePct <= 5) _p2pEtaStartMs = Date.now();
+        let etaStr = '';
+        if (safePct >= 8 && safePct < 99) {
+          const elapsedSec = (Date.now() - _p2pEtaStartMs) / 1000;
+          if (elapsedSec >= 1.5) etaStr = formatEtaSeconds((elapsedSec / safePct) * (100 - safePct));
+        }
+        if (pEl) pEl.textContent = etaStr ? `${safePct}% • ${etaStr}` : `${safePct}%`;
         if (bEl) bEl.style.width = `${safePct}%`;
         if (dEl) dEl.textContent = detail;
       }
@@ -23491,6 +23911,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
         renderTestsHub();
       }
 
+      async function probeRelayReachability() {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 4500);
+          await fetch('https://0.peerjs.com/peerjs/id?ts=' + Date.now(), { mode: 'cors', cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(t);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
       function scheduleAutoReconnect() {
         if (autoReconnectTimer) return;
         if (!navigator.onLine) {
@@ -23499,16 +23931,20 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
         const modalOpen = !document.getElementById('p2p-sync-modal')?.classList.contains('hidden');
         if (!modalOpen && getPairedDevices().length === 0) return;
-        if (reconnectAttempts >= 6) {
-          setStatusUI('error', 'Disconnected from relay — tap Reconnect');
+        if (reconnectAttempts >= 4) {
+          const reason = lastRelayError ? ` (${lastRelayError})` : '';
+          setStatusUI('error', `Relay failed${reason} — lower Brave Shields / check Wi-Fi or tap Reconnect`);
           return;
         }
-        const delayMs = Math.min(20000, 1500 * Math.pow(2, reconnectAttempts));
+        const delayMs = lastRelayErrorType === 'unavailable-id'
+          ? 5000
+          : Math.min(16000, 1500 * Math.pow(2, reconnectAttempts));
         reconnectAttempts++;
-        setStatusUI('connecting', `Reconnecting to signaling relay (${reconnectAttempts}/6)...`);
+        const reasonSuffix = lastRelayError ? ` [${lastRelayError}]` : '';
+        setStatusUI('connecting', `Reconnecting to relay (${reconnectAttempts}/4)${reasonSuffix}...`);
         autoReconnectTimer = setTimeout(() => {
           autoReconnectTimer = null;
-          if (!peerReady && navigator.onLine) ensurePeerConnected({ forceFresh: false });
+          if (!peerReady && navigator.onLine) ensurePeerConnected({ forceFresh: lastRelayErrorType === 'unavailable-id' });
         }, delayMs);
       }
 
@@ -23590,6 +24026,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
             clearTimeout(timeout);
             peerReady = true;
             reconnectAttempts = 0;
+            lastRelayError = '';
+            lastRelayErrorType = '';
             setStatusUI('ready', 'Ready & Listening — keep ForgePrep open on both devices');
             done(p);
           });
@@ -23603,16 +24041,24 @@ CRITICAL RULES FOR ZERO MISTAKES:
             }
             if (err?.type === 'unavailable-id') {
               peerReady = false;
-              setStatusUI('error', 'Device ID busy (close duplicate ForgePrep tab or wait 3s & tap Reconnect)');
+              lastRelayErrorType = 'unavailable-id';
+              lastRelayError = 'ID held by previous tab';
+              setStatusUI('error', 'Device ID busy (close other ForgePrep tab or wait 5s)');
               done(null);
               return;
             }
-            const msg = err?.type === 'peer-unavailable'
-              ? 'Other device is offline or ForgePrep is closed on it'
-              : `Relay error (${err?.type || 'network'}) — check internet / Brave Shields`;
             if (err?.type !== 'peer-unavailable') {
               peerReady = false;
-              setStatusUI('error', msg);
+              lastRelayErrorType = err?.type || 'network';
+              lastRelayError = err?.type ? `${err.type}` : 'network blocked';
+              setStatusUI('error', `Relay error (${lastRelayError}) — checking connection...`);
+              probeRelayReachability().then((reachable) => {
+                if (peerReady || peerInstance !== p) return;
+                if (!reachable) {
+                  lastRelayError = '0.peerjs.com blocked/unreachable';
+                  setStatusUI('error', '0.peerjs.com blocked on this browser/Wi-Fi — lower Brave Shields or use Export/Import');
+                }
+              });
             }
             done(peerReady ? p : null);
           });
@@ -24128,6 +24574,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       document.getElementById('p2p-reconnect-btn')?.addEventListener('click', () => {
         reconnectAttempts = 0;
+        lastRelayError = '';
+        lastRelayErrorType = '';
         peerReady = false;
         ensurePeerConnected({ forceFresh: true });
       });
@@ -24240,6 +24688,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
       });
       window.addEventListener('focus', maybeAutoReconnectP2p);
       window.addEventListener('online', maybeAutoReconnectP2p);
+      window.addEventListener('pagehide', () => {
+        try {
+          if (peerInstance && !peerInstance.destroyed) peerInstance.destroy();
+        } catch {}
+      });
     })();
 
 
@@ -24288,8 +24741,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
       function normalizeStemForPairing(name) {
         return String(name || '')
           .replace(/\.pdf$/i, '')
+          .replace(/^\s*\d{1,2}\s*\.\s*/i, ' ')
+          .replace(/(?:^|[\s_\-\.])(?:O\s*[-_]?\s*[1-4]?|S\s*[-_]?\s*[1-2]?|JM|JA|JEE\s*[-_]?\s*(?:MAIN|ADV(?:ANCED)?))\s*[-_\s]+(?:N|E|L|P|C|M)?\s*[-_\s]*(?:Ph|Phy|Physics|Ch|Chem|Chemistry|Ma|Math|Maths)?(?=[\s_\-\.])/gi, ' ')
           .replace(SOL_TOKEN_RE, ' ')
-          .replace(/(?:question[\s_\-]*paper|questions?|q[\s_\-]*paper|qp|paper|cleaned|clean|final|new|copy)/gi, ' ')
+          .replace(/\b(?:question[\s_\-]*paper|questions?|q[\s_\-]*paper|qp|paper|cleaned|clean|final|new|copy)\b/gi, ' ')
           .replace(/[_\-\.\(\)\[\]\+\#]+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
@@ -24346,31 +24801,37 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return Math.round(coverage * 60) + shared * 12 + numShared * 25;
       }
 
+      function attachSolnToQueueItem(qItem, file, name) {
+        if (!Array.isArray(qItem.solnFiles)) qItem.solnFiles = [];
+        const cleanName = name || file?.name || 'solutions.pdf';
+        if (!qItem.solnFiles.some((sf) => sf.name === cleanName)) {
+          qItem.solnFiles.push({ file, name: cleanName });
+        }
+        qItem.solnFile = qItem.solnFiles[0]?.file || null;
+        qItem.solnName = qItem.solnFiles.map((sf) => sf.name).join(' + ');
+      }
+
       function tryAutoPairSolutions() {
         const candidates = [];
         for (const sEntry of unlinkedSolns) {
           for (const qItem of queueItems) {
-            if (qItem.status !== 'pending' || qItem.solnFile) continue;
+            if (qItem.status !== 'pending') continue;
             const sc = scorePairMatch(qItem.name, sEntry.name);
-            if (sc > 0) candidates.push({ sEntry, qItem, sc });
+            if (sc >= 35) candidates.push({ sEntry, qItem, sc });
           }
         }
         candidates.sort((a, b) => b.sc - a.sc);
         const usedSolns = new Set();
-        const usedQs = new Set();
         for (const c of candidates) {
-          if (usedSolns.has(c.sEntry.id) || usedQs.has(c.qItem.id)) continue;
-          c.qItem.solnFile = c.sEntry.file;
-          c.qItem.solnName = c.sEntry.name;
+          if (usedSolns.has(c.sEntry.id)) continue;
+          attachSolnToQueueItem(c.qItem, c.sEntry.file, c.sEntry.name);
           usedSolns.add(c.sEntry.id);
-          usedQs.add(c.qItem.id);
         }
         unlinkedSolns = unlinkedSolns.filter((s) => !usedSolns.has(s.id));
 
-        const pendingQs = queueItems.filter((q) => q.status === 'pending' && !q.solnFile);
-        if (pendingQs.length === 1 && unlinkedSolns.length === 1) {
-          pendingQs[0].solnFile = unlinkedSolns[0].file;
-          pendingQs[0].solnName = unlinkedSolns[0].name;
+        const pendingQs = queueItems.filter((q) => q.status === 'pending');
+        if (pendingQs.length === 1 && unlinkedSolns.length >= 1) {
+          for (const us of unlinkedSolns) attachSolnToQueueItem(pendingQs[0], us.file, us.name);
           unlinkedSolns = [];
         }
       }
@@ -24384,13 +24845,21 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return faults;
       }
 
+      let _queueEtaStartMs = 0;
       function setQueueProgress(visible, title = '', pct = 0, detail = '') {
         if (!progBox) return;
         progBox.classList.toggle('hidden', !visible);
-        if (!visible) return;
+        if (!visible) { _queueEtaStartMs = 0; return; }
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (!_queueEtaStartMs || pct <= 0.5) _queueEtaStartMs = Date.now();
+        let etaStr = '';
+        if (pct >= 2 && pct < 99.5) {
+          const elapsedSec = (Date.now() - _queueEtaStartMs) / 1000;
+          if (elapsedSec >= 2) etaStr = formatEtaSeconds((elapsedSec / pct) * (100 - pct));
+        }
         if (progTitle) progTitle.textContent = title;
-        if (progPct) progPct.textContent = `${clamped}%`;
+        if (progPct) progPct.textContent = etaStr ? `${clamped}% • ${etaStr}` : `${clamped}%`;
+        if (etaStr && _bgActiveJobs > 0) setBgProgressTitle(`${clamped}% (${etaStr})`);
         if (progBar) progBar.style.width = `${clamped}%`;
         if (progDet) progDet.textContent = detail;
       }
@@ -24498,16 +24967,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <p class="text-[10px] text-slate-500 truncate">${(it.sizeBytes / (1024 * 1024)).toFixed(2)} MB${it.note ? ' • ' + escapeHtml(it.note) : ''}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                ${!isRunning && it.status === 'pending' && !it.solnFile ? `<button type="button" data-bq-add-soln="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700 text-[10px] font-semibold transition" title="Attach a separate Solutions/Key PDF to this Question PDF">+ Soln</button>` : ''}
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-add-soln="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700 text-[10px] font-semibold transition" title="Attach one or more Solutions/Key PDFs to this Question PDF">+ Soln</button>` : ''}
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeFor(it.status)}">${escapeHtml(it.statusLabel || it.status)}</span>
                 ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-rm="${escapeHtml(it.id)}" class="p-1 text-slate-400 hover:text-rose-600" title="Remove">✕</button>` : ''}
               </div>
             </div>
-            ${it.solnFile ? `
+            ${(Array.isArray(it.solnFiles) && it.solnFiles.length > 0 ? it.solnFiles : (it.solnFile ? [{ file: it.solnFile, name: it.solnName || it.solnFile.name }] : [])).map((sf, sfIdx) => `
               <div class="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[10px] text-emerald-800">
-                <span class="truncate font-semibold">📎 Paired Soln: ${escapeHtml(it.solnName || it.solnFile.name)}</span>
-                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-soln="${escapeHtml(it.id)}" class="text-emerald-700 hover:text-rose-600 font-bold shrink-0" title="Detach Solutions PDF">✕</button>` : ''}
-              </div>` : ''}
+                <span class="truncate font-semibold">📎 Soln ${sfIdx + 1}: ${escapeHtml(sf.name)}</span>
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-soln="${escapeHtml(it.id)}" data-bq-detach-idx="${sfIdx}" class="text-emerald-700 hover:text-rose-600 font-bold shrink-0" title="Detach Solutions PDF">✕</button>` : ''}
+              </div>`).join('')}
           </div>`).join('');
 
         const pendingQs = queueItems.filter((q) => q.status === 'pending');
@@ -24546,7 +25015,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
         listEl.querySelectorAll('[data-bq-detach-soln]').forEach((b) => {
           b.addEventListener('click', () => {
             const it = queueItems.find((x) => x.id === b.dataset.bqDetachSoln);
-            if (it) { it.solnFile = null; it.solnName = ''; }
+            const idx = parseInt(b.dataset.bqDetachIdx || '0', 10);
+            if (it) {
+              if (Array.isArray(it.solnFiles) && it.solnFiles.length > 0) {
+                it.solnFiles.splice(idx, 1);
+                it.solnFile = it.solnFiles[0]?.file || null;
+                it.solnName = it.solnFiles.map((sf) => sf.name).join(' + ');
+              } else {
+                it.solnFile = null; it.solnName = '';
+              }
+            }
             renderQueueList();
           });
         });
@@ -24563,8 +25041,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             const sEntry = unlinkedSolns.find((x) => x.id === sel.dataset.bqLinkSoln);
             const qItem = queueItems.find((x) => x.id === qId);
             if (sEntry && qItem) {
-              qItem.solnFile = sEntry.file;
-              qItem.solnName = sEntry.name;
+              attachSolnToQueueItem(qItem, sEntry.file, sEntry.name);
               unlinkedSolns = unlinkedSolns.filter((x) => x.id !== sEntry.id);
               renderQueueList();
             }
@@ -24645,7 +25122,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
         renderStagedQueue();
         updateDocSwitcherUI();
-        await new Promise((r) => setTimeout(r, 150));
+        await bgYield();
       }
 
       async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, solnName, autoSaveCleanMode = false) {
@@ -24867,16 +25344,26 @@ CRITICAL RULES FOR ZERO MISTAKES:
               const buf = await item.file.arrayBuffer();
               const u8 = new Uint8Array(buf);
               await loadPdfBytesIntoSlot(u8, item.name, 'questions');
-              if (item.solnFile) {
-                setQueueProgress(true, `Loading Soln ${doneCount + 1}/${totalCount}: ${item.solnName || item.solnFile.name}`, ((doneCount + 0.15) / totalCount) * 100, 'Loading paired Solutions PDF...');
-                const solBuf = await item.solnFile.arrayBuffer();
-                await loadPdfBytesIntoSlot(new Uint8Array(solBuf), item.solnName || item.solnFile.name, 'solutions');
-              }
-              setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.3) / totalCount) * 100, 'Auto-cropping questions...');
+              const pairedSolns = (Array.isArray(item.solnFiles) && item.solnFiles.length > 0)
+                ? item.solnFiles
+                : (item.solnFile ? [{ file: item.solnFile, name: item.solnName || item.solnFile.name }] : []);
+              setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.25) / totalCount) * 100, 'Auto-cropping questions...');
               const cropped = await runPatternQuestionCrop('questions', { suppressToast: true });
               if (cropped > 0) {
-                setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking answer keys & solutions...');
-                await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                if (pairedSolns.length === 0) {
+                  setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking embedded answer keys...');
+                  await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                } else {
+                  for (let si = 0; si < pairedSolns.length; si++) {
+                    const sf = pairedSolns[si];
+                    const frac = 0.55 + (0.38 * (si + 1) / pairedSolns.length);
+                    setQueueProgress(true, `Matching Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac) / totalCount) * 100, sf.name);
+                    const solBuf = await sf.file.arrayBuffer();
+                    await loadPdfBytesIntoSlot(new Uint8Array(solBuf), sf.name, 'solutions');
+                    await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                    await bgYield();
+                  }
+                }
               }
               const res = await saveStagedDirectlyFromQueue(destMode, catMode, item.name, item.solnName || '', autoSaveCleanMode);
               if (autoSaveCleanMode) {
@@ -24916,12 +25403,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
 
       rowSolnInput?.addEventListener('change', (e) => {
-        const f = e.target.files?.[0];
-        if (f && pendingRowSolnId) {
+        const files = Array.from(e.target.files || []);
+        if (files.length > 0 && pendingRowSolnId) {
           const it = queueItems.find((x) => x.id === pendingRowSolnId);
           if (it) {
-            it.solnFile = f;
-            it.solnName = f.name || 'solutions.pdf';
+            for (const f of files) attachSolnToQueueItem(it, f, f.name || 'solutions.pdf');
             renderQueueList();
           }
         }
