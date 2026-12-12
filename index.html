@@ -1076,7 +1076,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.7</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.9</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -6465,10 +6465,58 @@
     function formatEtaSeconds(sec) {
       if (!Number.isFinite(sec) || sec <= 0) return '';
       if (sec < 5) return '< 5s left';
-      if (sec < 60) return `~${Math.ceil(sec)}s left`;
-      const m = Math.floor(sec / 60);
-      const s = Math.round(sec % 60);
+      if (sec < 15) return `~${Math.ceil(sec)}s left`;
+      if (sec < 60) {
+        const rounded = Math.ceil(sec / 5) * 5;
+        return rounded >= 60 ? '~1m left' : `~${rounded}s left`;
+      }
+      const step = sec >= 600 ? 10 : 5;
+      const qSec = Math.round(sec / step) * step;
+      const m = Math.floor(qSec / 60);
+      const s = qSec % 60;
       return s > 0 ? `~${m}m ${s}s left` : `~${m}m left`;
+    }
+
+    // Unified low-memory (< 100 bytes) EMA ETA tracker with warmup & spike damping
+    function createEtaTracker({ alpha = 0.3, minUnits = 2, minElapsedMs = 3500 } = {}) {
+      let startMs = 0;
+      let lastMs = 0;
+      let lastUnits = 0;
+      let emaRate = 0; // units per ms
+      let lastDisplayedSec = 0;
+      return {
+        reset(nowMs = performance.now()) {
+          startMs = nowMs;
+          lastMs = nowMs;
+          lastUnits = 0;
+          emaRate = 0;
+          lastDisplayedSec = 0;
+        },
+        update(doneUnits, totalUnits, nowMs = performance.now()) {
+          if (!startMs) this.reset(nowMs);
+          if (totalUnits <= 0 || doneUnits >= totalUnits) return '';
+          const dUnits = doneUnits - lastUnits;
+          const dMs = nowMs - lastMs;
+          if (dUnits > 0 && dMs >= 250) {
+            const instRate = dUnits / dMs;
+            emaRate = emaRate > 0 ? (alpha * instRate + (1 - alpha) * emaRate) : instRate;
+            lastUnits = doneUnits;
+            lastMs = nowMs;
+          }
+          const elapsedMs = nowMs - startMs;
+          if (doneUnits < minUnits || elapsedMs < minElapsedMs || emaRate <= 0) {
+            return elapsedMs >= 1200 ? 'Estimating...' : '';
+          }
+          const avgRate = doneUnits / Math.max(1, elapsedMs);
+          const blendedRate = 0.65 * emaRate + 0.35 * avgRate;
+          let remSec = (totalUnits - doneUnits) / Math.max(1e-9, blendedRate) / 1000;
+          if (lastDisplayedSec > 10 && remSec > lastDisplayedSec * 1.35) {
+            remSec = lastDisplayedSec * 1.25;
+          }
+          lastDisplayedSec = remSec;
+          return formatEtaSeconds(remSec);
+        }
+      };
     }
 
     function bgYield() {
@@ -12010,7 +12058,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.1.7',
+          appVersion: 'v3.1.9',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -15294,8 +15342,9 @@
       return items.length;
     }
 
-    async function generateAiWorkedSolutionsForStaged(apiKey, model, { onlyMissing = true, onProgress = null } = {}) {
-      const targets = state.staged.filter((item) => (!onlyMissing || !item.solution || !item.solution.trim()) && (item.imageDataUrl || item.text));
+    async function generateAiWorkedSolutionsForStaged(apiKey, model, { onlyMissing = true, targetItems = null, onProgress = null } = {}) {
+      const pool = Array.isArray(targetItems) ? targetItems : state.staged;
+      const targets = pool.filter((item) => (!onlyMissing || !item.solution || !item.solution.trim()) && (item.imageDataUrl || item.text));
       if (targets.length === 0) return 0;
 
       const solveSchema = {
@@ -15310,10 +15359,13 @@
       let solvedCount = 0;
       for (let i = 0; i < targets.length; i++) {
         const item = targets[i];
+        if (i > 0) await new Promise((r) => setTimeout(r, 3200));
         if (onProgress) onProgress(i + 1, targets.length, item);
-        const keyHint = item.correctAnswer
-          ? `The official answer key for this question is "${item.correctAnswer}". Verify and write a clear, accurate step-by-step worked solution that arrives at this exact answer.`
-          : `Determine the correct answer ("A"/"B"/"C"/"D" for MCQ, or the exact number for Numerical) and write a clear, concise step-by-step worked solution.`;
+        const keyHint = item.type === 'Subjective'
+          ? `This is a Subjective / proof question. Write a clear, concise step-by-step proof or solution. Leave "correctAnswer" as "" (empty string).`
+          : (item.correctAnswer
+            ? `The official answer key for this question is "${item.correctAnswer}". Verify and write a clear, accurate step-by-step worked solution that arrives at this exact answer.`
+            : `Determine the correct answer ("A"/"B"/"C"/"D" for MCQ, or the exact number for Numerical) and write a clear, concise step-by-step worked solution.`);
 
         const prompt = `You are an expert JEE/NEET/competitive exam tutor. Solve this question step-by-step.
 ${keyHint}
@@ -15708,11 +15760,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
 
     function formatEtaShort(ms) {
       if (!Number.isFinite(ms) || ms <= 600) return '';
-      const totalSec = Math.ceil(ms / 1000);
-      if (totalSec < 60) return `~${totalSec}s left`;
-      const mins = Math.floor(totalSec / 60);
-      const secs = totalSec % 60;
-      return secs > 0 ? `~${mins}m ${secs}s left` : `~${mins}m left`;
+      return formatEtaSeconds(ms / 1000);
     }
 
     async function runOneClickOfflineProcess() {
@@ -23994,12 +24042,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
         document.getElementById('assign-folder-modal').classList.add('hidden');
       });
 
+      const _dbTransferEta = createEtaTracker({ alpha: 0.3, minUnits: 2, minElapsedMs: 2500 });
+      let _dbTransferLastT0 = 0;
       const updateDbTransferUI = async (title, done, total, detail, t0) => {
         const modal = document.getElementById('db-transfer-modal');
         if (modal) modal.classList.remove('hidden');
         const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
-        const eta = done >= 1 && done < total && t0
-          ? formatEtaShort(((performance.now() - t0) / done) * (total - done))
+        if (t0 && t0 !== _dbTransferLastT0) {
+          _dbTransferLastT0 = t0;
+          _dbTransferEta.reset(t0);
+        }
+        const eta = (done > 0 && done < total && t0)
+          ? _dbTransferEta.update(done, total)
           : '';
         const tEl = document.getElementById('db-transfer-title');
         const pEl = document.getElementById('db-transfer-pct');
@@ -26763,7 +26817,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.1.7';
+      const CURRENT_APP_VERSION = 'v3.1.9';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -29485,18 +29539,26 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return faults;
       }
 
-      let _queueEtaStartMs = 0;
-      function setQueueProgress(visible, title = '', pct = 0, detail = '') {
+      const _queueEtaTracker = createEtaTracker({ alpha: 0.28, minUnits: 3, minElapsedMs: 4000 });
+      let _queueEtaActive = false;
+      function setQueueProgress(visible, title = '', pct = 0, detail = '', opts = null) {
         if (!progBox) return;
         progBox.classList.toggle('hidden', !visible);
-        if (!visible) { _queueEtaStartMs = 0; return; }
+        if (!visible) { _queueEtaActive = false; _queueEtaTracker.reset(); return; }
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-        if (!_queueEtaStartMs || pct <= 0.5) _queueEtaStartMs = Date.now();
-        let etaStr = '';
-        if (pct >= 2 && pct < 99.5) {
-          const elapsedSec = (Date.now() - _queueEtaStartMs) / 1000;
-          if (elapsedSec >= 2) etaStr = formatEtaSeconds((elapsedSec / pct) * (100 - pct));
+        if (!_queueEtaActive || pct <= 0.5) {
+          _queueEtaActive = true;
+          _queueEtaTracker.reset();
         }
+        let etaStr = '';
+        if (pct > 0.5 && pct < 99.5) {
+          if (opts && opts.excludeFromEta) {
+            etaStr = progPct?.dataset?.lastEta || '';
+          } else {
+            etaStr = _queueEtaTracker.update(pct, 100);
+          }
+        }
+        if (progPct) progPct.dataset.lastEta = etaStr || '';
         if (progTitle) progTitle.textContent = title;
         if (progPct) progPct.textContent = etaStr ? `${clamped}% • ${etaStr}` : `${clamped}%`;
         if (etaStr && _bgActiveJobs > 0) setBgProgressTitle(`${clamped}% (${etaStr})`);
@@ -30222,13 +30284,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
         if (groups.length >= 2) {
           for (let gi = 0; gi < groups.length; gi++) {
             const grp = groups[gi];
-            const grpMissing = grp.items.filter((x) => !hasStagedAnswer(x));
-            if (grp.items.length === 0 || grpMissing.length > 0) {
+            const objItems = grp.items.filter((x) => x.type !== 'Subjective');
+            const grpMissing = objItems.filter((x) => !hasStagedAnswer(x));
+            if (objItems.length === 0 || grpMissing.length > 0) {
               archiveBatchItems(grp.items, false);
               if (grpMissing.length > 0) collectFaults(grp.items, '', fld.id);
               continue;
             }
-            const objItems = grp.items.filter((x) => x.type !== 'Subjective');
             if (existingTestTitles.has(normTestTitleKey(grp.name))) {
               duplicateCount += objItems.length;
               archiveBatchItems(grp.items, false);
@@ -30263,8 +30325,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               testsCreated++;
             }
           }
-        } else if (allItems.length > 0 && unanswered.length === 0) {
-          const objItems = answered.filter((x) => x.type !== 'Subjective');
+        } else if (allItems.length > 0 && unanswered.filter((x) => x.type !== 'Subjective').length === 0) {
+          const objItems = allItems.filter((x) => x.type !== 'Subjective' && hasStagedAnswer(x));
           if (existingTestTitles.has(normTestTitleKey(cleanTestTitle))) {
             duplicateCount += objItems.length;
             archiveBatchItems(allItems, false);
@@ -30463,10 +30525,20 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 try {
                   const bqAudit = window.auditStagedIssues();
                   if (bqAudit && bqAudit.totalIssues > 0) {
-                    item.statusLabel = `AI Repairing (${bqAudit.totalIssues} issue${bqAudit.totalIssues === 1 ? '' : 's'})...`;
+                    const issueParts = [];
+                    if (bqAudit.gapPages?.length) issueParts.push(`${bqAudit.gapPages.length} gap page${bqAudit.gapPages.length === 1 ? '' : 's'}`);
+                    if (bqAudit.missingKeyItems?.length) issueParts.push(`${bqAudit.missingKeyItems.length} missing key${bqAudit.missingKeyItems.length === 1 ? '' : 's'}`);
+                    const issueSummary = issueParts.join(' + ') || `${bqAudit.totalIssues} issue(s)`;
+                    item.statusLabel = `AI Repairing (${issueSummary})...`;
                     renderQueueList();
-                    setQueueProgress(true, `Processing ${doneCount + 1}/${totalCount}: ${item.name}`, (doneCount / totalCount) * 100, `AI Scan & Repair fixing ${bqAudit.totalIssues} leftover issue(s)...`);
-                    await window.runSurgicalAiRepair(bqAudit);
+                    const repairBasePct = ((doneCount + 0.92) / totalCount) * 100;
+                    setQueueProgress(true, `AI Repair ${doneCount + 1}/${totalCount}: ${item.name}`, repairBasePct, `Fixing ${issueSummary}...`);
+                    await window.runSurgicalAiRepair(bqAudit, (stepMsg) => {
+                      if (!stepMsg) return;
+                      item.statusLabel = stepMsg.length > 46 ? stepMsg.slice(0, 44) + '…' : stepMsg;
+                      renderQueueList();
+                      setQueueProgress(true, `AI Repair ${doneCount + 1}/${totalCount}: ${item.name}`, repairBasePct, stepMsg);
+                    });
                     await bgYield();
                   }
                 } catch (aiRepErr) {
@@ -31363,13 +31435,19 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
       // 7. Smart Hybrid End-of-Run AI Audit & Surgical Repair
       window.auditStagedIssues = function auditStagedIssues() {
         const missingKeyItems = [];
+        const missingSubjectiveItems = [];
         const swallowedItems = [];
         const gapPages = new Set();
         const bySec = new Map();
 
         state.staged.forEach((s) => {
           const hasKey = Boolean(String(s.correctAnswer || '').trim());
-          if (!hasKey && s.type !== 'Subjective') {
+          if (s.type === 'Subjective') {
+            if (typeof hasStagedAnswer === 'function' ? !hasStagedAnswer(s) : !(String(s.solution || '').trim() || s.solutionImageDataUrl || s.answerKeyImageDataUrl)) {
+              s._auditCode = s._auditCode || 'missing_subjective_sol';
+              missingSubjectiveItems.push(s);
+            }
+          } else if (!hasKey) {
             s._auditCode = s._auditCode || 'missing_key';
             missingKeyItems.push(s);
           }
@@ -31411,7 +31489,7 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
         };
         window.persistErrorArchiveToIdb();
 
-        return { totalIssues, missingKeyItems, missingQCount, swallowedItems, gapPages: Array.from(gapPages), estCalls };
+        return { totalIssues, missingKeyItems, missingSubjectiveItems, missingQCount, swallowedItems, gapPages: Array.from(gapPages), estCalls };
       };
 
       // Helper: Solve ONLY the concise final answer key (zero worked-solution prose) when no official key was found
@@ -31424,7 +31502,7 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
             answer: { type: 'STRING' },
             type: { type: 'STRING', enum: ['MCQ', 'Multi-Correct', 'Numerical', 'Matrix', 'Subjective'] }
           },
-          required: ['answer']
+          required: ['answer', 'type']
         };
         const ansPrompt = `Solve this JEE/exam question carefully and return ONLY the final concise answer key—NO explanation and NO worked steps.
 FORMAT RULES:
@@ -31432,15 +31510,28 @@ FORMAT RULES:
 - Multi-Correct (One or More Correct): return sorted comma-separated letters (e.g. "A,C" or "A,B,D").
 - Numerical / Integer / Decimal: return ONLY the exact number (e.g. "4", "2.5", "12000").
 - Matrix Match: return compact mapping (e.g. "A-P,B-Q,C-R,D-S").
-- Set "type" accurately if the question is Numerical, Multi-Correct, Matrix, or MCQ.`;
+- Pure proof / derivation / sketch-only question ("Prove that...", "Show that...", "Draw graph...") with no short answer key: set "type": "Subjective" and "answer": "SUBJECTIVE".
+- Set "type" accurately.`;
+
+        const isPureProofText = (txt) => /\b(?:prove\s+that|show\s+that|derive\s+(?:an|the)\s+expression|draw\s+(?:a|the)\s+(?:graph|diagram|sketch)|sketch\s+the)\b/i.test(String(txt || '')) && !/\([A-D]\)|\b(?:A|B|C|D)\)/i.test(String(txt || ''));
 
         let solvedCount = 0;
         for (let i = 0; i < targets.length; i++) {
           const it = targets[i];
-          if (typeof onStatus === 'function') onStatus(`AI solving missing key for Q${it.qNum} (${i + 1}/${targets.length})...`);
+          const activeModel = state._lastHealthyGeminiModel || mdl;
+          // Fast pre-check for obvious pure subjective/proof questions
+          if (it.type === 'Subjective' || isPureProofText(it.text)) {
+            it.type = 'Subjective';
+            it._auditCode = 'subjective_ok';
+            if (typeof onStatus === 'function') onStatus(`Q${it.qNum} (${i + 1}/${targets.length}): Subjective/proof — skipped from CBT key gate`);
+            solvedCount++;
+            continue;
+          }
+          // 4.2s RPM pacing between calls to prevent free-tier 429 bursts
+          if (i > 0) await new Promise((r) => setTimeout(r, 4200));
+          if (typeof onStatus === 'function') onStatus(`Solving missing key Q${it.qNum} (${i + 1}/${targets.length}) via ${activeModel}...`);
           try {
-            const parts = [{ text: ansPrompt + (it.text ? `
-Question text: ${it.text}` : '') }];
+            const parts = [{ text: ansPrompt + (it.text ? `\nQuestion text: ${it.text}` : '') }];
             if (it.paragraphImageDataUrl && it.paragraphImageDataUrl.includes(',')) {
               parts.push({ inline_data: { mime_type: 'image/jpeg', data: it.paragraphImageDataUrl.split(',')[1] } });
             }
@@ -31451,20 +31542,39 @@ Question text: ${it.text}` : '') }];
               contents: [{ parts }],
               generationConfig: {
                 temperature: 0.1,
-                maxOutputTokens: 256,
+                maxOutputTokens: 1024,
                 responseMimeType: 'application/json',
                 responseSchema: ansSchema
               }
             };
-            const data = await callGeminiWithRetryAndFallback(key, state._lastHealthyGeminiModel || mdl, body, onStatus);
+            const data = await callGeminiWithRetryAndFallback(key, activeModel, body, onStatus);
             const rawTxt = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
             let parsed = null;
             try { parsed = JSON.parse(rawTxt); } catch {
               const m = rawTxt.match(/"answer"\s*:\s*"([^"]+)"/i);
-              if (m) parsed = { answer: m[1] };
+              const tm = rawTxt.match(/"type"\s*:\s*"([^"]+)"/i);
+              if (m) parsed = { answer: m[1], type: tm ? tm[1] : '' };
+            }
+            // Fallback plain-text retry if structured JSON came back empty/truncated
+            if (!parsed || !String(parsed.answer || '').trim()) {
+              if (typeof onStatus === 'function') onStatus(`Retrying Q${it.qNum} (${i + 1}/${targets.length}) in plain-text mode...`);
+              await new Promise((r) => setTimeout(r, 2500));
+              const retryBody = {
+                contents: [{ parts: [{ text: 'Return ONLY one line in the exact format ANSWER: <key> (for example ANSWER: B or ANSWER: A,C or ANSWER: 4.5 or ANSWER: SUBJECTIVE if proof-only).' }, ...parts.slice(1)] }],
+                generationConfig: { temperature: 0.1, maxOutputTokens: 512 }
+              };
+              const retryData = await callGeminiWithRetryAndFallback(key, state._lastHealthyGeminiModel || mdl, retryBody, onStatus);
+              const retryTxt = retryData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const rm = retryTxt.match(/ANSWER\s*:\s*([^\n\r]+)/i);
+              if (rm) parsed = { answer: rm[1].trim(), type: '' };
             }
             const ans = String(parsed?.answer || '').trim().toUpperCase();
-            if (ans) {
+            if (parsed?.type === 'Subjective' || ans === 'SUBJECTIVE' || ans === 'PROOF') {
+              it.type = 'Subjective';
+              it._auditCode = 'subjective_ok';
+              solvedCount++;
+              if (typeof onStatus === 'function') onStatus(`Q${it.qNum} (${i + 1}/${targets.length}) classified as Subjective`);
+            } else if (ans) {
               it.correctAnswer = ans;
               if (parsed?.type && ['MCQ', 'Multi-Correct', 'Numerical', 'Matrix'].includes(parsed.type)) {
                 if (parsed.type === 'Numerical' || (parsed.type === 'Multi-Correct' && ans.includes(','))) {
@@ -31475,27 +31585,34 @@ Question text: ${it.text}` : '') }];
               solvedCount++;
             }
           } catch (solveErr) {
-            window.logAiDebug?.('ai_key_solve_err', `AI key-only solve failed on Q${it.qNum}`, solveErr?.message || String(solveErr));
+            const errMsg = solveErr?.message || String(solveErr);
+            if (typeof onStatus === 'function') onStatus(`Q${it.qNum} failed: ${errMsg.slice(0, 60)}`);
+            window.logAiDebug?.('ai_key_solve_err', `AI key-only solve failed on Q${it.qNum}`, errMsg);
           }
         }
         if (solvedCount > 0) renderStagedQueue();
         return solvedCount;
       };
 
-      window.runSurgicalAiRepair = async function runSurgicalAiRepair(audit) {
+      window.runSurgicalAiRepair = async function runSurgicalAiRepair(audit, onStatus = null) {
         const apiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
         if (!apiKey) {
           showToast('Add a free Gemini API key in Settings or AI Scan & Repair first.', 'info');
           document.getElementById('open-ai-extract-btn')?.click();
           return;
         }
+        const emitStatus = (msg) => {
+          if (typeof onStatus === 'function') onStatus(msg);
+        };
         const selModel = document.getElementById('ai-model')?.value || 'gemini-3.5-flash-lite';
         const model = selModel === 'custom' ? (document.getElementById('ai-custom-model')?.value.trim() || 'gemini-3.5-flash-lite') : selModel;
         let repaired = 0;
 
         // A. Repair missing Q# / swallowed crop pages surgically
         if (audit.gapPages.length > 0 && state.docs?.questions?.pdfDoc) {
-          showToast(`AI Repair: fixing ${audit.gapPages.length} question page(s)...`, 'info');
+          const msgA = `Step 1/3: AI re-cropping ${audit.gapPages.length} gap page(s) (${audit.gapPages.slice(0, 4).join(', ')}${audit.gapPages.length > 4 ? '…' : ''})...`;
+          emitStatus(msgA);
+          if (!onStatus) showToast(msgA, 'info');
           await _v30RunAiExtract(audit.gapPages);
           repaired += audit.gapPages.length;
         }
@@ -31503,12 +31620,14 @@ Question text: ${it.text}` : '') }];
         // B1. Repair missing answer keys from Solutions PDF OR trailing Answer Key pages of Questions PDF
         const keyDocSlot = state.docs?.solutions?.pdfDoc ? state.docs.solutions : (state.docs?.questions?.pdfDoc ? state.docs.questions : null);
         if (audit.missingKeyItems.length > 0 && keyDocSlot) {
-          showToast(`AI Repair: reading answer keys for ${audit.missingKeyItems.length} question(s)...`, 'info');
           const totalP = keyDocSlot.pageCount || 1;
           const isSolSlot = keyDocSlot === state.docs.solutions;
           const targetPages = isSolSlot
             ? (totalP <= 8 ? Array.from({ length: totalP }, (_, k) => k + 1) : [1, 2, totalP - 2, totalP - 1, totalP].filter((p, idx, arr) => p >= 1 && p <= totalP && arr.indexOf(p) === idx))
             : Array.from({ length: Math.min(6, totalP) }, (_, k) => Math.max(1, totalP - Math.min(6, totalP) + 1 + k));
+          const msgB1 = `Step 2/3: Scanning ${isSolSlot ? 'Solution' : 'Answer Key'} p.${targetPages.join(',')} for ${audit.missingKeyItems.length} missing key(s)...`;
+          emitStatus(msgB1);
+          if (!onStatus) showToast(msgB1, 'info');
           try {
             const matched = await runAiSolutionExtraction(keyDocSlot, targetPages, apiKey, state._lastHealthyGeminiModel || model);
             repaired += matched;
@@ -31517,25 +31636,31 @@ Question text: ${it.text}` : '') }];
             });
             renderStagedQueue();
           } catch (e) {
+            const errTxt = e?.message || String(e);
+            emitStatus(`Key scan error: ${errTxt.slice(0, 60)}`);
             console.warn('Surgical AI key repair failed:', e);
-            window.logAiDebug?.('surgical_ai_key_err', 'Surgical AI key repair failed', e?.message || String(e));
+            window.logAiDebug?.('surgical_ai_key_err', 'Surgical AI key repair failed', errTxt);
           }
         }
 
         // B2. Fallback: For any question STILL missing an answer key, have Gemini generate ONLY the concise answer key (no worked solution)
-        const stillMissing = audit.missingKeyItems.filter((it) => !String(it.correctAnswer || '').trim());
+        const stillMissing = audit.missingKeyItems.filter((it) => !String(it.correctAnswer || '').trim() && it.type !== 'Subjective');
         if (stillMissing.length > 0) {
-          showToast(`AI Repair: no key found for ${stillMissing.length} Q(s) — generating concise answer key(s)...`, 'info');
-          const aiSolvedKeys = await window.solveMissingAnswerKeysOnlyWithAi(stillMissing, apiKey, model);
+          const msgB2 = `Step 3/3: AI solving ${stillMissing.length} leftover key(s) directly...`;
+          emitStatus(msgB2);
+          if (!onStatus) showToast(msgB2, 'info');
+          const aiSolvedKeys = await window.solveMissingAnswerKeysOnlyWithAi(stillMissing, apiKey, model, emitStatus);
           repaired += aiSolvedKeys;
           stillMissing.forEach((it) => {
-            if (!String(it.correctAnswer || '').trim()) it._auditCode = 'ai_failed';
+            if (!String(it.correctAnswer || '').trim() && it.type !== 'Subjective') it._auditCode = 'ai_failed';
           });
           renderStagedQueue();
         }
 
+        const remainingObj = audit.missingKeyItems.filter((it) => !String(it.correctAnswer || '').trim() && it.type !== 'Subjective').length;
+        emitStatus(remainingObj === 0 ? `AI Repair complete — all ${repaired} issue(s) resolved!` : `AI Repair done (${repaired} fixed, ${remainingObj} still missing)`);
         window.persistErrorArchiveToIdb();
-        if (repaired > 0) showToast(`Smart AI Repair finished (${repaired} item/page fix(es))!`, 'success');
+        if (repaired > 0 && !onStatus) showToast(`Smart AI Repair finished (${repaired} item/page fix(es))!`, 'success');
       };
 
       window._aiModalActiveMode = 'scan';
@@ -31563,17 +31688,20 @@ Question text: ${it.text}` : '') }];
 
         if (sumEl) {
           const audit = window.auditStagedIssues();
+          const subjCount = (audit.missingSubjectiveItems || []).length;
+          const modalTotalIssues = audit.totalIssues + subjCount;
           if (state.staged.length === 0) {
             sumEl.innerHTML = '<span class="text-slate-500">No staged questions yet. Switch to <strong>Full AI Scan (PDF)</strong> to scan a PDF from scratch.</span>';
-          } else if (audit.totalIssues === 0) {
+          } else if (modalTotalIssues === 0) {
             sumEl.innerHTML = `<span class="text-emerald-700 font-semibold">✓ All ${state.staged.length} staged question(s) have answer keys and clean crops!</span>`;
           } else {
             const pdfCount = new Set(state.staged.map((s) => s.sourcePdfName).filter(Boolean)).size;
             const lines = [];
-            if (audit.missingKeyItems.length > 0) lines.push(`• <strong>${audit.missingKeyItems.length}</strong> question(s) missing an Answer Key`);
+            if (audit.missingKeyItems.length > 0) lines.push(`• <strong>${audit.missingKeyItems.length}</strong> objective question(s) missing an Answer Key`);
+            if (subjCount > 0) lines.push(`• <strong>${subjCount}</strong> Subjective/proof question(s) missing a written/cropped solution (AI will write a concise proof/solution)`);
             if (audit.missingQCount > 0) lines.push(`• <strong>${audit.missingQCount}</strong> missing question number gap(s) across ${audit.gapPages.length} page(s)`);
             if (audit.swallowedItems.length > 0) lines.push(`• <strong>${audit.swallowedItems.length}</strong> abnormally tall / merged crop(s)`);
-            sumEl.innerHTML = `<div class="font-bold text-slate-800 mb-1">Detected ${audit.totalIssues} issue(s)${pdfCount > 1 ? ` across ${pdfCount} PDFs` : ''}:</div>${lines.join('<br>')}`;
+            sumEl.innerHTML = `<div class="font-bold text-slate-800 mb-1">Detected ${modalTotalIssues} issue(s)${pdfCount > 1 ? ` across ${pdfCount} PDFs` : ''}:</div>${lines.join('<br>')}`;
           }
         }
       };
@@ -31604,7 +31732,8 @@ Question text: ${it.text}` : '') }];
         if (state.staged.length === 0) { errEl.textContent = 'No staged questions to repair. Use Full AI Scan (PDF) instead.'; errEl.classList.remove('hidden'); return; }
 
         const audit = window.auditStagedIssues();
-        if (audit.totalIssues === 0 && !genSteps) {
+        const subjMissing = audit.missingSubjectiveItems || [];
+        if (audit.totalIssues === 0 && subjMissing.length === 0 && !genSteps) {
           showToast('No leftover issues found in Staged Crops!', 'success');
           document.getElementById('ai-extract-modal')?.classList.add('hidden');
           return;
@@ -31684,6 +31813,18 @@ Question text: ${it.text}` : '') }];
             }
           }
 
+          // 2b. Solve unanswered Subjective/proof questions with concise AI proofs when fixing keys
+          if (fixKeys && !genSteps && subjMissing.length > 0) {
+            progBar.style.width = '72%';
+            statusEl.textContent = `Writing concise AI proof/solution for ${subjMissing.length} Subjective Q(s)...`;
+            const solvedSubj = await generateAiWorkedSolutionsForStaged(apiKey, state._lastHealthyGeminiModel || model, {
+              onlyMissing: true,
+              targetItems: subjMissing,
+              onProgress: (idx, total, item) => { statusEl.textContent = `Solving Subjective Q${item.qNum} (${idx}/${total})...`; }
+            });
+            totalFixed += solvedSubj;
+          }
+
           // 3. Optional worked solutions
           if (genSteps) {
             progBar.style.width = '85%';
@@ -31714,10 +31855,46 @@ Question text: ${it.text}` : '') }];
         const audit = window.auditStagedIssues();
         if (audit.totalIssues === 0) return;
 
-        // If user remembered "Always auto-fix with AI" and has an API key, run silently
-        const apiKey = (document.getElementById('ai-api-key')?.value || '').trim();
+        const runSingleRepairWithLiveStatus = async () => {
+          const btn = document.getElementById('one-click-offline-btn');
+          const fillEl = document.getElementById('one-click-progress-fill');
+          const labelEl = document.getElementById('one-click-label');
+          const prevLabelHtml = labelEl ? labelEl.innerHTML : (btn ? btn.innerHTML : '');
+          if (btn) btn.disabled = true;
+          if (fillEl) fillEl.style.width = '35%';
+          const onSingleStatus = (msg) => {
+            if (labelEl) {
+              const shortMsg = String(msg || 'AI Repair...').slice(0, 48);
+              labelEl.innerHTML = `<span class="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin inline-block shrink-0"></span><span>${shortMsg}</span>`;
+            }
+            if (fillEl) {
+              if (/Step 1\/3/i.test(msg)) fillEl.style.width = '30%';
+              else if (/Step 2\/3/i.test(msg)) fillEl.style.width = '58%';
+              else if (/Step 3\/3|Solving missing key/i.test(msg)) fillEl.style.width = '82%';
+              else if (/complete|done/i.test(msg)) fillEl.style.width = '100%';
+            }
+          };
+          try {
+            await window.runSurgicalAiRepair(audit, onSingleStatus);
+            const postAudit = window.auditStagedIssues();
+            showToast(
+              postAudit.totalIssues === 0
+                ? 'AI Auto-Fix resolved all leftover issues!'
+                : `AI Auto-Fix finished (${postAudit.totalIssues} issue(s) remaining in Staged Crops).`,
+              postAudit.totalIssues === 0 ? 'success' : 'info'
+            );
+          } finally {
+            if (btn) btn.disabled = false;
+            if (fillEl) fillEl.style.width = '0%';
+            if (labelEl && prevLabelHtml) labelEl.innerHTML = prevLabelHtml;
+          }
+        };
+
+        // If user enabled "Auto-fix leftover errors with AI" (in Settings, Batch Queue, or previous prompt) and has a saved API key, run automatically with live progress
+        const apiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
         if (getAutoAiRepairPref() && apiKey) {
-          await window.runSurgicalAiRepair(audit);
+          showToast(`Auto-fixing ${audit.totalIssues} leftover issue(s) with AI...`, 'info');
+          await runSingleRepairWithLiveStatus();
           return;
         }
 
@@ -31744,7 +31921,7 @@ Question text: ${it.text}` : '') }];
         document.getElementById('ai-repair-go-btn').onclick = async () => {
           if (remChk?.checked) setAutoAiRepairPref(true);
           close();
-          await window.runSurgicalAiRepair(audit);
+          await runSingleRepairWithLiveStatus();
         };
       };
     })();
