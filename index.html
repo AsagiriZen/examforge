@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.75</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.76</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -10440,7 +10440,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.75',
+          appVersion: 'v2.76',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12933,6 +12933,7 @@
       let hitAnswerKeySection = false;
       let skippedAnswerKeyPages = 0;
       let visualFallbackPages = 0;
+      let autoDetectedTwoColEnglish = false;
       let ocrQuestionPages = 0;
       let visualSeqQNum = 1;
       let visualTestGroupIdx = 0;
@@ -13117,11 +13118,11 @@
           const pageRawStr = allLines.map((l) => l.text).join(' ');
           const topHdrStr = allLines.slice(0, 12).map((l) => l.text).join(' ');
           const mcqOptLinesOnPage = allLines.filter((ln) => /(?:^|\s)\([A-D1-4]\)\s*\S/.test(String(ln.text || ''))).length;
-          const hasExplicitInstrBanner = /\b(?:GENERAL\s+INSTRUCTIONS?|INSTRUCTIONS?\s+(?:FOR|TO)\s+(?:THE\s+)?CANDIDATES?|READ\s+(?:THE\s+)?INSTRUCTIONS?\s+CAREFULLY|IMPORTANT\s+INSTRUCTIONS?|EXAMINATION\s+INSTRUCTIONS?|TEST\s+BOOKLET\s+INSTRUCTIONS?|SCHEME\s+OF\s+EXAMINATION|MARKING\s+SCHEME\s+AND\s+INSTRUCTIONS?)\b|सामान्य\s*निर्देश|महत्वपूर्ण\s*निर्देश/i.test(pageRawStr);
+          const hasExplicitInstrBanner = /\b(?:GENERAL\s+INSTRUCTIONS?|INSTRUCTIONS?\s+(?:FOR|TO)\s+(?:THE\s+)?CANDIDATES?|READ\s+(?:THE\s+)?INSTRUCTIONS?\s+CAREFULLY|IMPORTANT\s+INSTRUCTIONS?|EXAMINATION\s+INSTRUCTIONS?|TEST\s+BOOKLET\s+INSTRUCTIONS?|SCHEME\s+OF\s+EXAMINATION|MARKING\s+SCHEME\s+AND\s+INSTRUCTIONS?|SOME\s+USEFUL\s+CONSTANTS|USEFUL\s+DATA\s+AND\s+CONSTANTS)\b|सामान्य\s*निर्देश|महत्वपूर्ण\s*निर्देश/i.test(pageRawStr);
           const hasSoftInstrBanner = /\bINSTRUCTIONS?\b/i.test(topHdrStr)
             && /\b(?:DURATION|MAXIMUM\s+MARKS|MARKING\s+SCHEME|NEGATIVE\s+MARKING|ROUGH\s+WORK|OMR|TEST\s+PAPER\s+CONTAINS|QUESTION\s+PAPER\s+CONTAINS|TOTAL\s+MARKS)\b/i.test(pageRawStr);
           if ((hasExplicitInstrBanner || hasSoftInstrBanner) && mcqOptLinesOnPage < 2) {
-            window.efPipelineLog?.(docNameForGroup, 'skip_instruction_page', `Skipped General Instructions page p.${pNum}`, 'info', { pageNum: pNum });
+            window.efPipelineLog?.(docNameForGroup, 'skip_instruction_page', `Skipped General Instructions / Constants page p.${pNum}`, 'info', { pageNum: pNum });
             continue;
           }
         }
@@ -13141,26 +13142,45 @@
           }
         }
 
-        // Bilingual English + Hindi filter (English-only recognition):
-        // 1) Skip pure Hindi-only pages completely.
-        // 2) Auto-detect side-by-side 2-column English|Hindi pages even when Columns=1, and crop ONLY the English column!
-        let colBounds = numCols === 2 ? [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }] : [{ l: 0.02, r: 0.98 }];
+        // Bilingual English + Hindi filter (English-only recognition) + Automatic 2-Column English Detection:
+        // 1) Skip pure Hindi-only pages completely (e.g. JEE Advanced Hindi half where Devanagari >= 120 and >= 1.05x Latin).
+        // 2) Auto-detect side-by-side 2-column English|Hindi pages -> crop ONLY the English column!
+        // 3) Auto-detect 2-column English JEE Main papers even when Columns=1 -> crop BOTH left & right columns!
+        let colBounds = (numCols === 2 || autoDetectedTwoColEnglish) ? [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }] : [{ l: 0.02, r: 0.98 }];
         if (!isSolutionMode) {
           const bodyItems = pageAllItems.filter((it) => it.y >= effectiveTopLimit && it.y <= effectiveBottomLimit);
           const fullBodyText = bodyItems.map((it) => it.str).join(' ');
+          const fullBodyDev = (fullBodyText.match(/[\u0900-\u097F]/g) || []).length;
           const fullBodyLatin = (fullBodyText.match(/[A-Za-z]/g) || []).length;
-          if (isHindiDominantText(fullBodyText) && fullBodyLatin < 140) {
-            window.efPipelineLog?.(docNameForGroup, 'skip_hindi_page', `Skipped Hindi-only page p.${pNum}`, 'info', { pageNum: pNum });
+          if ((fullBodyDev >= 120 && fullBodyDev >= fullBodyLatin * 1.05) || (isHindiDominantText(fullBodyText) && fullBodyLatin < 140)) {
+            window.efPipelineLog?.(docNameForGroup, 'skip_hindi_page', `Skipped Hindi-only page p.${pNum} (dev=${fullBodyDev}, lat=${fullBodyLatin})`, 'info', { pageNum: pNum });
             continue;
           }
-          const leftHalfText = bodyItems.filter((it) => it.x < pageW * 0.49).map((it) => it.str).join(' ');
-          const rightHalfText = bodyItems.filter((it) => it.x >= pageW * 0.49).map((it) => it.str).join(' ');
+          const leftHalfItems = bodyItems.filter((it) => it.x < pageW * 0.49);
+          const rightHalfItems = bodyItems.filter((it) => it.x >= pageW * 0.49);
+          const leftHalfText = leftHalfItems.map((it) => it.str).join(' ');
+          const rightHalfText = rightHalfItems.map((it) => it.str).join(' ');
           const leftIsHindi = isHindiDominantText(leftHalfText);
           const rightIsHindi = isHindiDominantText(rightHalfText);
-          if (rightIsHindi && !leftIsHindi && (leftHalfText.match(/[A-Za-z]/g) || []).length >= 30) {
+          const leftLatin = (leftHalfText.match(/[A-Za-z]/g) || []).length;
+          const rightLatin = (rightHalfText.match(/[A-Za-z]/g) || []).length;
+          if (rightIsHindi && !leftIsHindi && leftLatin >= 30) {
             colBounds = [{ l: 0.02, r: 0.495 }];
-          } else if (leftIsHindi && !rightIsHindi && (rightHalfText.match(/[A-Za-z]/g) || []).length >= 30) {
+          } else if (leftIsHindi && !rightIsHindi && rightLatin >= 30) {
             colBounds = [{ l: 0.505, r: 0.98 }];
+          } else if (numCols === 1 && !autoDetectedTwoColEnglish && !leftIsHindi && !rightIsHindi && leftLatin >= 120 && rightLatin >= 120) {
+            // Check for right-column English numbered question starts (x around 0.49..0.60 * pageW) with no lines crossing the center gutter
+            const rightColQStarts = rightHalfItems.filter((it) =>
+              it.x >= pageW * 0.48 && it.x <= pageW * 0.62 && /^\d{1,3}\.(?:\s|$)/.test(String(it.str || '').trim())
+            ).length;
+            const gutterSpanningItems = bodyItems.filter((it) =>
+              it.x < pageW * 0.46 && (it.x + (it.w || 0)) > pageW * 0.54 && String(it.str || '').trim().length >= 8
+            ).length;
+            if (rightColQStarts >= 1 && gutterSpanningItems <= 2) {
+              autoDetectedTwoColEnglish = true;
+              colBounds = [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }];
+              window.efPipelineLog?.(docNameForGroup, 'auto_detect_2col', `Auto-detected 2-column English layout on p.${pNum} (rightQStarts=${rightColQStarts})`, 'info', { pageNum: pNum });
+            }
           }
         }
 
@@ -24467,7 +24487,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.75';
+      const CURRENT_APP_VERSION = 'v2.76';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
