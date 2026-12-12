@@ -1076,7 +1076,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.3</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.4</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -6660,6 +6660,100 @@
       return stub;
     }
 
+
+    // ---- v3.1.4 OOM-Proof Batched IndexedDB & Light PDF Helpers ----
+    function idbGetAllKeys(storeName) {
+      return new Promise((resolve) => {
+        if (!dbInstance) return resolve([]);
+        try {
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAllKeys();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => resolve([]);
+        } catch { resolve([]); }
+      });
+    }
+
+    function idbGetBatchByKeys(storeName, keys) {
+      return new Promise((resolve) => {
+        if (!dbInstance || !Array.isArray(keys) || keys.length === 0) return resolve([]);
+        try {
+          const tx = dbInstance.transaction(storeName, 'readonly');
+          const store = tx.objectStore(storeName);
+          const out = new Array(keys.length);
+          let pending = keys.length;
+          for (let i = 0; i < keys.length; i++) {
+            const req = store.get(keys[i]);
+            req.onsuccess = () => {
+              out[i] = req.result || null;
+              if (--pending <= 0) resolve(out.filter(Boolean));
+            };
+            req.onerror = () => {
+              out[i] = null;
+              if (--pending <= 0) resolve(out.filter(Boolean));
+            };
+          }
+        } catch { resolve([]); }
+      });
+    }
+
+    function idbPutBatch(storeName, records) {
+      return new Promise((resolve) => {
+        if (!dbInstance || !Array.isArray(records) || records.length === 0) return resolve(true);
+        try {
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          for (const rec of records) {
+            if (rec) store.put(rec);
+          }
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+    function toLightPdfStub(p) {
+      if (!p || !p.id) return p;
+      return {
+        id: p.id,
+        role: p.role || 'questions',
+        name: p.name || '',
+        mimeType: p.mimeType || 'application/pdf',
+        createdAt: p.createdAt || 0,
+        _isLightPdf: true
+      };
+    }
+
+    async function loadLightPdfIndexFromIdb() {
+      if (storageMode !== 'indexeddb' || !dbInstance) return [];
+      const keys = await idbGetAllKeys('pdfs');
+      const stubs = [];
+      for (let i = 0; i < keys.length; i += 20) {
+        const batch = await idbGetBatchByKeys('pdfs', keys.slice(i, i + 20));
+        for (const p of batch) {
+          if (p && p.id) stubs.push(toLightPdfStub(p));
+        }
+      }
+      stubs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return stubs;
+    }
+
+    async function loadLightQuestionsIndexFromIdb(onProgress = null) {
+      if (storageMode !== 'indexeddb' || !dbInstance) return [];
+      const keys = await idbGetAllKeys('questions');
+      const stubs = [];
+      const BATCH = 150;
+      for (let i = 0; i < keys.length; i += BATCH) {
+        const batch = await idbGetBatchByKeys('questions', keys.slice(i, i + BATCH));
+        for (const q of batch) {
+          if (q && q.id) stubs.push(toLightQuestionStub(q));
+        }
+        if (typeof onProgress === 'function') onProgress(Math.min(keys.length, i + BATCH), keys.length);
+      }
+      return stubs;
+    }
+
     let _lightIndexSaveTimer = null;
     function scheduleSaveQuestionsLightIndex() {
       if (storageMode !== 'indexeddb' || !state.dbHydrated) return;
@@ -6673,8 +6767,46 @@
     }
 
     const _inflightHydrations = new Map();
+    const _hydratedQOrder = new Set();
+    const MAX_HYDRATED_QS = 80;
+    function _touchHydratedQ(id) {
+      if (!id) return;
+      _hydratedQOrder.delete(id);
+      _hydratedQOrder.add(id);
+    }
+    function _evictHydratedQsIfNeeded(protectedIds = null) {
+      if (storageMode !== 'indexeddb' || _hydratedQOrder.size <= MAX_HYDRATED_QS) return;
+      const keep = new Set(protectedIds || []);
+      if (state.activeTest?.questions) {
+        for (const tq of state.activeTest.questions) if (tq?.id) keep.add(tq.id);
+      }
+      if (state.practiceSession?.questions) {
+        for (const pq of state.practiceSession.questions) if (pq?.id) keep.add(pq.id);
+      }
+      for (const id of Array.from(_hydratedQOrder)) {
+        if (_hydratedQOrder.size <= MAX_HYDRATED_QS) break;
+        if (keep.has(id)) continue;
+        const q = getQuestionByIdFast(id);
+        if (q && !q._isLightStub) {
+          q._hasImage = Boolean(q.imageDataUrl || q._hasImage);
+          q._hasSolImg = Boolean(q.solutionImageDataUrl || q._hasSolImg);
+          q._hasParaImg = Boolean(q.paragraphImageDataUrl || q._hasParaImg);
+          q._hasAnsKeyImg = Boolean(q.answerKeyImageDataUrl || q._hasAnsKeyImg);
+          delete q.imageDataUrl;
+          delete q.solutionImageDataUrl;
+          delete q.paragraphImageDataUrl;
+          delete q.answerKeyImageDataUrl;
+          q._isLightStub = true;
+        }
+        _hydratedQOrder.delete(id);
+      }
+    }
     async function hydrateQuestionsBatch(ids) {
       const uniq = Array.from(new Set((ids || []).filter(Boolean)));
+      for (const id of uniq) {
+        const q = getQuestionByIdFast(id);
+        if (q && !q._isLightStub) _touchHydratedQ(id);
+      }
       const need = uniq.filter((id) => {
         const q = getQuestionByIdFast(id);
         return q && q._isLightStub;
@@ -6703,6 +6835,7 @@
                   if (full.paragraphImageDataUrl) cur.paragraphImageDataUrl = full.paragraphImageDataUrl;
                   if (full.answerKeyImageDataUrl) cur.answerKeyImageDataUrl = full.answerKeyImageDataUrl;
                   cur._isLightStub = false;
+                  _touchHydratedQ(id);
                 } else if (cur) {
                   cur._isLightStub = false;
                 }
@@ -6719,6 +6852,7 @@
           }
         }).finally(() => {
           for (const id of toFetch) _inflightHydrations.delete(id);
+          _evictHydratedQsIfNeeded(uniq);
         });
         for (const id of toFetch) _inflightHydrations.set(id, batchProm);
         waits.push(batchProm);
@@ -6913,10 +7047,10 @@
         lightIndex = Array.isArray(mLightIdx?.value) && mLightIdx.value.length > 0 ? mLightIdx.value : null;
         state.storedPdfs = [];
         setTimeout(() => {
-          idbGetAll('pdfs').then((pdfs) => {
+          loadLightPdfIndexFromIdb().then((pdfs) => {
             if (Array.isArray(pdfs)) state.storedPdfs = pdfs;
           }).catch(() => {});
-        }, 2500);
+        }, 1200);
       } else {
         badgeText.textContent = 'Session Memory';
         try {
@@ -7009,8 +7143,10 @@
         applyCategoryLabels();
         refreshGlobalCountsAndSelects();
         if (badgeText) badgeText.textContent = 'Indexing DB...';
-        idbGetAll('questions').then((allQs) => {
-          finalizeQuestionsLoaded(allQs, true);
+        loadLightQuestionsIndexFromIdb((done, total) => {
+          if (badgeText && total > 0) badgeText.textContent = `Indexing ${done}/${total}...`;
+        }).then((lightQs) => {
+          finalizeQuestionsLoaded(lightQs, true);
         }).catch(() => {
           finalizeQuestionsLoaded([], false);
         });
@@ -7066,10 +7202,12 @@
           recToSave._isLightStub = false;
         }
       }
-      const idx = state.questions.findIndex((item) => item.id === recToSave.id);
-      if (idx >= 0) state.questions[idx] = recToSave;
-      else state.questions.push(recToSave);
       await idbPut('questions', recToSave);
+      const memRec = (storageMode === 'indexeddb') ? toLightQuestionStub(recToSave) : recToSave;
+      const idx = state.questions.findIndex((item) => item.id === recToSave.id);
+      if (idx >= 0) state.questions[idx] = memRec;
+      else state.questions.push(memRec);
+      _hydratedQOrder.delete(recToSave.id);
       await saveCategoriesToDB();
       scheduleSaveQuestionsLightIndex();
     }
@@ -7174,8 +7312,8 @@
     async function savePdfToDB(role, name, mimeType, bytesOrDataUrl) {
       const id = 'pdf_' + role + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const record = { id, role, name, mimeType, data: bytesOrDataUrl, createdAt: Date.now() };
-      state.storedPdfs.unshift(record);
       await idbPut('pdfs', record);
+      state.storedPdfs.unshift(storageMode === 'indexeddb' ? toLightPdfStub(record) : record);
       return id;
     }
 
@@ -7288,14 +7426,16 @@
 
       titleEl.textContent = `${isQ ? 'Question Paper' : 'Verify Answer'} — ${rec.name}`;
       try {
-        if (rec.mimeType && rec.mimeType.startsWith('image/')) {
+        const fullRec = (rec._isLightPdf && storageMode === 'indexeddb') ? (await idbGet('pdfs', rec.id) || rec) : rec;
+        if (!fullRec || !fullRec.data) throw new Error('PDF binary data not found in IndexedDB');
+        if (fullRec.mimeType && fullRec.mimeType.startsWith('image/')) {
           bodyEl.innerHTML = '';
           const img = document.createElement('img');
-          img.src = rec.data;
+          img.src = fullRec.data;
           img.className = 'max-w-full h-auto rounded-lg border border-slate-200 mx-auto bg-white shadow-sm';
           bodyEl.appendChild(img);
         } else if (window.pdfjsLib) {
-          const bytes = rec.data instanceof Uint8Array ? rec.data.slice() : new Uint8Array(rec.data);
+          const bytes = fullRec.data instanceof Uint8Array ? fullRec.data.slice() : new Uint8Array(fullRec.data);
           const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
           if (token !== state.pdfModalToken || modal.classList.contains('hidden')) return;
           await renderPdfPagesIntoModal(pdf, pdf.numPages);
@@ -8627,6 +8767,130 @@
       return files;
     }
 
+
+    // ---- v3.1.4 Streaming ZIP Writer (Direct-to-Disk via File System Access API + Blob fallback) ----
+    class StreamingZipWriter {
+      constructor(writable = null) {
+        this.writable = writable;
+        this.parts = writable ? null : [];
+        this.centralParts = [];
+        this.offset = 0;
+        this.entryCount = 0;
+        this.enc = new TextEncoder();
+      }
+      async addEntry(name, bytesOrStr) {
+        const nameBytes = this.enc.encode(name);
+        const data = (typeof bytesOrStr === 'string')
+          ? this.enc.encode(bytesOrStr)
+          : (bytesOrStr instanceof Uint8Array ? bytesOrStr : new Uint8Array(bytesOrStr));
+        const crc = _crc32(data);
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.byteLength >>> 0, true);
+        lv.setUint32(22, data.byteLength >>> 0, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lh.set(nameBytes, 30);
+
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.byteLength >>> 0, true);
+        cv.setUint32(24, data.byteLength >>> 0, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, this.offset >>> 0, true);
+        ch.set(nameBytes, 46);
+        this.centralParts.push(ch);
+
+        if (this.writable) {
+          await this.writable.write(lh);
+          await this.writable.write(data);
+        } else {
+          this.parts.push(lh, data);
+        }
+        this.offset += lh.byteLength + data.byteLength;
+        this.entryCount++;
+      }
+      async finish() {
+        const centralSize = this.centralParts.reduce((s, a) => s + a.byteLength, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, this.entryCount, true);
+        ev.setUint16(10, this.entryCount, true);
+        ev.setUint32(12, centralSize >>> 0, true);
+        ev.setUint32(16, this.offset >>> 0, true);
+
+        if (this.writable) {
+          for (const cp of this.centralParts) await this.writable.write(cp);
+          await this.writable.write(eocd);
+          await this.writable.close();
+          this.centralParts = [];
+          return null;
+        }
+        const blob = new Blob([...this.parts, ...this.centralParts, eocd], { type: 'application/zip' });
+        this.parts = [];
+        this.centralParts = [];
+        return blob;
+      }
+    }
+
+    // ---- v3.1.4 Streaming ZIP Reader (reads Central Directory & individual entries via File.slice, < 1MB RAM!) ----
+    async function parseZipDirectoryFromFile(file) {
+      const size = file.size;
+      const tailLen = Math.min(size, 65557);
+      const tailBuf = await file.slice(size - tailLen, size).arrayBuffer();
+      const tailBytes = new Uint8Array(tailBuf);
+      const tailView = new DataView(tailBuf);
+      let eocdRel = -1;
+      for (let i = tailBytes.length - 22; i >= 0; i--) {
+        if (tailView.getUint32(i, true) === 0x06054b50) { eocdRel = i; break; }
+      }
+      if (eocdRel === -1) throw new Error('Not a valid ZIP archive');
+      const count = tailView.getUint16(eocdRel + 10, true);
+      const cdSize = tailView.getUint32(eocdRel + 12, true);
+      const cdOff = tailView.getUint32(eocdRel + 16, true);
+      const cdBuf = await file.slice(cdOff, cdOff + cdSize).arrayBuffer();
+      const cdBytes = new Uint8Array(cdBuf);
+      const cdView = new DataView(cdBuf);
+      const dec = new TextDecoder();
+      const index = {};
+      let pos = 0;
+      for (let i = 0; i < count; i++) {
+        if (pos + 46 > cdBytes.length || cdView.getUint32(pos, true) !== 0x02014b50) break;
+        const method = cdView.getUint16(pos + 10, true);
+        const compSize = cdView.getUint32(pos + 20, true);
+        const nameLen = cdView.getUint16(pos + 28, true);
+        const extraLen = cdView.getUint16(pos + 30, true);
+        const cmtLen = cdView.getUint16(pos + 32, true);
+        const lhOff = cdView.getUint32(pos + 42, true);
+        const name = dec.decode(cdBytes.subarray(pos + 46, pos + 46 + nameLen));
+        index[name] = { name, method, compSize, lhOff };
+        pos += 46 + nameLen + extraLen + cmtLen;
+      }
+      return index;
+    }
+
+    async function readZipEntryFromFile(file, entry) {
+      if (!entry || entry.method !== 0) return null;
+      const lhBuf = await file.slice(entry.lhOff, entry.lhOff + 30).arrayBuffer();
+      const lhView = new DataView(lhBuf);
+      const lhNameLen = lhView.getUint16(26, true);
+      const lhExtraLen = lhView.getUint16(28, true);
+      const dataStart = entry.lhOff + 30 + lhNameLen + lhExtraLen;
+      const dataBuf = await file.slice(dataStart, dataStart + entry.compSize).arrayBuffer();
+      return new Uint8Array(dataBuf);
+    }
+
     function persistSavedTests() {
       const list = state.savedTests || [];
       if (state.dbHydrated) {
@@ -9934,12 +10198,11 @@
           const btn = document.getElementById('tests-scan-recover-btn');
           if (btn) { btn.disabled = true; btn.textContent = 'Scanning IndexedDB...'; }
           try {
-            const allDbQs = storageMode === 'indexeddb' ? await idbGetAll('questions') : (state.questions || []);
+            const allDbQs = storageMode === 'indexeddb' ? await loadLightQuestionsIndexFromIdb() : (state.questions || []);
             if (Array.isArray(allDbQs) && allDbQs.length > 0) {
               state.questions = allDbQs;
               state.dbHydrated = true;
-              const stubs = state.questions.map(toLightQuestionStub);
-              if (storageMode === 'indexeddb') idbPut('meta', { key: 'questions_light_index_v1', value: stubs }).catch(() => {});
+              if (storageMode === 'indexeddb') idbPut('meta', { key: 'questions_light_index_v1', value: allDbQs }).catch(() => {});
             }
             const testTaggedQs = (state.questions || []).filter((q) => q.savedTestId || q.sourceTestId || q.isTestOnly);
             const recCount = recoverMissingSavedTestsFromQuestions();
@@ -11627,7 +11890,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.1.3',
+          appVersion: 'v3.1.4',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -23625,52 +23888,90 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const hideDbTransferUI = () => document.getElementById('db-transfer-modal')?.classList.add('hidden');
 
       document.getElementById('export-db-btn').addEventListener('click', async () => {
+        const defaultFilename = `forgeprep-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+        let fileWritable = null;
+        // Request direct-to-disk save handle while still inside user gesture (prevents OOM on 10,000+ Qs!)
+        if (typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: defaultFilename,
+              types: [{ description: 'ForgePrep Backup ZIP', accept: { 'application/zip': ['.zip'] } }]
+            });
+            fileWritable = await handle.createWritable();
+          } catch (pickErr) {
+            if (pickErr && pickErr.name === 'AbortError') return;
+            fileWritable = null;
+          }
+        }
         await runWithBackgroundKeepAlive('Exporting Backup', async () => {
         const t0 = performance.now();
         try {
-          await updateDbTransferUI('Exporting Backup ZIP...', 0, 100, 'Reading IndexedDB PDFs...', t0);
+          await updateDbTransferUI('Exporting Backup ZIP...', 0, 100, fileWritable ? 'Streaming directly to disk (low-RAM mode)...' : 'Preparing chunked backup...', t0);
           const enc = new TextEncoder();
-          const allPdfs = await idbGetAll('pdfs');
-          if (storageMode === 'indexeddb' && state.questions.some((q) => q._isLightStub)) {
-            await updateDbTransferUI('Exporting Backup ZIP...', 5, 100, 'Hydrating full question images from IndexedDB...', t0);
-            const fullQs = await idbGetAll('questions');
-            if (Array.isArray(fullQs) && fullQs.length > 0) state.questions = fullQs;
-          }
-          const totalSteps = allPdfs.length + 2;
+          const writer = new StreamingZipWriter(fileWritable);
+
+          const pdfKeys = (storageMode === 'indexeddb') ? await idbGetAllKeys('pdfs') : [];
+          const qKeys = (storageMode === 'indexeddb') ? await idbGetAllKeys('questions') : [];
+          const Q_CHUNK_SIZE = 100;
+          const totalQCount = (storageMode === 'indexeddb') ? qKeys.length : (state.questions || []).length;
+          const totalQChunks = Math.max(1, Math.ceil(totalQCount / Q_CHUNK_SIZE));
+          const totalSteps = pdfKeys.length + totalQChunks + 1;
           let stepDone = 0;
+
+          // 1. Stream PDFs one by one from IndexedDB directly to ZIP (never holds all PDFs in RAM!)
           const pdfManifest = [];
-          const zipEntries = [];
-          for (const p of allPdfs) {
-            if (!p || !p.id) continue;
-            const rawVal = p.data !== undefined ? p.data : (p.bytes !== undefined ? p.bytes : p.dataUrl);
-            if (!rawVal) continue;
-            let binData = null;
-            let isDataUrl = false;
-            if (rawVal instanceof Uint8Array) {
-              binData = rawVal;
-            } else if (rawVal instanceof ArrayBuffer) {
-              binData = new Uint8Array(rawVal);
-            } else if (ArrayBuffer.isView(rawVal)) {
-              binData = new Uint8Array(rawVal.buffer, rawVal.byteOffset, rawVal.byteLength);
-            } else if (typeof Blob !== 'undefined' && rawVal instanceof Blob) {
-              binData = new Uint8Array(await rawVal.arrayBuffer());
-            } else if (typeof rawVal === 'string') {
-              binData = enc.encode(rawVal);
-              isDataUrl = true;
-            }
-            if (binData && binData.byteLength > 0) {
-              const ext = isDataUrl ? 'txt' : 'pdf';
-              const entryName = `pdfs/${p.id}.${ext}`;
-              zipEntries.push({ name: entryName, data: binData });
-              pdfManifest.push({ id: p.id, role: p.role, name: p.name, mimeType: p.mimeType || 'application/pdf', createdAt: p.createdAt, isDataUrl, file: entryName });
+          for (let pi = 0; pi < pdfKeys.length; pi++) {
+            const p = await idbGet('pdfs', pdfKeys[pi]);
+            if (p && p.id) {
+              const rawVal = p.data !== undefined ? p.data : (p.bytes !== undefined ? p.bytes : p.dataUrl);
+              if (rawVal) {
+                let binData = null;
+                let isDataUrl = false;
+                if (rawVal instanceof Uint8Array) binData = rawVal;
+                else if (rawVal instanceof ArrayBuffer) binData = new Uint8Array(rawVal);
+                else if (ArrayBuffer.isView(rawVal)) binData = new Uint8Array(rawVal.buffer, rawVal.byteOffset, rawVal.byteLength);
+                else if (typeof Blob !== 'undefined' && rawVal instanceof Blob) binData = new Uint8Array(await rawVal.arrayBuffer());
+                else if (typeof rawVal === 'string') { binData = enc.encode(rawVal); isDataUrl = true; }
+                if (binData && binData.byteLength > 0) {
+                  const ext = isDataUrl ? 'txt' : 'pdf';
+                  const entryName = `pdfs/${p.id}.${ext}`;
+                  await writer.addEntry(entryName, binData);
+                  pdfManifest.push({ id: p.id, role: p.role, name: p.name, mimeType: p.mimeType || 'application/pdf', createdAt: p.createdAt, isDataUrl, file: entryName });
+                }
+              }
             }
             stepDone++;
-            await updateDbTransferUI('Exporting Backup ZIP...', stepDone, totalSteps, `Packing PDF ${stepDone}/${allPdfs.length}...`, t0);
+            await updateDbTransferUI('Exporting Backup ZIP...', stepDone, totalSteps, `Streaming PDF ${pi + 1}/${pdfKeys.length}...`, t0);
           }
-          await updateDbTransferUI('Exporting Backup ZIP...', totalSteps - 1, totalSteps, `Packaging ${state.questions.length} Qs & ${state.tests.length} attempts...`, t0);
-          const dbPayload = {
-            version: 2,
-            questions: state.questions,
+
+          // 2. Stream Questions in 100-question chunks (never hits V8's 512MB string limit or OOM!)
+          const questionChunks = [];
+          let exportedQs = 0;
+          for (let ci = 0; ci < totalQChunks; ci++) {
+            const start = ci * Q_CHUNK_SIZE;
+            let batch = [];
+            if (storageMode === 'indexeddb') {
+              const sliceKeys = qKeys.slice(start, start + Q_CHUNK_SIZE);
+              batch = sliceKeys.length ? await idbGetBatchByKeys('questions', sliceKeys) : [];
+            } else {
+              batch = (state.questions || []).slice(start, start + Q_CHUNK_SIZE);
+            }
+            if (batch.length > 0) {
+              const chunkName = `questions/chunk_${String(ci).padStart(4, '0')}.json`;
+              await writer.addEntry(chunkName, JSON.stringify(batch));
+              questionChunks.push(chunkName);
+              exportedQs += batch.length;
+            }
+            stepDone++;
+            await updateDbTransferUI('Exporting Backup ZIP...', stepDone, totalSteps, `Streaming Qs ${exportedQs.toLocaleString()}/${totalQCount.toLocaleString()}...`, t0);
+          }
+
+          // 3. Write compact manifest.json (version 3)
+          const manifestPayload = {
+            version: 3,
+            format: 'forgeprep-chunked-v3',
+            totalQuestions: exportedQs,
+            questionChunks,
             tests: state.tests,
             savedTests: state.savedTests,
             testFolders: state.testFolders,
@@ -23686,21 +23987,24 @@ CRITICAL RULES FOR ZERO MISTAKES:
             theme: localStorage.getItem('examforge_theme') || 'light',
             pdfs: pdfManifest
           };
-          zipEntries.unshift({ name: 'database.json', data: enc.encode(JSON.stringify(dbPayload)) });
-          const zipBlob = buildZipBlob(zipEntries);
-          const url = URL.createObjectURL(zipBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `forgeprep-backup-${new Date().toISOString().slice(0, 10)}.zip`;
-          a.click();
-          URL.revokeObjectURL(url);
-          await updateDbTransferUI('Export Complete!', totalSteps, totalSteps, 'Download started', t0);
-          setTimeout(hideDbTransferUI, 450);
+          await writer.addEntry('manifest.json', JSON.stringify(manifestPayload));
+          const zipBlob = await writer.finish();
+          if (zipBlob) {
+            const url = URL.createObjectURL(zipBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = defaultFilename;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+          }
+          await updateDbTransferUI('Export Complete!', totalSteps, totalSteps, fileWritable ? 'Saved directly to disk!' : 'Download started', t0);
+          setTimeout(hideDbTransferUI, 500);
           playExamForgeSound('pdf_done');
-          showToast(`Exported ZIP backup (${state.questions.length} Qs, ${state.savedTests.length} Tests, ${pdfManifest.length} PDFs)!`);
+          showToast(`Exported ZIP backup (${exportedQs.toLocaleString()} Qs, ${state.savedTests.length} Tests, ${pdfManifest.length} PDFs)!`, 'success');
         } catch (err) {
+          try { if (fileWritable) await fileWritable.abort(); } catch {}
           hideDbTransferUI();
-          showToast('Export failed: ' + err.message, 'error');
+          showToast('Export failed: ' + (err?.message || err), 'error');
         }
         });
       });
@@ -23711,29 +24015,29 @@ CRITICAL RULES FOR ZERO MISTAKES:
         await runWithBackgroundKeepAlive('Importing Backup', async () => {
         const impT0 = performance.now();
         try {
-          await updateDbTransferUI('Importing Backup...', 0, 100, `Reading ${file.name}...`, impT0);
+          await updateDbTransferUI('Importing Backup...', 0, 100, `Indexing ${file.name}...`, impT0);
+          const dec = new TextDecoder();
           let parsed = null;
           let restoredPdfs = 0;
-          if (file.name.toLowerCase().endsWith('.zip') || file.type.includes('zip')) {
-            const buf = await file.arrayBuffer();
-            const zipFiles = parseZipArrayBuffer(buf);
-            if (!zipFiles['database.json']) throw new Error('Missing database.json in ZIP');
-            parsed = JSON.parse(new TextDecoder().decode(zipFiles['database.json']));
-            if (Array.isArray(parsed.pdfs)) {
-              for (const pm of parsed.pdfs) {
-                const raw = zipFiles[pm.file];
-                if (!raw) continue;
-                const payload = pm.isDataUrl ? new TextDecoder().decode(raw) : new Uint8Array(raw);
-                const rec = { id: pm.id, role: pm.role, name: pm.name, mimeType: pm.mimeType || 'application/pdf', data: payload, createdAt: pm.createdAt || Date.now() };
-                await idbPut('pdfs', rec);
-                restoredPdfs++;
-                await updateDbTransferUI('Importing Backup...', restoredPdfs, Math.max(1, parsed.pdfs.length + (parsed.questions?.length || 0)), `Restoring PDF ${restoredPdfs}/${parsed.pdfs.length}...`, impT0);
-              }
-              state.storedPdfs = await idbGetAll('pdfs');
+          let added = 0;
+          const isZip = file.name.toLowerCase().endsWith('.zip') || file.type.includes('zip');
+          let zipIndex = null;
+
+          if (isZip) {
+            zipIndex = await parseZipDirectoryFromFile(file);
+            if (zipIndex['manifest.json']) {
+              const rawManifest = await readZipEntryFromFile(file, zipIndex['manifest.json']);
+              parsed = JSON.parse(dec.decode(rawManifest));
+            } else if (zipIndex['database.json']) {
+              const rawDb = await readZipEntryFromFile(file, zipIndex['database.json']);
+              parsed = JSON.parse(dec.decode(rawDb));
+            } else {
+              throw new Error('Missing manifest.json or database.json in ZIP');
             }
           } else {
             parsed = JSON.parse(await file.text());
           }
+
           if (parsed.subjectSections && typeof parsed.subjectSections === 'object') {
             saveSubjectSectionsStore(parsed.subjectSections);
           }
@@ -23768,18 +24072,77 @@ CRITICAL RULES FOR ZERO MISTAKES:
               }
             }
           }
-          const incomingQ = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-          let added = 0;
-          const impTotal = Math.max(1, restoredPdfs + incomingQ.length);
-          for (const q of incomingQ) {
-            if (q && q.id && (q.text || q.imageDataUrl)) {
-              await saveQuestionToDB(q);
-              added++;
-              if (added % 8 === 0 || added === incomingQ.length) {
-                await updateDbTransferUI('Importing Backup...', restoredPdfs + added, impTotal, `Restoring Q ${added}/${incomingQ.length}...`, impT0);
+
+          const pdfList = Array.isArray(parsed.pdfs) ? parsed.pdfs : [];
+          const chunkNames = Array.isArray(parsed.questionChunks) ? parsed.questionChunks : [];
+          const legacyQs = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.questions) ? parsed.questions : []);
+          const estTotalQs = parsed.totalQuestions || legacyQs.length || (chunkNames.length * 100);
+          const impTotal = Math.max(1, pdfList.length + estTotalQs);
+
+          // Restore PDFs one-by-one via File.slice (zero full-ZIP RAM load!)
+          if (isZip && zipIndex && pdfList.length > 0) {
+            for (const pm of pdfList) {
+              const entry = zipIndex[pm.file];
+              if (!entry) continue;
+              const raw = await readZipEntryFromFile(file, entry);
+              if (!raw) continue;
+              const payload = pm.isDataUrl ? dec.decode(raw) : raw;
+              const rec = { id: pm.id, role: pm.role, name: pm.name, mimeType: pm.mimeType || 'application/pdf', data: payload, createdAt: pm.createdAt || Date.now() };
+              await idbPut('pdfs', rec);
+              restoredPdfs++;
+              await updateDbTransferUI('Importing Backup...', restoredPdfs, impTotal, `Restoring PDF ${restoredPdfs}/${pdfList.length}...`, impT0);
+            }
+            state.storedPdfs = await loadLightPdfIndexFromIdb();
+          }
+
+          // Helper to batch-restore a slice of questions into IndexedDB + light stubs in RAM
+          const existingIdxMap = new Map(state.questions.map((q, idx) => [q.id, idx]));
+          const importQuestionBatch = async (batch) => {
+            const valid = [];
+            for (const q of batch) {
+              if (!q || !q.id || (!q.text && !q.imageDataUrl)) continue;
+              registerCategoryPath(q.subject, q.topic, q.module, q.exercise);
+              valid.push(q);
+            }
+            if (valid.length === 0) return;
+            if (storageMode === 'indexeddb') {
+              await idbPutBatch('questions', valid);
+              for (const q of valid) {
+                const stub = toLightQuestionStub(q);
+                const idx = existingIdxMap.get(q.id);
+                if (idx !== undefined) state.questions[idx] = stub;
+                else { existingIdxMap.set(q.id, state.questions.length); state.questions.push(stub); }
+              }
+            } else {
+              for (const q of valid) {
+                const idx = existingIdxMap.get(q.id);
+                if (idx !== undefined) state.questions[idx] = q;
+                else { existingIdxMap.set(q.id, state.questions.length); state.questions.push(q); }
               }
             }
+            added += valid.length;
+          };
+
+          if (isZip && zipIndex && chunkNames.length > 0) {
+            for (let ci = 0; ci < chunkNames.length; ci++) {
+              const entry = zipIndex[chunkNames[ci]];
+              if (!entry) continue;
+              const raw = await readZipEntryFromFile(file, entry);
+              if (!raw) continue;
+              const chunkArr = JSON.parse(dec.decode(raw));
+              if (Array.isArray(chunkArr)) await importQuestionBatch(chunkArr);
+              await updateDbTransferUI('Importing Backup...', restoredPdfs + added, impTotal, `Restoring Qs ${added.toLocaleString()}/${estTotalQs.toLocaleString()}...`, impT0);
+            }
+          } else if (legacyQs.length > 0) {
+            for (let i = 0; i < legacyQs.length; i += 100) {
+              await importQuestionBatch(legacyQs.slice(i, i + 100));
+              await updateDbTransferUI('Importing Backup...', restoredPdfs + added, impTotal, `Restoring Qs ${added.toLocaleString()}/${legacyQs.length.toLocaleString()}...`, impT0);
+            }
           }
+
+          await saveCategoriesToDB();
+          scheduleSaveQuestionsLightIndex();
+
           if (parsed.homeSettings && typeof parsed.homeSettings === 'object') {
             localStorage.setItem('examforge_home_settings', JSON.stringify(parsed.homeSettings));
           }
@@ -23808,13 +24171,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (state.activeTab === 'home') renderHomeDashboard();
           renderBank();
           renderTestsHub();
-          await updateDbTransferUI('Import Complete!', 100, 100, `Restored ${added} Qs${restoredPdfs ? ` + ${restoredPdfs} PDFs` : ''}`, impT0);
-          setTimeout(hideDbTransferUI, 450);
+          await updateDbTransferUI('Import Complete!', 100, 100, `Restored ${added.toLocaleString()} Qs${restoredPdfs ? ` + ${restoredPdfs} PDFs` : ''}`, impT0);
+          setTimeout(hideDbTransferUI, 500);
           playExamForgeSound('pdf_done');
-          showToast(`Imported ${added} Qs${restoredPdfs ? ` + ${restoredPdfs} PDF(s)` : ''} successfully!`);
+          showToast(`Imported ${added.toLocaleString()} Qs${restoredPdfs ? ` + ${restoredPdfs} PDF(s)` : ''} successfully!`, 'success');
         } catch (err) {
           hideDbTransferUI();
-          showToast('Invalid backup file: ' + err.message, 'error');
+          showToast('Invalid backup file: ' + (err?.message || err), 'error');
         }
         e.target.value = '';
         });
@@ -26000,7 +26363,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.1.3';
+      const CURRENT_APP_VERSION = 'v3.1.4';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -27279,7 +27642,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               addedPdfs++;
             }
           }
-          if (addedPdfs > 0) state.storedPdfs = await idbGetAll('pdfs');
+          if (addedPdfs > 0) state.storedPdfs = await loadLightPdfIndexFromIdb();
         }
 
         const existingMap = opts?.existingMap instanceof Map ? opts.existingMap : new Map(state.questions.map((q) => [q.id, q]));
