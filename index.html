@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.70</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.72</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -2988,6 +2988,23 @@
               <option value="chapter">Force: Chapter Test</option>
             </select>
           </div>
+        </div>
+
+        <div id="bq-global-syl-box" class="rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-1.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Singular Syllabus PDF (Optional — Applies to All Tests)</p>
+              <p id="bq-global-syl-hint" class="text-[10px] text-blue-800/80 truncate">Drop or upload 1 shared syllabus PDF/image for all tests, or attach per-test syllabi below (auto-paired by name).</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition">
+                + Syllabus PDF
+                <input id="bq-global-syl-input" type="file" accept=".pdf,application/pdf,image/*" class="hidden" />
+              </label>
+              <button type="button" id="bq-global-syl-clear" class="hidden px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-semibold transition">Clear</button>
+            </div>
+          </div>
+          <div id="bq-global-syl-pill" class="hidden flex items-center justify-between gap-2 rounded-lg bg-white border border-blue-200 px-2.5 py-1 text-[10px] text-blue-900 font-semibold"></div>
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
@@ -7499,14 +7516,14 @@
       const wrap = document.getElementById('syllabus-modal-attachment-wrap');
       if (!wrap) return;
       const att = state.modalSyllabusAttachment;
-      if (!att || !att.dataUrl) {
+      if (!att || (!att.dataUrl && !att.pdfId)) {
         wrap.classList.add('hidden');
         wrap.innerHTML = '';
         return;
       }
       wrap.classList.remove('hidden');
-      const isImg = (att.mimeType || '').startsWith('image/') || /^data:image\//i.test(att.dataUrl);
-      if (isImg) {
+      const isImg = (att.mimeType || '').startsWith('image/') || /^data:image\//i.test(att.dataUrl || '');
+      if (isImg && att.dataUrl) {
         wrap.innerHTML = `
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-semibold text-blue-800 truncate">${escapeHtml(att.name || 'Syllabus Image')}</span>
@@ -7522,20 +7539,31 @@
               <span class="text-xs font-semibold text-blue-900 truncate">${escapeHtml(att.name || 'Syllabus.pdf')}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" id="syl-modal-open-pdf-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">Open PDF</button>
+              <button type="button" id="syl-modal-open-pdf-btn" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">Open ${isImg ? 'Image' : 'PDF'}</button>
               <button type="button" id="syl-modal-remove-att-btn" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold">Remove</button>
             </div>
           </div>`;
-        document.getElementById('syl-modal-open-pdf-btn')?.addEventListener('click', () => {
+        document.getElementById('syl-modal-open-pdf-btn')?.addEventListener('click', async () => {
           try {
-            const parts = att.dataUrl.split(',');
+            if (att.pdfId && !att.dataUrl) {
+              const rec = await idbGet('pdfs', att.pdfId);
+              if (rec?.bytes) {
+                const u8 = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+                const blobUrl = URL.createObjectURL(new Blob([u8], { type: att.mimeType || rec.mimeType || 'application/pdf' }));
+                window.open(blobUrl, '_blank');
+                return;
+              }
+              showToast('Syllabus file not found in local IndexedDB.', 'error');
+              return;
+            }
+            const parts = (att.dataUrl || '').split(',');
             const bin = atob(parts[1] || '');
             const bytes = new Uint8Array(bin.length);
             for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+            const blobUrl = URL.createObjectURL(new Blob([bytes], { type: att.mimeType || 'application/pdf' }));
             window.open(blobUrl, '_blank');
           } catch {
-            window.open(att.dataUrl, '_blank');
+            if (att.dataUrl) window.open(att.dataUrl, '_blank');
           }
         });
       }
@@ -7673,7 +7701,7 @@
           </div>
           <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 w-full sm:w-auto pt-2 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
             <div class="flex items-center gap-1.5 w-full sm:w-auto sm:contents">
-              <button type="button" data-st-syllabus="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-slate-700 text-[11px] font-semibold whitespace-nowrap transition" title="View / Edit Syllabus">Syllabus</button>
+              <button type="button" data-st-syllabus="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border ${(t.syllabus || t.syllabusAttachment) ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100' : 'border-slate-200 bg-slate-50 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-slate-700'} text-[11px] font-semibold whitespace-nowrap transition" title="${(t.syllabus || t.syllabusAttachment) ? 'View / Edit Attached Syllabus' : 'View / Edit Syllabus'}">${t.syllabusAttachment ? 'Syllabus ✓' : 'Syllabus'}</button>
               ${(t.sourcePdfId || qs[0]?.sourcePdfId) ? `<button type="button" data-st-qpdf="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold whitespace-nowrap transition" title="Open Question PDF">Q PDF</button>` : ''}
               ${(t.solutionPdfId || qs[0]?.solutionPdfId) ? `<button type="button" data-st-solpdf="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold whitespace-nowrap transition" title="Open Solution PDF">Sol PDF</button>` : ''}
               ${hasAttempt ? `<button type="button" data-st-analytics="${escapeHtml(t.id)}" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition" title="View past attempt analytics &amp; progress">📊 <span class="hidden sm:inline">Analytics </span>(${attempts.length})</button>` : ''}
@@ -8351,7 +8379,7 @@
         const accent = getBarAccentClass(openSubj, 'chapter');
         const subjOnlyTests = subjAllTests.filter((t) => t.category === 'subject');
 
-        const chapSectionsHtml = sections.map((sec) => {
+        const chapSectionsHtml = sections.map((sec, secIdx) => {
           const filteredChaps = qSearch
             ? sec.chapters.filter((ch) => ch.toLowerCase().includes(qSearch))
             : sec.chapters;
@@ -8361,7 +8389,7 @@
             const chFolders = scopeFolders.filter((f) => (f.chapter || '') === ch && !(f.parentId));
             const attemptedCnt = chTests.filter((t) => state.tests.some((r) => r.savedTestId === t.id || r.title === t.title)).length;
             return `
-              <div draggable="true" class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}" data-tests-chap-subj="${escapeHtml(openSubj)}" data-tests-chap-sec="${escapeHtml(sec.id)}">
+              <div draggable="true" data-hf-card="1" data-hf-level="chapter" data-hf-subj="${escapeHtml(openSubj)}" data-hf-chap="${escapeHtml(ch)}" data-chap-sec-id="${escapeHtml(sec.id)}" class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
                   <div class="min-w-0">
@@ -8378,16 +8406,37 @@
                 </div>
               </div>`;
           }).join('');
-          if (!cards) return '';
+          if (!cards && !sec.isCustom) return '';
           return `
-            <div class="space-y-2.5 rounded-xl p-1 -m-1 transition" data-tests-drop-sec="${escapeHtml(sec.id)}">
-              <div class="flex items-center gap-2 px-1">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${escapeHtml(sec.name)}</h3>
-                <span class="text-[11px] font-semibold text-slate-400">(${filteredChaps.length})</span>
+            <div class="space-y-2.5 rounded-xl p-1.5 -m-1.5 transition" data-chap-sec-wrap="${escapeHtml(sec.id)}" data-chap-drop-sec="${escapeHtml(sec.id)}">
+              <div class="flex items-center justify-between gap-2 px-1" data-sec-header="${escapeHtml(sec.id)}">
+                <div class="flex items-center gap-2 cursor-grab active:cursor-grabbing" draggable="true" data-tests-sec-drag="${escapeHtml(sec.id)}" title="Drag to reorder category">
+                  <i data-lucide="grip-vertical" class="w-3.5 h-3.5 text-slate-300 hover:text-slate-500"></i>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${escapeHtml(sec.name)}</h3>
+                  <span class="text-[11px] font-semibold text-slate-400">(${filteredChaps.length})</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-tests-rename-sec="${escapeHtml(sec.id)}" data-tests-rename-cur="${escapeHtml(sec.name)}" class="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition" title="Rename category"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                  ${sec.id !== 'other' ? `<button type="button" data-tests-del-sec="${escapeHtml(sec.id)}" data-tests-del-name="${escapeHtml(sec.name)}" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete category (chapters move to Other Chapters)"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
+                </div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards}</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">${cards || '<div class="col-span-full text-[11px] text-slate-400 italic px-2 py-2 border border-dashed border-slate-200 rounded-xl">Drop chapters here...</div>'}</div>
             </div>`;
         }).join('');
+
+        const chapToolsBarHtml = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-400">Drag chapter onto center of another to merge (purple) • Drag edge/category to reorder • Right-click for Rename/Merge/Delete</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="tests-add-category-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">+ Add Category</button>
+              <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(openSubj)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">+ Add Chapter</button>
+            </div>
+          </div>
+          <div id="tests-add-category-bar" class="hidden bg-white rounded-xl border border-blue-300 p-3 shadow-2xs flex flex-wrap items-center gap-2">
+            <input type="text" id="tests-new-category-input" placeholder="Category name (e.g. Mechanics, Organic Chemistry, Calculus...)" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" id="tests-new-category-save" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Add Category</button>
+            <button type="button" id="tests-new-category-cancel" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">Cancel</button>
+          </div>`;
 
         const subjTestsBanner = subjOnlyTests.length > 0 ? `
           <div class="bg-white rounded-xl border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
@@ -8401,7 +8450,7 @@
             <button type="button" id="tests-jump-subj-cat" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">View Subject Tests ›</button>
           </div>` : '';
 
-        listEl.innerHTML = `<div class="space-y-5">${subjTestsBanner}${chapSectionsHtml || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No matching chapters found.</div>'}</div>`;
+        listEl.innerHTML = `<div class="space-y-5">${subjTestsBanner}${chapToolsBarHtml}${chapSectionsHtml || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No matching chapters found.</div>'}</div>`;
         listEl.querySelectorAll('[data-tests-rep-chap]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -8415,121 +8464,123 @@
             });
           });
         });
-        let dragTestChap = null;
-        const clearTestChapHighlights = () => {
-          listEl.querySelectorAll('[data-tests-open-chap]').forEach((c) => c.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/80', 'ring-blue-500', 'bg-blue-50/70', 'opacity-50'));
-          listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
-        };
         listEl.querySelectorAll('[data-tests-open-chap]').forEach((card) => {
           card.addEventListener('click', () => {
             state.testsOpenChapter = card.dataset.testsOpenChap || '';
             state.testsOpenFolderId = '';
             renderTestsHub();
           });
-          card.addEventListener('dragstart', (e) => {
-            dragTestChap = { chap: card.dataset.testsOpenChap || '', subj: card.dataset.testsChapSubj || openSubj };
-            e.dataTransfer.effectAllowed = 'move';
-            e.dataTransfer.setData('text/examforge-test-chap', JSON.stringify(dragTestChap));
-            card.classList.add('opacity-50');
-          });
-          card.addEventListener('dragend', () => {
-            dragTestChap = null;
-            clearTestChapHighlights();
-          });
-          card.addEventListener('dragover', (e) => {
-            if (!dragTestChap || dragTestChap.chap === (card.dataset.testsOpenChap || '')) return;
-            e.preventDefault();
+        });
+        // + Add Category bar in Tests chapter grid
+        const tAddCatBtn = document.getElementById('tests-add-category-btn');
+        const tAddCatBar = document.getElementById('tests-add-category-bar');
+        const tAddCatInp = document.getElementById('tests-new-category-input');
+        const commitTestsNewCat = () => {
+          const val = (tAddCatInp?.value || '').trim();
+          if (!val) { showToast('Enter a category name.', 'error'); return; }
+          addCategoryToSubject(openSubj, val);
+          renderTestsHub();
+          renderBank();
+          renderPracticeHub();
+          showToast(`Added category "${val}"!`, 'success');
+        };
+        tAddCatBtn?.addEventListener('click', () => { tAddCatBar?.classList.remove('hidden'); tAddCatInp?.focus(); });
+        document.getElementById('tests-new-category-cancel')?.addEventListener('click', () => { if (tAddCatInp) tAddCatInp.value = ''; tAddCatBar?.classList.add('hidden'); });
+        document.getElementById('tests-new-category-save')?.addEventListener('click', commitTestsNewCat);
+        tAddCatInp?.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') { ev.preventDefault(); commitTestsNewCat(); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); tAddCatBar?.classList.add('hidden'); }
+        });
+        // Rename & Delete category in Tests chapter grid
+        listEl.querySelectorAll('[data-tests-rename-sec]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            e.dataTransfer.dropEffect = 'move';
-            listEl.querySelectorAll('[data-tests-open-chap]').forEach((c) => {
-              if (c !== card) c.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/80', 'ring-blue-500', 'bg-blue-50/70');
-            });
-            listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
-            const rect = card.getBoundingClientRect();
-            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-            const isMergeZone = relX >= 0.20 && relX <= 0.80;
-            card.classList.toggle('ring-2', true);
-            card.classList.toggle('ring-violet-500', isMergeZone);
-            card.classList.toggle('bg-violet-50/80', isMergeZone);
-            card.classList.toggle('ring-blue-500', !isMergeZone);
-            card.classList.toggle('bg-blue-50/70', !isMergeZone);
-          });
-          card.addEventListener('drop', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const src = dragTestChap;
-            dragTestChap = null;
-            clearTestChapHighlights();
-            const dstChap = card.dataset.testsOpenChap || '';
-            const dstSecId = card.dataset.testsChapSec || '';
-            if (!src || !dstChap || src.chap === dstChap) return;
-            const rect = card.getBoundingClientRect();
-            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
-            if (relX >= 0.20 && relX <= 0.80) {
-              const moveTests = (state.savedTests || []).filter((t) => (t.subject || '') === src.subj && (t.topic || '') === src.chap);
-              const moveQs = (state.questions || []).filter((q) => (q.subject || 'Physics') === src.subj && (q.topic || '') === src.chap);
-              const moveTestFlds = (state.testFolders || []).filter((f) => (f.scope || '') === `subj:${src.subj}` && (f.chapter || '') === src.chap);
-              openModal(
-                `Merge "${src.chap}" into "${dstChap}"?`,
-                `Move ${moveTests.length} test(s)${moveQs.length ? ` and ${moveQs.length} question(s)` : ''} from "${src.chap}" into "${dstChap}" and remove the empty "${src.chap}" chapter?`,
-                'Merge Chapters',
-                async () => {
-                  for (const t of moveTests) t.topic = dstChap;
-                  for (const f of moveTestFlds) f.chapter = dstChap;
-                  for (const q of moveQs) {
-                    q.topic = dstChap;
-                    await saveQuestionToDB(q);
-                  }
-                  state.hierFolders = state.hierFolders.filter((f) => !(f.level === 'chapter' && (f.subject || '') === src.subj && (f.topic || '') === src.chap));
-                  for (const f of state.hierFolders) {
-                    if ((f.subject || '') === src.subj && (f.topic || '') === src.chap) f.topic = dstChap;
-                  }
-                  persistSavedTests();
-                  persistTestFolders();
-                  persistHierFolders();
-                  refreshGlobalCountsAndSelects();
-                  renderBank();
-                  renderPracticeHub();
-                  renderTestsHub();
-                  showToast(`Merged "${src.chap}" into "${dstChap}" (${moveTests.length} test(s) moved)!`, 'success');
-                },
-                false
-              );
-              return;
-            }
-            if (dstSecId) {
-              const insertAfter = relX > 0.5;
-              reorderChapterInSubject(src.subj, src.chap, dstSecId, dstChap, insertAfter);
+            const secId = btn.dataset.testsRenameSec;
+            const curName = btn.dataset.testsRenameCur || '';
+            const hdr = listEl.querySelector(`[data-sec-header="${CSS.escape(secId)}"]`);
+            if (!hdr) return;
+            hdr.innerHTML = `
+              <input type="text" class="px-2.5 py-1 rounded-lg border border-blue-400 bg-white text-xs font-bold uppercase tracking-wider text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" value="${escapeHtml(curName)}" data-tsec-inp="${escapeHtml(secId)}" />
+              <div class="flex items-center gap-1">
+                <button type="button" data-tsec-save="${escapeHtml(secId)}" class="px-2 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold">Save</button>
+                <button type="button" data-tsec-cancel="${escapeHtml(secId)}" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold">Cancel</button>
+              </div>`;
+            const inp = hdr.querySelector(`[data-tsec-inp="${CSS.escape(secId)}"]`);
+            if (inp) { inp.focus(); inp.select(); }
+            const commit = () => {
+              const nv = (inp?.value || '').trim();
+              if (nv && nv !== curName) renameCategoryInSubject(openSubj, secId, nv);
               renderTestsHub();
               renderBank();
               renderPracticeHub();
-            }
+            };
+            hdr.querySelector(`[data-tsec-save="${CSS.escape(secId)}"]`)?.addEventListener('click', commit);
+            hdr.querySelector(`[data-tsec-cancel="${CSS.escape(secId)}"]`)?.addEventListener('click', () => renderTestsHub());
+            inp?.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+              else if (ev.key === 'Escape') { ev.preventDefault(); renderTestsHub(); }
+            });
           });
         });
-        listEl.querySelectorAll('[data-tests-drop-sec]').forEach((secEl) => {
-          secEl.addEventListener('dragover', (e) => {
-            if (!dragTestChap) return;
-            if (e.target.closest('[data-tests-open-chap]')) return;
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-            listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => {
-              if (s !== secEl) s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
-            });
-            secEl.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+        listEl.querySelectorAll('[data-tests-del-sec]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const secId = btn.dataset.testsDelSec;
+            const secName = btn.dataset.testsDelName || 'Category';
+            openModal(
+              `Delete category "${secName}"?`,
+              `Chapters inside "${secName}" will move to Other Chapters (no tests or questions will be deleted).`,
+              'Delete Category',
+              () => {
+                deleteCategoryInSubject(openSubj, secId);
+                renderTestsHub();
+                renderBank();
+                renderPracticeHub();
+                showToast(`Deleted category "${secName}".`, 'info');
+              },
+              true
+            );
           });
-          secEl.addEventListener('drop', (e) => {
-            if (!dragTestChap) return;
-            e.preventDefault();
-            const src = dragTestChap;
-            dragTestChap = null;
-            clearTestChapHighlights();
-            const dstSecId = secEl.dataset.testsDropSec || '';
-            if (dstSecId) {
-              reorderChapterInSubject(src.subj, src.chap, dstSecId, null, true);
-              renderTestsHub();
-              renderBank();
-              renderPracticeHub();
+        });
+        // Category drag-reorder in Tests chapter grid
+        let draggedTestSecId = null;
+        listEl.querySelectorAll('[data-tests-sec-drag]').forEach((hdr) => {
+          hdr.addEventListener('dragstart', (e) => {
+            if (e.target.closest('[data-hf-card]')) return;
+            draggedTestSecId = hdr.dataset.testsSecDrag;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/examforge-sec', draggedTestSecId);
+            hdr.closest('[data-chap-sec-wrap]')?.classList.add('opacity-50');
+          });
+          hdr.addEventListener('dragend', () => {
+            draggedTestSecId = null;
+            listEl.querySelectorAll('[data-chap-sec-wrap]').forEach((w) => w.classList.remove('opacity-50', 'ring-2', 'ring-blue-400', 'bg-blue-50/40'));
+          });
+        });
+        listEl.querySelectorAll('[data-chap-sec-wrap]').forEach((wrap) => {
+          wrap.addEventListener('dragover', (e) => {
+            if (draggedTestSecId && wrap.dataset.chapSecWrap !== draggedTestSecId) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'move';
+              wrap.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50/40');
             }
+          });
+          wrap.addEventListener('drop', (e) => {
+            wrap.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+            if (!draggedTestSecId) return;
+            const dstId = wrap.dataset.chapSecWrap;
+            if (dstId && dstId !== draggedTestSecId) {
+              e.preventDefault();
+              e.stopPropagation();
+              const rect = wrap.getBoundingClientRect();
+              const after = e.clientY > rect.top + rect.height / 2;
+              if (reorderCategoryInSubject(openSubj, draggedTestSecId, dstId, after)) {
+                renderTestsHub();
+                renderBank();
+                renderPracticeHub();
+              }
+            }
+            draggedTestSecId = null;
           });
         });
         document.getElementById('tests-jump-subj-cat')?.addEventListener('click', () => {
@@ -9379,7 +9430,7 @@
       const pageStartIdx = (state.stagedPage - 1) * STAGED_PAGE_SIZE;
       const pageItems = visibleItems.slice(pageStartIdx, pageStartIdx + STAGED_PAGE_SIZE);
       const pagerHtml = totalPages > 1
-        ? `<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-[10.5px] text-slate-700">
+        ? `<div class="sticky top-0 z-10 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100/95 backdrop-blur-xs border border-slate-200 shadow-xs text-[10.5px] text-slate-700">
             <span class="font-semibold">Showing ${pageStartIdx + 1}–${Math.min(pageStartIdx + STAGED_PAGE_SIZE, visibleItems.length)} of ${visibleItems.length} (Page ${state.stagedPage}/${totalPages})</span>
             <div class="flex items-center gap-1 shrink-0">
               <button type="button" data-staged-page="${Math.max(1, state.stagedPage - 1)}" ${state.stagedPage <= 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-white border border-slate-300 font-bold hover:bg-slate-50 disabled:opacity-40">← Prev</button>
@@ -9394,7 +9445,7 @@
         const secShort = shortSectionLabel(item.section);
         return `
         <div draggable="true" data-staged-card="${item.qNum}" class="staged-card rounded-xl border ${answered ? 'border-slate-200 bg-slate-50/70' : 'border-rose-400 bg-rose-50/80 ring-1 ring-rose-200'} p-2.5 space-y-2 transition">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
             <div class="flex flex-wrap items-center gap-1 min-w-0">
               <span class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-600 p-0.5 shrink-0" title="Drag to reorder &amp; renumber">
                 <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
@@ -9408,7 +9459,7 @@
               <span class="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded truncate max-w-[165px]" title="${escapeHtml(pathParts.join(' › '))}">${escapeHtml(pathParts.join(' › '))}</span>
               ${(item.solutionImageDataUrl || item.solution) ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded whitespace-nowrap">Ans/Sol ✓</span>` : ''}
             </div>
-            <div class="flex flex-wrap items-center gap-1 shrink-0">
+            <div class="flex flex-wrap items-center gap-1">
               <button type="button" data-staged-crop-para="${item.qNum}" class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${item.paragraphImageDataUrl || item.paragraphText ? 'border-violet-300 bg-violet-100 text-violet-800' : 'border-violet-200 bg-violet-50 text-violet-700'} hover:bg-violet-100" title="Crop & bundle a Paragraph / Passage for this question (and its related questions)">
                 ${item.paragraphImageDataUrl || item.paragraphText ? 'Para ✓' : '+ Para'}
               </button>
@@ -10362,7 +10413,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.70',
+          appVersion: 'v2.72',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -11103,15 +11154,38 @@
       return '';
     }
 
+    function isDetectedChapterGroup(tg) {
+      const s = String(tg || '').trim();
+      if (!s || s.length < 3) return false;
+      if (/^(?:RACE|DPP|GRP|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST|SHEET|ASSIGNMENT|TEST|PAPER|SET)\b/i.test(s)) return false;
+      return true;
+    }
+
+    function resolveChapterTopicName(subj, rawChap) {
+      const clean = String(rawChap || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return '';
+      const tree = state.categories?.tree?.[subj] || {};
+      const existing = Object.keys(tree);
+      const normRaw = normalizeChapterGroupKey(clean);
+      const exact = existing.find((c) => normalizeChapterGroupKey(c) === normRaw);
+      if (exact) return exact;
+      return clean;
+    }
+
     function isBareConsecutiveIntRow(txt) {
       const toks = String(txt || '').trim().split(/\s+/).filter(Boolean);
       if (toks.length < 2) return false;
       if (!toks.every((t) => /^\d{1,3}$/.test(t))) return false;
       const nums = toks.map((t) => parseInt(t, 10));
+      let strictSteps = 0;
+      let dupTypos = 0;
       for (let i = 1; i < nums.length; i++) {
-        if (nums[i] !== nums[i - 1] + 1) return false;
+        const diff = nums[i] - nums[i - 1];
+        if (diff === 1) strictSteps++;
+        else if (diff === 0 && dupTypos === 0) dupTypos++; // tolerate a single printed typo like "60 61 61" -> 60 61 62
+        else return false;
       }
-      return true;
+      return strictSteps >= Math.max(1, nums.length - 2);
     }
 
     function normalizeBareGridAnswerToken(raw) {
@@ -11136,6 +11210,10 @@
       if (/^[A-D](?:\s*,\s*[A-D])+$/i.test(s)) {
         return s.toUpperCase().replace(/\s+/g, '');
       }
+      // Multi-variable numerical expressions: "x = 6.9, y = 0.26" or "x = 7.5"
+      if (/^[a-z]\s*=\s*-?\d+(?:\.\d+)?(?:\s*,\s*[a-z]\s*=\s*-?\d+(?:\.\d+)?)*$/i.test(s)) {
+        return s.replace(/\s+/g, ' ').trim();
+      }
       // Numerical / Integer value: "-1.22", "0.82", "5"
       if (/^-?\d+(?:\.\d+)?$/.test(s)) return s;
       return '';
@@ -11145,8 +11223,8 @@
       const s = String(txt || '').replace(/[\u0096\u2013\u2014]/g, '-').trim();
       if (!s) return [];
       const out = [];
-      // Match either a full matrix-match block "[A-...][B-...]([C-...])([D-...])" OR a single non-space token
-      const re = /\[A-[^\]]+\](?:\s*\[[B-D]-[^\]]+\])+|\S+/gi;
+      // Match matrix-match blocks "[A-...][B-...]([C-...])([D-...])", variable expressions "x = 6.9, y = 0.26", OR single non-space tokens
+      const re = /\[A-[^\]]+\](?:\s*\[[B-D]-[^\]]+\])+|[a-z]\s*=\s*-?\d+(?:\.\d+)?(?:\s*,\s*[a-z]\s*=\s*-?\d+(?:\.\d+)?)*|\S+/gi;
       let m;
       while ((m = re.exec(s)) !== null) {
         out.push(m[0].trim());
@@ -11424,6 +11502,9 @@
             if (!rowTxt) continue;
             if (isBareConsecutiveIntRow(rowTxt) && ri + 1 < rows.length) {
               const qNums = rowTxt.split(/\s+/).map((n) => parseInt(n, 10));
+              for (let qi = 1; qi < qNums.length; qi++) {
+                if (qNums[qi] === qNums[qi - 1]) qNums[qi] = qNums[qi - 1] + 1;
+              }
               const ansRow = rows[ri + 1];
               const ansToks = tokenizeBareGridAnswerRow(ansRow.text);
               const normAns = ansToks.map(normalizeBareGridAnswerToken);
@@ -13444,7 +13525,9 @@
           hasNumberOptions: hasNumberOpts && !hasLetterOpts,
           section: it.section || (sectionCounter > 1 ? `Sec ${sectionCounter}` : ''),
           testGroup: it.testGroup || '',
-          subject: it.partSubject || defs.subject, topic: defs.topic, module: defs.module, exercise: defs.exercise || shortSectionLabel(it.section) || '',
+          subject: it.partSubject || defs.subject,
+          topic: isDetectedChapterGroup(it.testGroup) ? resolveChapterTopicName(it.partSubject || defs.subject, it.testGroup) : defs.topic,
+          module: defs.module, exercise: defs.exercise || shortSectionLabel(it.section) || '',
           difficulty: 'Medium', type: isSubjSec ? 'Subjective' : 'MCQ', text: '', imageDataUrl: it.dataUrl,
           paragraphTitle: '', paragraphText: '', paragraphImageDataUrl: '',
           options: ['', '', '', ''], correctAnswer: it.detectedKey || '', solution: '', solutionImageDataUrl: '',
@@ -20789,6 +20872,26 @@ CRITICAL RULES FOR ZERO MISTAKES:
                       for (const t of moveTests) t.topic = dstChap;
                       persistSavedTests();
                     }
+                    const moveTestFlds = (state.testFolders || []).filter((f) => (f.scope || '') === `subj:${srcF.subj}` && (f.chapter || '') === srcF.chap);
+                    if (moveTestFlds.length > 0) {
+                      for (const tf of moveTestFlds) tf.chapter = dstChap;
+                      persistTestFolders();
+                    }
+                    if (state.categories?.tree?.[srcF.subj] && srcF.chap in state.categories.tree[srcF.subj]) {
+                      const srcMods = state.categories.tree[srcF.subj][srcF.chap] || {};
+                      if (!state.categories.tree[srcF.subj][dstChap]) state.categories.tree[srcF.subj][dstChap] = {};
+                      Object.assign(state.categories.tree[srcF.subj][dstChap], srcMods);
+                      delete state.categories.tree[srcF.subj][srcF.chap];
+                      if (typeof saveCategoriesToDB === 'function') await saveCategoriesToDB();
+                    }
+                    const secStore = loadSubjectSectionsStore();
+                    secStore.deletedChapters[`${srcF.subj}::${srcF.chap}`] = true;
+                    if (secStore.subjects?.[srcF.subj]) {
+                      secStore.subjects[srcF.subj].forEach((s) => {
+                        s.chapters = (s.chapters || []).filter((c) => c !== srcF.chap);
+                      });
+                    }
+                    saveSubjectSectionsStore(secStore);
                     state.hierFolders = state.hierFolders.filter((f) => !(f.level === 'chapter' && (f.subject || '') === srcF.subj && (f.topic || '') === srcF.chap));
                     for (const f of state.hierFolders) {
                       if ((f.subject || '') === srcF.subj && (f.topic || '') === srcF.chap) f.topic = dstChap;
@@ -20798,7 +20901,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                     renderBank();
                     renderPracticeHub();
                     renderTestsHub();
-                    showToast(`Merged "${srcF.chap}" into "${dstChap}" (${moveQs.length} Qs moved)!`);
+                    showToast(`Merged "${srcF.chap}" into "${dstChap}" (${moveQs.length} Qs${moveTests.length ? `, ${moveTests.length} test(s)` : ''} moved)!`, 'success');
                   },
                   false
                 );
@@ -20809,6 +20912,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 reorderChapterInSubject(srcF.subj, srcF.chap, dstSecId, dstChap, insertAfter);
                 renderBank();
                 renderPracticeHub();
+                renderTestsHub();
                 return;
               }
             }
@@ -20821,6 +20925,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               reorderChapterInSubject(srcF.subj, srcF.chap, dstSecId, null, true);
               renderBank();
               renderPracticeHub();
+              renderTestsHub();
               return;
             }
           }
@@ -24245,7 +24350,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.70';
+      const CURRENT_APP_VERSION = 'v2.72';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -26729,6 +26834,107 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
 
       const SOL_TOKEN_RE = /(?:^|[\s_\-\.\(\[\+])(?:soln?s?|solutions?|ans(?:wer)?[\s_\-]*keys?|anskey|answerkey|ans|keys?|hints?[\s_\-]*(?:&|and)?[\s_\-]*soln?s?|hint[\s_\-]*sheets?|hintsheet|hints?|detailed[\s_\-]*soln?s?|worked[\s_\-]*soln?s?|ak)(?=$|[\s_\-\.\)\]\+])/gi;
+      const SYL_TOKEN_RE = /(?:^|[\s_\-\.\(\[\+])(?:syllabus|syllabi|syl|portion|portions|schedule|blueprint|test[\s_\-]*topics)(?=$|[\s_\-\.\)\]\+])/gi;
+      let globalSyllabusFile = null; // { file, name, mimeType }
+      let unlinkedSyllabi = []; // [{ id, file, name, mimeType }]
+
+      function isLikelySyllabusPdfName(name) {
+        const raw = String(name || '').replace(/\.(?:pdf|png|jpe?g|webp)$/i, '').trim();
+        if (!raw) return false;
+        return /(?:^|[\s_\-\.\(\[\+])(?:syllabus|syllabi|syl|portion|portions|schedule|blueprint|test[\s_\-]*topics)(?=$|[\s_\-\.\)\]\+])/i.test(raw);
+      }
+
+      function renderGlobalSyllabusUi() {
+        const pill = document.getElementById('bq-global-syl-pill');
+        const clr = document.getElementById('bq-global-syl-clear');
+        const hint = document.getElementById('bq-global-syl-hint');
+        if (!pill || !clr) return;
+        if (globalSyllabusFile) {
+          pill.classList.remove('hidden');
+          clr.classList.remove('hidden');
+          if (hint) hint.textContent = 'Applied automatically to every test without a custom per-test syllabus.';
+          pill.innerHTML = `<span class="truncate">📘 Global Syllabus: ${escapeHtml(globalSyllabusFile.name)}</span><span class="text-[10px] text-blue-600 shrink-0">${((globalSyllabusFile.file?.size || 0) / (1024 * 1024)).toFixed(2)} MB</span>`;
+        } else {
+          pill.classList.add('hidden');
+          clr.classList.add('hidden');
+          if (hint) hint.textContent = 'Drop or upload 1 shared syllabus PDF/image for all tests, or attach per-test syllabi below (auto-paired by name).';
+          pill.innerHTML = '';
+        }
+      }
+
+      function setGlobalSyllabusFile(file) {
+        if (!file) return;
+        globalSyllabusFile = { file, name: file.name || 'Syllabus.pdf', mimeType: file.type || (/\.pdf$/i.test(file.name || '') ? 'application/pdf' : 'image/png') };
+        renderGlobalSyllabusUi();
+        renderQueueList();
+      }
+
+      function attachSyllabusToQueueItem(qItem, file, name) {
+        qItem.sylFile = file;
+        qItem.sylName = name || file?.name || 'Syllabus.pdf';
+        qItem.sylMimeType = file?.type || (/\.pdf$/i.test(qItem.sylName) ? 'application/pdf' : 'image/png');
+      }
+
+      function tryAutoPairSyllabi() {
+        const candidates = [];
+        for (const sEntry of unlinkedSyllabi) {
+          for (const qItem of queueItems) {
+            if (qItem.status !== 'pending' || qItem.sylFile) continue;
+            const sc = scorePairMatch(qItem.name, sEntry.name.replace(SYL_TOKEN_RE, ' '));
+            if (sc >= 35) candidates.push({ sEntry, qItem, sc });
+          }
+        }
+        candidates.sort((a, b) => b.sc - a.sc);
+        const used = new Set();
+        const usedQ = new Set();
+        for (const c of candidates) {
+          if (used.has(c.sEntry.id) || usedQ.has(c.qItem.id)) continue;
+          attachSyllabusToQueueItem(c.qItem, c.sEntry.file, c.sEntry.name);
+          used.add(c.sEntry.id);
+          usedQ.add(c.qItem.id);
+        }
+        unlinkedSyllabi = unlinkedSyllabi.filter((s) => !used.has(s.id));
+        // If 1 generic syllabus PDF remains (e.g. "Syllabus.pdf") and no global syllabus is set, auto-assign it as the Global Singular Syllabus!
+        if (unlinkedSyllabi.length === 1 && !globalSyllabusFile) {
+          const single = unlinkedSyllabi.shift();
+          globalSyllabusFile = { file: single.file, name: single.name, mimeType: single.mimeType };
+          renderGlobalSyllabusUi();
+        }
+      }
+
+      document.getElementById('bq-global-syl-input')?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (f) setGlobalSyllabusFile(f);
+        e.target.value = '';
+      });
+      document.getElementById('bq-global-syl-clear')?.addEventListener('click', () => {
+        globalSyllabusFile = null;
+        renderGlobalSyllabusUi();
+        renderQueueList();
+      });
+      const globalSylBox = document.getElementById('bq-global-syl-box');
+      if (globalSylBox) {
+        globalSylBox.addEventListener('dragover', (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          globalSylBox.classList.add('ring-2', 'ring-blue-500', 'bg-blue-100/70');
+        });
+        globalSylBox.addEventListener('dragleave', (e) => {
+          if (!globalSylBox.contains(e.relatedTarget)) globalSylBox.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-100/70');
+        });
+        globalSylBox.addEventListener('drop', (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          globalSylBox.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-100/70');
+          const f = e.dataTransfer?.files?.[0];
+          if (f && (f.type === 'application/pdf' || /\.(?:pdf|png|jpe?g|webp)$/i.test(f.name || ''))) {
+            setGlobalSyllabusFile(f);
+            showToast(`Set "${f.name}" as Global Syllabus for all tests!`, 'success');
+          }
+        });
+      }
 
       function normalizeStemForPairing(name) {
         return String(name || '')
@@ -26984,7 +27190,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <p class="text-[10px] text-slate-500 truncate">${sizeMb.toFixed(2)} MB${largeHint}${it.note ? ' • ' + escapeHtml(it.note) : ''}</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-add-soln="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700 text-[10px] font-semibold transition" title="Attach one or more Solutions/Key PDFs to this Question PDF">+ Soln</button>` : ''}
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-add-soln="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700 text-[10px] font-semibold transition" title="Attach one or more Solutions/Key PDFs to this Question PDF">+ Soln</button><button type="button" data-bq-add-syl="${escapeHtml(it.id)}" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-semibold transition" title="Attach a Syllabus PDF or Image for this specific test">+ Syl</button>` : ''}
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeFor(it.status)}">${escapeHtml(it.statusLabel || it.status)}</span>
                 ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-rm="${escapeHtml(it.id)}" class="p-1 text-slate-400 hover:text-rose-600" title="Remove">✕</button>` : ''}
               </div>
@@ -26995,6 +27201,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <span class="truncate font-semibold">📎 Soln ${sfIdx + 1}: ${escapeHtml(sf.name)}</span>
                 ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-soln="${escapeHtml(it.id)}" data-bq-detach-idx="${sfIdx}" class="text-emerald-700 hover:text-rose-600 font-bold shrink-0" title="Detach Solutions PDF">✕</button>` : ''}
               </div>`).join('')}
+            ${it.sylFile ? `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-blue-50 border border-blue-200 px-2 py-1 text-[10px] text-blue-800">
+                <span class="truncate font-semibold">📘 Syllabus: ${escapeHtml(it.sylName || it.sylFile.name)}</span>
+                ${!isRunning && it.status === 'pending' ? `<button type="button" data-bq-detach-syl="${escapeHtml(it.id)}" class="text-blue-700 hover:text-rose-600 font-bold shrink-0" title="Detach Syllabus">✕</button>` : ''}
+              </div>` : (globalSyllabusFile ? `
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-blue-50/50 border border-dashed border-blue-200 px-2 py-0.5 text-[10px] text-blue-700/80">
+                <span class="truncate">📘 Syllabus (Global): ${escapeHtml(globalSyllabusFile.name)}</span>
+              </div>` : '')}
           </div>`;
         }).join('');
 
@@ -27017,7 +27231,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
             </div>
           </div>`).join('');
 
-        listEl.innerHTML = qHtml + unlinkedHtml;
+        const unlinkedSylHtml = unlinkedSyllabi.map((sy) => `
+          <div class="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-blue-900 truncate">📘 ${escapeHtml(sy.name)}</p>
+                <p class="text-[10px] text-blue-700">Detected as Syllabus PDF — assign to a test or apply to all:</p>
+              </div>
+              <button type="button" data-bq-rm-syl="${escapeHtml(sy.id)}" class="p-1 text-blue-600 hover:text-rose-600 shrink-0" title="Remove">✕</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select data-bq-link-syl="${escapeHtml(sy.id)}" class="flex-1 px-2 py-1 rounded-lg border border-blue-300 bg-white text-[10px] font-semibold text-slate-700">
+                <option value="">Select Test PDF...</option>
+                ${pendingQs.map((q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.name)}</option>`).join('')}
+              </select>
+              <button type="button" data-bq-make-global-syl="${escapeHtml(sy.id)}" class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold shrink-0">Use for All</button>
+            </div>
+          </div>`).join('');
+
+        listEl.innerHTML = qHtml + unlinkedHtml + unlinkedSylHtml;
 
         listEl.querySelectorAll('[data-bq-subj]').forEach((sel) => {
           sel.addEventListener('change', () => {
@@ -27103,7 +27335,57 @@ CRITICAL RULES FOR ZERO MISTAKES:
               note: ''
             });
             tryAutoPairSolutions();
+            tryAutoPairSyllabi();
             renderQueueList();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-add-syl]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const qItem = queueItems.find((x) => x.id === b.dataset.bqAddSyl);
+            if (!qItem) return;
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = '.pdf,application/pdf,image/*';
+            inp.onchange = () => {
+              const f = inp.files?.[0];
+              if (f) {
+                attachSyllabusToQueueItem(qItem, f, f.name);
+                renderQueueList();
+              }
+            };
+            inp.click();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-detach-syl]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const qItem = queueItems.find((x) => x.id === b.dataset.bqDetachSyl);
+            if (qItem) { qItem.sylFile = null; qItem.sylName = ''; qItem.sylMimeType = ''; renderQueueList(); }
+          });
+        });
+        listEl.querySelectorAll('[data-bq-rm-syl]').forEach((b) => {
+          b.addEventListener('click', () => {
+            unlinkedSyllabi = unlinkedSyllabi.filter((x) => x.id !== b.dataset.bqRmSyl);
+            renderQueueList();
+          });
+        });
+        listEl.querySelectorAll('[data-bq-link-syl]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const sy = unlinkedSyllabi.find((x) => x.id === sel.dataset.bqLinkSyl);
+            const qItem = queueItems.find((x) => x.id === sel.value);
+            if (sy && qItem) {
+              attachSyllabusToQueueItem(qItem, sy.file, sy.name);
+              unlinkedSyllabi = unlinkedSyllabi.filter((x) => x.id !== sy.id);
+              renderQueueList();
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-bq-make-global-syl]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const sy = unlinkedSyllabi.find((x) => x.id === b.dataset.bqMakeGlobalSyl);
+            if (sy) {
+              unlinkedSyllabi = unlinkedSyllabi.filter((x) => x.id !== sy.id);
+              setGlobalSyllabusFile(sy.file);
+            }
           });
         });
       }
@@ -27117,7 +27399,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const allNames = [...queueItems.map((q) => q.name), ...unlinkedSolns.map((s) => s.name), ...pdfs.map((f) => f.name || '')];
         for (const f of pdfs) {
           const fname = f.name || 'document.pdf';
-          if (isLikelySolutionsPdfName(fname, allNames)) {
+          if (isLikelySyllabusPdfName(fname)) {
+            unlinkedSyllabi.push({
+              id: 'bqsy_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              file: f,
+              name: fname,
+              mimeType: f.type || 'application/pdf'
+            });
+          } else if (isLikelySolutionsPdfName(fname, allNames)) {
             unlinkedSolns.push({
               id: 'bqs_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               file: f,
@@ -27132,6 +27421,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
               sizeBytes: f.size || 0,
               solnFile: null,
               solnName: '',
+              sylFile: null,
+              sylName: '',
+              sylMimeType: '',
               manualSubject: guessMeta.subject || 'Physics',
               manualChapter: guessMeta.chapter || '',
               status: 'pending',
@@ -27141,9 +27433,130 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
         }
         tryAutoPairSolutions();
+        tryAutoPairSyllabi();
+        renderGlobalSyllabusUi();
         if (modal) modal.classList.remove('hidden');
         renderQueueList();
         if (window.lucide) lucide.createIcons();
+      }
+      window._efEnqueueBatchFiles = enqueueFiles;
+      window._efIsLikelySolutionsPdfName = isLikelySolutionsPdfName;
+
+      // Direct drag-and-drop of files OR folders onto the Batch Queue modal
+      async function extractDroppedPdfsRecursive(dataTransfer) {
+        const out = [];
+        const items = Array.from(dataTransfer?.items || []);
+        const readEntry = async (entry) => {
+          if (!entry) return;
+          if (entry.isFile) {
+            await new Promise((resolve) => {
+              entry.file((file) => {
+                if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) out.push(file);
+                resolve();
+              }, () => resolve());
+            });
+          } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            const readBatch = () => new Promise((resolve) => {
+              reader.readEntries(async (entries) => {
+                if (!entries || entries.length === 0) return resolve();
+                for (const child of entries) await readEntry(child);
+                await readBatch();
+                resolve();
+              }, () => resolve());
+            });
+            await readBatch();
+          }
+        };
+        const entries = items.map((it) => (typeof it.webkitGetAsEntry === 'function' ? it.webkitGetAsEntry() : null)).filter(Boolean);
+        if (entries.length > 0) {
+          for (const ent of entries) await readEntry(ent);
+        } else {
+          for (const f of Array.from(dataTransfer?.files || [])) {
+            if (f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''))) out.push(f);
+          }
+        }
+        out.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }));
+        return out;
+      }
+      window._efExtractDroppedPdfsRecursive = extractDroppedPdfsRecursive;
+
+      if (modal) {
+        const modalCard = modal.firstElementChild;
+        modal.addEventListener('dragover', (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          modalCard?.classList.add('ring-4', 'ring-violet-400');
+        });
+        modal.addEventListener('dragleave', (e) => {
+          if (!modal.contains(e.relatedTarget)) modalCard?.classList.remove('ring-4', 'ring-violet-400');
+        });
+        modal.addEventListener('drop', async (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          if (e.target.closest('#bq-global-syl-box')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          modalCard?.classList.remove('ring-4', 'ring-violet-400');
+          const pdfs = await extractDroppedPdfsRecursive(e.dataTransfer);
+          if (pdfs.length > 0) {
+            enqueueFiles(pdfs);
+            showToast(`Added ${pdfs.length} PDF${pdfs.length === 1 ? '' : 's'} to Batch Queue!`, 'success');
+          } else {
+            showToast('No PDF files found in the dropped item(s).', 'info');
+          }
+        });
+      }
+
+      // Direct drag-and-drop of files OR folders onto PDF2CBT Normal Mode (#view-pdf) -> 1 PDF opens here, 2+ PDFs open Batch Queue!
+      const pdfViewEl = document.getElementById('view-pdf');
+      if (pdfViewEl) {
+        let pdfDropOverlay = null;
+        const showPdfDropOverlay = (show) => {
+          if (show) {
+            if (!pdfDropOverlay) {
+              pdfDropOverlay = document.createElement('div');
+              pdfDropOverlay.className = 'fixed inset-0 z-[65] pointer-events-none bg-blue-600/15 backdrop-blur-[1px] flex items-center justify-center p-6';
+              pdfDropOverlay.innerHTML = `<div class="bg-white/95 border-2 border-dashed border-blue-500 rounded-2xl shadow-2xl px-8 py-6 text-center space-y-1.5 max-w-md"><p class="text-base font-extrabold text-blue-900">Drop PDF(s) or Folder here</p><p class="text-xs text-slate-600">1 PDF opens directly in PDF2CBT Studio • Multiple PDFs or a folder automatically open Batch Queue</p></div>`;
+              document.body.appendChild(pdfDropOverlay);
+            }
+          } else if (pdfDropOverlay) {
+            pdfDropOverlay.remove();
+            pdfDropOverlay = null;
+          }
+        };
+        pdfViewEl.addEventListener('dragover', (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          if (modal && !modal.classList.contains('hidden')) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+          showPdfDropOverlay(true);
+        });
+        pdfViewEl.addEventListener('dragleave', (e) => {
+          if (!pdfViewEl.contains(e.relatedTarget)) showPdfDropOverlay(false);
+        });
+        pdfViewEl.addEventListener('drop', async (e) => {
+          if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+          if (modal && !modal.classList.contains('hidden')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          showPdfDropOverlay(false);
+          const pdfs = await extractDroppedPdfsRecursive(e.dataTransfer);
+          if (pdfs.length === 0) {
+            showToast('No PDF files found in the dropped item(s).', 'info');
+            return;
+          }
+          if (pdfs.length === 1) {
+            const f = pdfs[0];
+            const u8 = new Uint8Array(await f.arrayBuffer());
+            const targetSlot = (state.docs?.questions?.pdfDoc && isLikelySolutionsPdfName(f.name || '', [state.docs.questions.name || '', f.name || ''])) ? 'solutions' : 'questions';
+            await loadPdfBytesIntoSlot(u8, f.name || 'document.pdf', targetSlot);
+            showToast(`Loaded "${f.name}" as ${targetSlot === 'solutions' ? 'Solutions' : 'Questions'} PDF!`, 'success');
+          } else {
+            enqueueFiles(pdfs);
+            showToast(`Opened Batch Queue with ${pdfs.length} PDFs!`, 'success');
+          }
+        });
       }
 
       window._efOpenBatchPdfQueue = enqueueFiles;
@@ -27167,7 +27580,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         await bgYield();
       }
 
-      async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, solnName, autoSaveCleanMode = false, chapterOverride = null) {
+      async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, solnName, autoSaveCleanMode = false, chapterOverride = null, syllabusAttachment = null) {
         const allItems = [...state.staged];
         const cleanItems = allItems.filter((it) => getStagedQuestionFaults(it).length === 0);
         const faultItems = allItems.filter((it) => getStagedQuestionFaults(it).length > 0);
@@ -27335,6 +27748,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 marksPos: 4,
                 marksNeg: 1,
                 questionIds: qIds,
+                ...(syllabusAttachment ? { syllabusAttachment: { ...syllabusAttachment } } : {}),
                 createdAt: baseTs + gi
               });
               testsCreated++;
@@ -27366,6 +27780,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               marksPos: 4,
               marksNeg: 1,
               questionIds: qIds,
+              ...(syllabusAttachment ? { syllabusAttachment: { ...syllabusAttachment } } : {}),
               createdAt: baseTs
             });
             testsCreated++;
@@ -27487,11 +27902,24 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   }
                 }
               }
+              let itemSylAtt = null;
+              const sylSrc = item.sylFile ? { file: item.sylFile, name: item.sylName || item.sylFile.name, mimeType: item.sylMimeType || item.sylFile.type || 'application/pdf' } : globalSyllabusFile;
+              if (sylSrc?.file && destMode === 'test') {
+                try {
+                  if (!sylSrc._savedPdfId) {
+                    const sb = new Uint8Array(await sylSrc.file.arrayBuffer());
+                    sylSrc._savedPdfId = await savePdfToDB('syllabus', sylSrc.name, sylSrc.mimeType || 'application/pdf', sb);
+                  }
+                  itemSylAtt = { pdfId: sylSrc._savedPdfId, name: sylSrc.name, mimeType: sylSrc.mimeType || 'application/pdf' };
+                } catch (sErr) {
+                  console.warn('Could not save syllabus PDF:', sErr);
+                }
+              }
               const res = await saveStagedDirectlyFromQueue(destMode, catMode, item.name, item.solnName || '', autoSaveCleanMode, {
                 mode: chapMode,
                 subject: item.manualSubject || '',
                 chapter: item.manualChapter || ''
-              });
+              }, itemSylAtt);
               window.efPipelineLog?.(item.name, 'batch_item_done', `Saved=${res.savedCount}, Faults=${res.skippedCount}, Dupes=${res.duplicateCount || 0}, Tests=${res.testsCreated || 0}`, res.skippedCount > 0 ? 'warn' : 'info');
               const dupCnt = res.duplicateCount || 0;
               totalDuplicatesSkipped += dupCnt;
