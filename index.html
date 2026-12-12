@@ -1076,7 +1076,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.4</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.6</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -2223,6 +2223,15 @@
           <div class="pt-2 border-t border-slate-100">
             <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Mock Tests</p>
             <div id="tests-sidebar-categories" class="space-y-0.5"></div>
+          </div>
+          <div class="pt-2.5 border-t border-slate-100">
+            <button type="button" id="tests-reset-open-btn" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50/80 transition" title="Reset or clear All Tests, a section, or a chapter">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset / Clear Tests</span>
+              </span>
+              <span class="text-[11px] opacity-60">›</span>
+            </button>
           </div>
         </aside>
 
@@ -4817,6 +4826,76 @@
     </div>
   </div>
 
+  <!-- Reset / Clear Tests Modal (All Tests, Section, or Chapter) -->
+  <div id="tests-reset-modal" class="fixed inset-0 z-[84] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-extrabold text-slate-900 truncate">Reset / Clear Tests</h3>
+            <p class="text-[11px] text-slate-500 truncate">Reset all tests, a specific section, or a single chapter</p>
+          </div>
+        </div>
+        <button type="button" id="trm-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">What to reset</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-trm-scope="all" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">All Tests</button>
+            <button type="button" data-trm-scope="section" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">Section</button>
+            <button type="button" data-trm-scope="chapter" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">Chapter</button>
+          </div>
+        </div>
+
+        <div id="trm-section-wrap" class="hidden space-y-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Select Section</label>
+          <select id="trm-section-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+        </div>
+
+        <div id="trm-chapter-wrap" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Subject</label>
+            <select id="trm-chap-subj-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Chapter</label>
+            <select id="trm-chap-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Reset Action</label>
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 hover:border-rose-400 bg-rose-50/40 cursor-pointer">
+            <input type="radio" name="trm-mode" value="delete_tests" checked class="mt-0.5 accent-rose-600" />
+            <div class="text-xs">
+              <span class="font-bold text-rose-700 block">Delete Saved Tests &amp; Test-Only Qs</span>
+              <span class="text-[11px] text-rose-600/90">Clears all saved tests, their test folders, attempt logs, and test-only questions in this scope. Practice Bank questions stay safe.</span>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-slate-50/70 cursor-pointer">
+            <input type="radio" name="trm-mode" value="reset_attempts" class="mt-0.5 accent-blue-600" />
+            <div class="text-xs">
+              <span class="font-bold text-slate-800 block">Reset Attempt History Only (Keep Tests)</span>
+              <span class="text-[11px] text-slate-500">Marks all tests in this scope as Unattempted and clears their past scores without deleting any tests.</span>
+            </div>
+          </label>
+        </div>
+
+        <div id="trm-impact-box" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed"></div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="trm-cancel" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Cancel</button>
+        <button type="button" id="trm-confirm" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-2xs transition">Reset</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Bulk Chapter Management Modal (Merge / Move / Delete) -->
   <div id="bulk-chapter-modal" class="fixed inset-0 z-[84] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
@@ -6705,6 +6784,23 @@
           const store = tx.objectStore(storeName);
           for (const rec of records) {
             if (rec) store.put(rec);
+          }
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
+
+    function idbDeleteBatch(storeName, ids) {
+      return new Promise((resolve) => {
+        if (!dbInstance || !Array.isArray(ids) || ids.length === 0) return resolve(true);
+        try {
+          const tx = dbInstance.transaction(storeName, 'readwrite');
+          const store = tx.objectStore(storeName);
+          for (const id of ids) {
+            if (id !== undefined && id !== null) store.delete(id);
           }
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
@@ -11890,7 +11986,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.1.4',
+          appVersion: 'v3.1.6',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -24267,6 +24363,236 @@ CRITICAL RULES FOR ZERO MISTAKES:
         switchTab('import');
         setPdfSaveMode('test');
       });
+      function openTestsResetModal() {
+        const modal = document.getElementById('tests-reset-modal');
+        if (!modal) return;
+        const closeBtn = document.getElementById('trm-close');
+        const cancelBtn = document.getElementById('trm-cancel');
+        const confirmBtn = document.getElementById('trm-confirm');
+        const secWrap = document.getElementById('trm-section-wrap');
+        const secSel = document.getElementById('trm-section-select');
+        const chapWrap = document.getElementById('trm-chapter-wrap');
+        const chapSubjSel = document.getElementById('trm-chap-subj-select');
+        const chapSel = document.getElementById('trm-chap-select');
+        const impactBox = document.getElementById('trm-impact-box');
+        const scopeBtns = Array.from(modal.querySelectorAll('.trm-scope-btn'));
+        const modeRadios = Array.from(modal.querySelectorAll('input[name="trm-mode"]'));
+
+        const close = () => modal.classList.add('hidden');
+        closeBtn.onclick = close;
+        cancelBtn.onclick = close;
+        modal.onclick = (e) => { if (e.target === modal) close(); };
+
+        // Populate Section choices (Subjects + Mock Test Categories)
+        const allSubjs = Array.from(new Set([
+          'Physics', 'Chemistry', 'Mathematics',
+          ...Object.keys(state.categories?.tree || {}),
+          ...(state.savedTests || []).map((t) => t.subject).filter((s) => s && !s.includes('All Subjects'))
+        ])).filter(Boolean);
+        const sectionOptions = [
+          ...allSubjs.map((s) => ({ val: `subj:${s}`, label: `${s} (Subject & Chapter Tests)` })),
+          { val: 'cat:subject', label: 'Subject Tests' },
+          { val: 'cat:part', label: 'Part Tests' },
+          { val: 'cat:full', label: 'Full Tests' },
+          { val: 'cat:custom', label: 'Custom Tests' }
+        ];
+        secSel.innerHTML = sectionOptions.map((o) => `<option value="${escapeHtml(o.val)}">${escapeHtml(o.label)}</option>`).join('');
+
+        // Populate Chapter Subject choices
+        chapSubjSel.innerHTML = allSubjs.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+        const populateChaptersForSubj = (subjVal, preselectChap = '') => {
+          const testChaps = (state.savedTests || [])
+            .filter((t) => t.subject === subjVal && t.category === 'chapter' && t.topic)
+            .map((t) => t.topic);
+          const storeChaps = getSubjectChapterSections(subjVal, Object.keys(state.categories?.tree?.[subjVal] || {}))
+            .flatMap((s) => s.chapters);
+          const uniq = Array.from(new Set([...testChaps, ...storeChaps])).filter(Boolean);
+          if (uniq.length === 0) {
+            chapSel.innerHTML = '<option value="">No chapters found</option>';
+          } else {
+            chapSel.innerHTML = uniq.map((c) => {
+              const cnt = (state.savedTests || []).filter((t) => t.subject === subjVal && t.category === 'chapter' && (t.topic || '') === c).length;
+              return `<option value="${escapeHtml(c)}" ${c === preselectChap ? 'selected' : ''}>${escapeHtml(c)} (${cnt} test${cnt === 1 ? '' : 's'})</option>`;
+            }).join('');
+          }
+        };
+
+        // Determine smart initial scope based on current Tests Hub view
+        const curNav = state.testsHubNav || 'all';
+        let activeScope = 'all';
+        if (curNav.startsWith('subj:') && state.testsOpenChapter) {
+          activeScope = 'chapter';
+          const curSubj = curNav.slice(5);
+          chapSubjSel.value = allSubjs.includes(curSubj) ? curSubj : allSubjs[0];
+          populateChaptersForSubj(chapSubjSel.value, state.testsOpenChapter);
+        } else if (curNav !== 'all') {
+          activeScope = 'section';
+          if (sectionOptions.some((o) => o.val === curNav)) secSel.value = curNav;
+          populateChaptersForSubj(chapSubjSel.value || allSubjs[0], '');
+        } else {
+          activeScope = 'all';
+          populateChaptersForSubj(chapSubjSel.value || allSubjs[0], '');
+        }
+
+        const getMatchedTargets = () => {
+          const allSaved = state.savedTests || [];
+          let matchedTests = [];
+          let matchedFolders = [];
+          let scopeLabel = 'All Tests';
+
+          if (activeScope === 'all') {
+            matchedTests = [...allSaved];
+            matchedFolders = [...(state.testFolders || [])];
+            scopeLabel = 'All Tests';
+          } else if (activeScope === 'section') {
+            const sv = secSel.value || '';
+            scopeLabel = secSel.options[secSel.selectedIndex]?.textContent || sv;
+            if (sv.startsWith('subj:')) {
+              const sName = sv.slice(5);
+              matchedTests = allSaved.filter((t) => t.subject === sName && (t.category === 'chapter' || t.category === 'subject'));
+              matchedFolders = (state.testFolders || []).filter((f) => (f.scope || '') === sv);
+            } else if (sv.startsWith('cat:')) {
+              const cat = sv.slice(4);
+              matchedTests = allSaved.filter((t) => t.category === cat);
+              matchedFolders = (state.testFolders || []).filter((f) => (f.scope || '') === sv);
+            }
+          } else if (activeScope === 'chapter') {
+            const sName = chapSubjSel.value || '';
+            const cName = chapSel.value || '';
+            scopeLabel = `${sName} › ${cName || '(none)'}`;
+            if (sName && cName) {
+              matchedTests = allSaved.filter((t) => t.subject === sName && t.category === 'chapter' && (t.topic || '') === cName);
+              matchedFolders = (state.testFolders || []).filter((f) => (f.scope || '') === `subj:${sName}` && (f.chapter || '') === cName);
+            }
+          }
+
+          const testIds = new Set(matchedTests.map((t) => t.id));
+          const testTitles = new Set(matchedTests.map((t) => t.title).filter(Boolean));
+          const matchedAttempts = (state.tests || []).filter((r) =>
+            (activeScope === 'all') ||
+            (r.savedTestId && testIds.has(r.savedTestId)) ||
+            (r.title && testTitles.has(r.title))
+          );
+
+          // Test-only questions belonging to matchedTests
+          const testOnlyQIds = new Set();
+          const qById = new Map((state.questions || []).map((q) => [q.id, q]));
+          for (const t of matchedTests) {
+            for (const qid of (t.questionIds || [])) {
+              const q = qById.get(qid);
+              if (q && q.isTestOnly) testOnlyQIds.add(qid);
+            }
+          }
+          for (const q of (state.questions || [])) {
+            if (q && q.isTestOnly && q.savedTestId && testIds.has(q.savedTestId)) {
+              testOnlyQIds.add(q.id);
+            }
+          }
+          return { matchedTests, matchedFolders, matchedAttempts, testOnlyQIds, scopeLabel };
+        };
+
+        const refreshUi = () => {
+          scopeBtns.forEach((b) => {
+            const isAct = b.dataset.trmScope === activeScope;
+            b.className = `trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition ${
+              isAct ? 'bg-rose-50 border-rose-400 text-rose-700 ring-1 ring-rose-300' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`;
+          });
+          secWrap.classList.toggle('hidden', activeScope !== 'section');
+          chapWrap.classList.toggle('hidden', activeScope !== 'chapter');
+
+          const mode = modal.querySelector('input[name="trm-mode"]:checked')?.value || 'delete_tests';
+          const { matchedTests, matchedFolders, matchedAttempts, testOnlyQIds, scopeLabel } = getMatchedTargets();
+
+          if (mode === 'delete_tests') {
+            const nothing = matchedTests.length === 0 && matchedFolders.length === 0 && matchedAttempts.length === 0;
+            impactBox.innerHTML = nothing
+              ? `<span class="text-slate-400">No saved tests or folders found in <strong>${escapeHtml(scopeLabel)}</strong>.</span>`
+              : `Scope: <strong class="text-slate-800">${escapeHtml(scopeLabel)}</strong><br/>Will permanently delete <strong class="text-rose-700">${matchedTests.length} test${matchedTests.length === 1 ? '' : 's'}</strong>, <strong>${matchedFolders.length} folder${matchedFolders.length === 1 ? '' : 's'}</strong>, <strong>${testOnlyQIds.size.toLocaleString()} test-only Q${testOnlyQIds.size === 1 ? '' : 's'}</strong>, and <strong>${matchedAttempts.length} attempt${matchedAttempts.length === 1 ? '' : 's'}</strong>.`;
+            confirmBtn.textContent = `Delete ${matchedTests.length} Test${matchedTests.length === 1 ? '' : 's'}`;
+            confirmBtn.className = 'px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-2xs transition';
+            confirmBtn.disabled = nothing;
+          } else {
+            const nothing = matchedAttempts.length === 0;
+            impactBox.innerHTML = nothing
+              ? `<span class="text-slate-400">No attempt records to reset in <strong>${escapeHtml(scopeLabel)}</strong> (all ${matchedTests.length} test${matchedTests.length === 1 ? '' : 's'} are already Unattempted).</span>`
+              : `Scope: <strong class="text-slate-800">${escapeHtml(scopeLabel)}</strong><br/>Will clear <strong class="text-blue-700">${matchedAttempts.length} attempt record${matchedAttempts.length === 1 ? '' : 's'}</strong> across ${matchedTests.length} saved test${matchedTests.length === 1 ? '' : 's'}. All tests stay intact.`;
+            confirmBtn.textContent = `Reset ${matchedAttempts.length} Attempt${matchedAttempts.length === 1 ? '' : 's'}`;
+            confirmBtn.className = 'px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-2xs transition';
+            confirmBtn.disabled = nothing;
+          }
+        };
+
+        scopeBtns.forEach((b) => {
+          b.onclick = () => { activeScope = b.dataset.trmScope; refreshUi(); };
+        });
+        secSel.onchange = refreshUi;
+        chapSubjSel.onchange = () => { populateChaptersForSubj(chapSubjSel.value, ''); refreshUi(); };
+        chapSel.onchange = refreshUi;
+        modeRadios.forEach((r) => { r.onchange = refreshUi; });
+
+        confirmBtn.onclick = async () => {
+          const mode = modal.querySelector('input[name="trm-mode"]:checked')?.value || 'delete_tests';
+          const { matchedTests, matchedFolders, matchedAttempts, testOnlyQIds, scopeLabel } = getMatchedTargets();
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = 'Working...';
+
+          try {
+            const attemptIds = new Set(matchedAttempts.map((r) => r.id));
+            if (attemptIds.size > 0) {
+              state.tests = (state.tests || []).filter((r) => !attemptIds.has(r.id));
+              if (storageMode === 'indexeddb') {
+                const arr = Array.from(attemptIds);
+                for (let i = 0; i < arr.length; i += 200) await idbDeleteBatch('tests', arr.slice(i, i + 200));
+              }
+            }
+
+            if (mode === 'delete_tests') {
+              const delTestIds = new Set(matchedTests.map((t) => t.id));
+              const delFolderIds = new Set(matchedFolders.map((f) => f.id));
+              if (delTestIds.size > 0) {
+                state.savedTests = (state.savedTests || []).filter((t) => !delTestIds.has(t.id));
+                persistSavedTests();
+              }
+              if (delFolderIds.size > 0) {
+                state.testFolders = (state.testFolders || []).filter((f) => !delFolderIds.has(f.id));
+                persistTestFolders();
+              }
+              if (testOnlyQIds.size > 0) {
+                state.questions = (state.questions || []).filter((q) => !testOnlyQIds.has(q.id));
+                if (storageMode === 'indexeddb') {
+                  const arr = Array.from(testOnlyQIds);
+                  for (let i = 0; i < arr.length; i += 200) await idbDeleteBatch('questions', arr.slice(i, i + 200));
+                }
+                scheduleSaveQuestionsLightIndex();
+              }
+              if (state.testsOpenFolderId && delFolderIds.has(state.testsOpenFolderId)) state.testsOpenFolderId = '';
+              state.testsSelectedIds?.clear?.();
+              showToast(`Cleared ${matchedTests.length} test${matchedTests.length === 1 ? '' : 's'} from ${scopeLabel}!`, 'success');
+            } else {
+              showToast(`Reset ${matchedAttempts.length} attempt${matchedAttempts.length === 1 ? '' : 's'} in ${scopeLabel}!`, 'success');
+            }
+
+            syncFallbackStorage();
+            refreshGlobalCountsAndSelects();
+            renderTestsHub();
+            renderBank();
+            if (state.activeTab === 'home') renderHomeDashboard();
+            if (state.activeTab === 'analytics') renderAnalytics();
+            close();
+          } catch (err) {
+            showToast('Reset failed: ' + (err?.message || err), 'error');
+            refreshUi();
+          }
+        };
+
+        refreshUi();
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+      document.getElementById('tests-reset-open-btn')?.addEventListener('click', openTestsResetModal);
+
 
       // Tests Hub search & status pills
       document.getElementById('tests-search-input')?.addEventListener('input', renderTestsHub);
@@ -26363,7 +26689,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.1.4';
+      const CURRENT_APP_VERSION = 'v3.1.6';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -30010,11 +30336,19 @@ CRITICAL RULES FOR ZERO MISTAKES:
               if (!handledByFullAiScan) {
                 setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.25) / totalCount) * 100, 'Auto-cropping questions...');
               }
+              const bqAiRepairOn = Boolean(document.getElementById('bq-ai-repair-toggle')?.checked);
+              const bqApiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
+              const preferAiOverBrowserOcr = Boolean(bqAiRepairOn && bqApiKey);
               const cropped = handledByFullAiScan ? 0 : await runPatternQuestionCrop('questions', { suppressToast: true });
               if (cropped > 0) {
                 if (pairedSolns.length === 0) {
                   setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking embedded answer keys...');
-                  await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                  window._efSkipBrowserOcrForCurrentDoc = preferAiOverBrowserOcr;
+                  try {
+                    await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                  } finally {
+                    window._efSkipBrowserOcrForCurrentDoc = false;
+                  }
                 } else {
                   for (let si = 0; si < pairedSolns.length; si++) {
                     const sf = pairedSolns[si];
@@ -30024,27 +30358,33 @@ CRITICAL RULES FOR ZERO MISTAKES:
                     let solU8 = new Uint8Array(solBuf);
                     await loadPdfBytesIntoSlot(solU8, sf.name, 'solutions');
                     const solnHasScanned = await detectIfPdfNeedsLocalOcr(state.docs.solutions.pdfDoc);
-                    if (solnHasScanned && await ensureLocalOcrReady()) {
+                    let skipBrowserOcrHere = preferAiOverBrowserOcr;
+                    if (solnHasScanned && !preferAiOverBrowserOcr && await ensureLocalOcrReady()) {
                       setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.05) / totalCount) * 100, `Local OCR on ${sf.name}...`);
                       const sOcr = await runLocalOcrCompanion(solU8, sf.name, (msg) => setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.04) / totalCount) * 100, `${sf.name}: ${msg}`));
                       if (sOcr.ok && sOcr.bytes?.length) {
                         localOcrUsedCount++;
                         window.efPipelineLog?.(sf.name, 'local_ocr_soln', `Local OCR on solution PDF succeeded`, 'info');
-                        window._efSkipBrowserOcrForCurrentDoc = true;
+                        skipBrowserOcrHere = true;
                         await loadPdfBytesIntoSlot(sOcr.bytes, sf.name, 'solutions');
                       } else {
                         window.efPipelineLog?.(sf.name, 'local_ocr_soln_fail', `Local OCR on solution PDF failed: ${sOcr.error || 'unknown'}`, 'warn');
                       }
                     }
-                    await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
-                    window._efSkipBrowserOcrForCurrentDoc = false;
+                    if (solnHasScanned && preferAiOverBrowserOcr) {
+                      window.efPipelineLog?.(sf.name, 'skip_browser_ocr_for_ai', `Skipped slow browser OCR on scanned solution PDF — deferring to AI Scan & Repair`, 'info');
+                    }
+                    window._efSkipBrowserOcrForCurrentDoc = skipBrowserOcrHere;
+                    try {
+                      await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+                    } finally {
+                      window._efSkipBrowserOcrForCurrentDoc = false;
+                    }
                     await bgYield();
                   }
                 }
               }
               // Auto-fix leftover errors with AI Scan & Repair when checked in Batch Queue (while PDF is still loaded!)
-              const bqAiRepairOn = Boolean(document.getElementById('bq-ai-repair-toggle')?.checked);
-              const bqApiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
               if (bqAiRepairOn && bqApiKey && typeof window.auditStagedIssues === 'function' && typeof window.runSurgicalAiRepair === 'function') {
                 try {
                   const bqAudit = window.auditStagedIssues();
