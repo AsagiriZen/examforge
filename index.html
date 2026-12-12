@@ -1076,7 +1076,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.1</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.1.3</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -4817,6 +4817,80 @@
     </div>
   </div>
 
+  <!-- Bulk Chapter Management Modal (Merge / Move / Delete) -->
+  <div id="bulk-chapter-modal" class="fixed inset-0 z-[84] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="bcm-icon-wrap" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 id="bcm-title" class="text-sm font-extrabold text-slate-900 truncate">Bulk Chapter Action</h3>
+            <p id="bcm-subtitle" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <button type="button" id="bcm-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="bcm-selected-preview" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-200/80"></div>
+
+        <!-- MERGE panel -->
+        <div id="bcm-merge-panel" class="hidden space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Merge into existing chapter</label>
+            <select id="bcm-merge-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Or type a new target chapter name</label>
+            <input type="text" id="bcm-merge-custom" placeholder="Leave blank to use selected chapter above..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">All mock tests, folders, and practice questions from the selected chapters will be combined into the target chapter, and the merged source chapters will be removed.</p>
+        </div>
+
+        <!-- MOVE panel -->
+        <div id="bcm-move-panel" class="hidden space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target Subject</label>
+            <select id="bcm-move-subj" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target Category / Section</label>
+            <select id="bcm-move-sec" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Moves the selected chapters (along with all their mock tests, folders, and questions) into the chosen subject and category.</p>
+        </div>
+
+        <!-- DELETE panel -->
+        <div id="bcm-delete-panel" class="hidden space-y-3">
+          <p id="bcm-delete-summary" class="text-xs text-slate-700 leading-relaxed"></p>
+          <div id="bcm-delete-options" class="hidden space-y-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-slate-50/70 cursor-pointer">
+              <input type="radio" name="bcm-del-mode" value="keep" checked class="mt-0.5 accent-blue-600" />
+              <div class="text-xs">
+                <span class="font-bold text-slate-800 block">Remove chapter folders only (safe)</span>
+                <span class="text-[11px] text-slate-500">Keep all tests &amp; questions — shift them up directly to subject level.</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 hover:border-rose-400 bg-rose-50/50 cursor-pointer">
+              <input type="radio" name="bcm-del-mode" value="purge" class="mt-0.5 accent-rose-600" />
+              <div class="text-xs">
+                <span class="font-bold text-rose-700 block">Permanently delete chapters AND their contents</span>
+                <span class="text-[11px] text-rose-600/90">Deletes all mock tests, test folders, and practice questions inside these chapters.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="bcm-cancel" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Cancel</button>
+        <button type="button" id="bcm-confirm" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Gemini API Key Illustrated Step-by-Step Setup Guide Modal -->
   <div id="gemini-key-guide-modal" class="fixed inset-0 z-[82] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -5614,6 +5688,341 @@
       }
     }
 
+
+    // ---- Bulk Chapter Multi-Select & Actions (Mock Tests + Practice Bank) ----
+    function getBulkChapState(context, subj) {
+      const isTests = context === 'tests';
+      const subjKey = isTests ? 'testsSelectedSubj' : 'bankSelectedSubj';
+      const modeKey = isTests ? 'testsChapSelectMode' : 'bankChapSelectMode';
+      const setKey = isTests ? 'testsSelectedChapters' : 'bankSelectedChapters';
+      if (state[subjKey] !== subj) {
+        state[subjKey] = subj;
+        state[modeKey] = false;
+        state[setKey] = new Set();
+      }
+      if (!(state[setKey] instanceof Set)) state[setKey] = new Set();
+      return {
+        get active() { return Boolean(state[modeKey]); },
+        set active(v) { state[modeKey] = Boolean(v); if (!v) state[setKey].clear(); },
+        selected: state[setKey]
+      };
+    }
+
+    function renderBulkChapterBarHtml(context, subj, visibleChaps, emptyChaps) {
+      const st = getBulkChapState(context, subj);
+      if (!st.active) return '';
+      const selCount = st.selected.size;
+      const pfx = context === 'tests' ? 'tests' : 'bank';
+      const allSelected = visibleChaps.length > 0 && visibleChaps.every((c) => st.selected.has(c));
+      return `
+        <div id="${pfx}-bulk-chap-bar" class="bg-blue-50/90 border border-blue-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold text-blue-800 px-2 py-0.5 rounded-lg bg-white border border-blue-200">${selCount} selected</span>
+            <button type="button" id="${pfx}-bc-select-all" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-100 text-slate-700 border border-slate-200 text-[11px] font-semibold transition">${allSelected ? 'Deselect All' : `Select All (${visibleChaps.length})`}</button>
+            ${emptyChaps.length > 0 ? `<button type="button" id="${pfx}-bc-select-empty" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold transition" title="Select all chapters with 0 items">Select Empty (${emptyChaps.length})</button>` : ''}
+            ${selCount > 0 ? `<button type="button" id="${pfx}-bc-clear" class="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white text-[11px] font-semibold transition">Clear</button>` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="${pfx}-bc-merge" ${selCount < 2 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1" title="Combine 2+ selected chapters into one">
+              <i data-lucide="git-merge" class="w-3.5 h-3.5"></i> Merge
+            </button>
+            <button type="button" id="${pfx}-bc-move" ${selCount < 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1" title="Move selected chapters to another subject or category">
+              <i data-lucide="folder-input" class="w-3.5 h-3.5"></i> Move
+            </button>
+            <button type="button" id="${pfx}-bc-delete" ${selCount < 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1" title="Delete selected chapters">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+            </button>
+            <button type="button" id="${pfx}-bc-done" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Done</button>
+          </div>
+        </div>`;
+    }
+
+    function bindBulkChapterBarEvents(context, subj, visibleChaps, emptyChaps, rerenderFn) {
+      const pfx = context === 'tests' ? 'tests' : 'bank';
+      const st = getBulkChapState(context, subj);
+      document.getElementById(`${pfx}-chap-select-toggle`)?.addEventListener('click', () => {
+        st.active = !st.active;
+        rerenderFn();
+      });
+      if (!st.active) return;
+
+      document.getElementById(`${pfx}-bc-select-all`)?.addEventListener('click', () => {
+        const allSelected = visibleChaps.length > 0 && visibleChaps.every((c) => st.selected.has(c));
+        if (allSelected) visibleChaps.forEach((c) => st.selected.delete(c));
+        else visibleChaps.forEach((c) => st.selected.add(c));
+        rerenderFn();
+      });
+      document.getElementById(`${pfx}-bc-select-empty`)?.addEventListener('click', () => {
+        emptyChaps.forEach((c) => st.selected.add(c));
+        rerenderFn();
+      });
+      document.getElementById(`${pfx}-bc-clear`)?.addEventListener('click', () => {
+        st.selected.clear();
+        rerenderFn();
+      });
+      document.getElementById(`${pfx}-bc-done`)?.addEventListener('click', () => {
+        st.active = false;
+        rerenderFn();
+      });
+      document.getElementById(`${pfx}-bc-merge`)?.addEventListener('click', () => {
+        const list = Array.from(st.selected);
+        if (list.length < 2) return;
+        openBulkChapterModal('merge', context, subj, list, rerenderFn);
+      });
+      document.getElementById(`${pfx}-bc-move`)?.addEventListener('click', () => {
+        const list = Array.from(st.selected);
+        if (list.length < 1) return;
+        openBulkChapterModal('move', context, subj, list, rerenderFn);
+      });
+      document.getElementById(`${pfx}-bc-delete`)?.addEventListener('click', () => {
+        const list = Array.from(st.selected);
+        if (list.length < 1) return;
+        openBulkChapterModal('delete', context, subj, list, rerenderFn);
+      });
+    }
+
+    function openBulkChapterModal(mode, context, subj, selectedList, rerenderFn) {
+      const modal = document.getElementById('bulk-chapter-modal');
+      if (!modal || !selectedList.length) return;
+      const titleEl = document.getElementById('bcm-title');
+      const subEl = document.getElementById('bcm-subtitle');
+      const iconWrap = document.getElementById('bcm-icon-wrap');
+      const previewEl = document.getElementById('bcm-selected-preview');
+      const mergePanel = document.getElementById('bcm-merge-panel');
+      const movePanel = document.getElementById('bcm-move-panel');
+      const delPanel = document.getElementById('bcm-delete-panel');
+      const confirmBtn = document.getElementById('bcm-confirm');
+      const cancelBtn = document.getElementById('bcm-cancel');
+      const closeBtn = document.getElementById('bcm-close');
+
+      const close = () => modal.classList.add('hidden');
+      cancelBtn.onclick = close;
+      closeBtn.onclick = close;
+      modal.onclick = (e) => { if (e.target === modal) close(); };
+
+      previewEl.innerHTML = selectedList.map((ch) =>
+        `<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 max-w-full truncate">${escapeHtml(ch)}</span>`
+      ).join('');
+
+      mergePanel.classList.add('hidden');
+      movePanel.classList.add('hidden');
+      delPanel.classList.add('hidden');
+
+      const selSet = new Set(selectedList);
+      const matchingQs = state.questions.filter((q) => (q.subject || '') === subj && selSet.has(q.topic || ''));
+      const matchingTests = state.savedTests.filter((t) => (t.subject || '') === subj && t.category === 'chapter' && selSet.has(t.topic || ''));
+      const subjScope = `subj:${subj}`;
+      const matchingFolders = state.testFolders.filter((f) => (f.scope || '') === subjScope && selSet.has(f.chapter || ''));
+
+      const finalizeAll = () => {
+        const st = getBulkChapState(context, subj);
+        st.selected.clear();
+        st.active = false;
+        refreshGlobalCountsAndSelects();
+        renderTestsHub();
+        renderBank();
+        renderPracticeHub();
+        if (typeof rerenderFn === 'function') rerenderFn();
+        close();
+      };
+
+      if (mode === 'merge') {
+        titleEl.textContent = `Merge ${selectedList.length} Chapters`;
+        subEl.textContent = `${subj} • ${matchingTests.length} test(s), ${matchingQs.length} question(s)`;
+        iconWrap.className = 'w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0';
+        iconWrap.innerHTML = '<i data-lucide="git-merge" class="w-4 h-4"></i>';
+        mergePanel.classList.remove('hidden');
+        confirmBtn.textContent = `Merge ${selectedList.length} Chapters`;
+        confirmBtn.className = 'px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition';
+
+        const allChaps = Array.from(new Set([
+          ...selectedList,
+          ...getSubjectChapterSections(subj, Object.keys(state.categories?.tree?.[subj] || {})).flatMap((s) => s.chapters)
+        ]));
+        const selEl = document.getElementById('bcm-merge-select');
+        const customEl = document.getElementById('bcm-merge-custom');
+        selEl.innerHTML = allChaps.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}${selSet.has(c) ? ' (selected)' : ''}</option>`).join('');
+        customEl.value = '';
+
+        confirmBtn.onclick = async () => {
+          const targetChap = (customEl.value || '').trim() || (selEl.value || '').trim();
+          if (!targetChap) { showToast('Choose or type a target chapter name.', 'error'); return; }
+          const sourcesToRemove = selectedList.filter((c) => c !== targetChap);
+          for (const q of matchingQs) {
+            if (q.topic !== targetChap) {
+              q.topic = targetChap;
+              await idbPut('questions', q);
+            }
+          }
+          let testsChanged = false;
+          for (const t of matchingTests) {
+            if (t.topic !== targetChap) { t.topic = targetChap; testsChanged = true; }
+          }
+          if (testsChanged) persistSavedTests();
+          let foldersChanged = false;
+          for (const f of matchingFolders) {
+            if (f.chapter !== targetChap) { f.chapter = targetChap; foldersChanged = true; }
+          }
+          if (foldersChanged) persistTestFolders();
+          state.hierFolders = state.hierFolders.filter((hf) => !((hf.subject || '') === subj && sourcesToRemove.includes(hf.topic || '')));
+          persistHierFolders();
+          for (const srcCh of sourcesToRemove) {
+            removeChapterFromStore(subj, srcCh);
+          }
+          addChapterToStore(subj, targetChap);
+          registerCategoryPath(subj, targetChap, '', '');
+          await saveCategoriesToDB();
+          showToast(`Merged ${selectedList.length} chapters into "${targetChap}"!`, 'success');
+          finalizeAll();
+        };
+      } else if (mode === 'move') {
+        titleEl.textContent = `Move ${selectedList.length} Chapter${selectedList.length > 1 ? 's' : ''}`;
+        subEl.textContent = `From ${subj} • ${matchingTests.length} test(s), ${matchingQs.length} question(s)`;
+        iconWrap.className = 'w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0';
+        iconWrap.innerHTML = '<i data-lucide="folder-input" class="w-4 h-4"></i>';
+        movePanel.classList.remove('hidden');
+        confirmBtn.textContent = `Move ${selectedList.length} Chapter${selectedList.length > 1 ? 's' : ''}`;
+        confirmBtn.className = 'px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition';
+
+        const subjSel = document.getElementById('bcm-move-subj');
+        const secSel = document.getElementById('bcm-move-sec');
+        const allSubjs = Array.from(new Set(['Physics', 'Chemistry', 'Mathematics', ...Object.keys(state.categories?.tree || {})])).filter(Boolean);
+        subjSel.innerHTML = allSubjs.map((s) => `<option value="${escapeHtml(s)}" ${s === subj ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+
+        const populateSections = (targetSubj) => {
+          const secs = getSubjectChapterSections(targetSubj, []);
+          const opts = secs.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('');
+          secSel.innerHTML = opts || `<option value="">Default Category</option>`;
+        };
+        populateSections(subjSel.value || subj);
+        subjSel.onchange = () => populateSections(subjSel.value);
+
+        confirmBtn.onclick = async () => {
+          const targetSubj = (subjSel.value || subj).trim();
+          const targetSecId = (secSel.value || '').trim();
+          const targetScope = `subj:${targetSubj}`;
+          if (targetSubj !== subj) {
+            for (const q of matchingQs) {
+              q.subject = targetSubj;
+              await idbPut('questions', q);
+            }
+            if (matchingTests.length > 0) {
+              for (const t of matchingTests) t.subject = targetSubj;
+              persistSavedTests();
+            }
+            if (matchingFolders.length > 0) {
+              for (const f of matchingFolders) f.scope = targetScope;
+              persistTestFolders();
+            }
+            state.hierFolders.forEach((hf) => {
+              if ((hf.subject || '') === subj && selSet.has(hf.topic || '')) hf.subject = targetSubj;
+            });
+            persistHierFolders();
+          }
+          for (const ch of selectedList) {
+            if (targetSubj !== subj) {
+              const prevNode = state.categories?.tree?.[subj]?.[ch];
+              removeChapterFromStore(subj, ch);
+              addChapterToStore(targetSubj, ch, targetSecId);
+              if (!state.categories.tree[targetSubj]) state.categories.tree[targetSubj] = {};
+              state.categories.tree[targetSubj][ch] = prevNode || state.categories.tree[targetSubj][ch] || {};
+            } else {
+              addChapterToStore(targetSubj, ch, targetSecId);
+            }
+          }
+          await saveCategoriesToDB();
+          const secLabel = secSel.options[secSel.selectedIndex]?.textContent || 'category';
+          showToast(`Moved ${selectedList.length} chapter${selectedList.length > 1 ? 's' : ''} to ${targetSubj} › ${secLabel}!`, 'success');
+          finalizeAll();
+        };
+      } else if (mode === 'delete') {
+        titleEl.textContent = `Delete ${selectedList.length} Chapter${selectedList.length > 1 ? 's' : ''}?`;
+        subEl.textContent = `${subj}`;
+        iconWrap.className = 'w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0';
+        iconWrap.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+        delPanel.classList.remove('hidden');
+        confirmBtn.textContent = `Delete ${selectedList.length} Chapter${selectedList.length > 1 ? 's' : ''}`;
+        confirmBtn.className = 'px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs transition';
+
+        const hasItems = matchingTests.length > 0 || matchingQs.length > 0;
+        const summaryEl = document.getElementById('bcm-delete-summary');
+        const optsEl = document.getElementById('bcm-delete-options');
+        if (!hasItems) {
+          summaryEl.textContent = `All ${selectedList.length} selected chapter(s) are empty (0 tests, 0 questions). They will be cleanly removed from ${subj}.`;
+          optsEl.classList.add('hidden');
+        } else {
+          summaryEl.textContent = `These ${selectedList.length} chapter(s) contain ${matchingTests.length} mock test(s) and ${matchingQs.length} question(s). Choose what to do with their contents:`;
+          optsEl.classList.remove('hidden');
+          const keepRadio = modal.querySelector('input[name="bcm-del-mode"][value="keep"]');
+          if (keepRadio) keepRadio.checked = true;
+        }
+
+        confirmBtn.onclick = async () => {
+          const delMode = hasItems
+            ? (modal.querySelector('input[name="bcm-del-mode"]:checked')?.value || 'keep')
+            : 'keep';
+          if (delMode === 'purge') {
+            const purgeTestIds = new Set(matchingTests.map((t) => t.id));
+            const purgeQIds = new Set(matchingQs.map((q) => q.id));
+            // Also include questions belonging to purged savedTests
+            for (const t of matchingTests) {
+              for (const qid of (t.questionIds || [])) purgeQIds.add(qid);
+            }
+            for (const qid of purgeQIds) {
+              await idbDelete('questions', qid);
+            }
+            state.questions = state.questions.filter((q) => !purgeQIds.has(q.id));
+            if (purgeTestIds.size > 0) {
+              state.savedTests = state.savedTests.filter((t) => !purgeTestIds.has(t.id));
+              persistSavedTests();
+            }
+            if (matchingFolders.length > 0) {
+              const fldIds = new Set(matchingFolders.map((f) => f.id));
+              state.testFolders = state.testFolders.filter((f) => !fldIds.has(f.id));
+              persistTestFolders();
+            }
+          } else {
+            // Safe mode: keep questions & tests, shift up to subject level
+            for (const q of matchingQs) {
+              q.topic = '';
+              q.module = '';
+              q.exercise = '';
+              await idbPut('questions', q);
+            }
+            if (matchingTests.length > 0) {
+              for (const t of matchingTests) {
+                t.topic = '';
+                t.category = 'subject';
+                t.folderId = '';
+              }
+              persistSavedTests();
+            }
+            if (matchingFolders.length > 0) {
+              const fldIds = new Set(matchingFolders.map((f) => f.id));
+              state.testFolders = state.testFolders.filter((f) => !fldIds.has(f.id));
+              persistTestFolders();
+            }
+          }
+          state.hierFolders = state.hierFolders.filter((hf) => !((hf.subject || '') === subj && selSet.has(hf.topic || '')));
+          persistHierFolders();
+          for (const ch of selectedList) {
+            removeChapterFromStore(subj, ch);
+          }
+          await saveCategoriesToDB();
+          showToast(
+            delMode === 'purge'
+              ? `Deleted ${selectedList.length} chapter(s) and their contents.`
+              : `Deleted ${selectedList.length} chapter(s)${hasItems ? ' (kept tests & questions at subject level)' : ''}.`,
+            'success'
+          );
+          finalizeAll();
+        };
+      }
+
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
     function reorderChapterInSubject(subj, srcChap, targetSecId, targetChap = null, insertAfter = false) {
       if (!subj || !srcChap || !targetSecId) return false;
       const store = loadSubjectSectionsStore();
@@ -6086,6 +6495,9 @@
       bankOpenSubject: '', // '' = subject cards grid
       bankOpenModule: '',
       bankOpenChapter: '',
+      bankChapSelectMode: false,
+      bankSelectedChapters: new Set(),
+      bankSelectedSubj: '',
       bankOpenExercise: '',
       bankSelectedIds: new Set(),
       bankLastVisibleIds: [],
@@ -6108,6 +6520,9 @@
       testsSort: 'natural_asc', // 'natural_asc' | 'natural_desc' | 'newest' | 'oldest' | 'alpha_asc'
       testsOpenFolderId: '',
       testsOpenChapter: '',
+      testsChapSelectMode: false,
+      testsSelectedChapters: new Set(),
+      testsSelectedSubj: '',
       testFolders: [], // [{ id, name, scope, parentId, createdAt }]
       testsSelectedIds: new Set(),
       testsClipboard: null, // { mode: 'cut' | 'copy', ids: [] }
@@ -9119,6 +9534,9 @@
         const sections = getSubjectChapterSections(openSubj, extraChaps);
         const accent = getBarAccentClass(openSubj, 'chapter');
         const subjOnlyTests = subjAllTests.filter((t) => t.category === 'subject');
+        const testsBulkSt = getBulkChapState('tests', openSubj);
+        const testsVisibleChaps = [];
+        const testsEmptyChaps = [];
 
         const chapSectionsHtml = sections.map((sec, secIdx) => {
           const filteredChaps = qSearch
@@ -9129,9 +9547,13 @@
             const chTests = filtered.filter((t) => t.category === 'chapter' && (t.topic || '') === ch);
             const chFolders = scopeFolders.filter((f) => (f.chapter || '') === ch && !(f.parentId));
             const attemptedCnt = chTests.filter((t) => state.tests.some((r) => r.savedTestId === t.id || r.title === t.title)).length;
+            testsVisibleChaps.push(ch);
+            if (chTests.length === 0 && chFolders.length === 0) testsEmptyChaps.push(ch);
+            const isSel = testsBulkSt.active && testsBulkSt.selected.has(ch);
             return `
-              <div draggable="true" data-hf-card="1" data-hf-level="chapter" data-hf-subj="${escapeHtml(openSubj)}" data-hf-chap="${escapeHtml(ch)}" data-chap-sec-id="${escapeHtml(sec.id)}" class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}">
+              <div draggable="${testsBulkSt.active ? 'false' : 'true'}" data-hf-card="1" data-hf-level="chapter" data-hf-subj="${escapeHtml(openSubj)}" data-hf-chap="${escapeHtml(ch)}" data-chap-sec-id="${escapeHtml(sec.id)}" class="group rounded-xl border ${isSel ? 'border-blue-500 bg-blue-50/50 ring-1 ring-blue-300' : 'bg-white border-slate-200 hover:border-blue-400'} px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}">
                 <div class="flex items-center gap-2.5 min-w-0">
+                  ${testsBulkSt.active ? `<input type="checkbox" data-tests-chap-chk="${escapeHtml(ch)}" ${isSel ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-600 shrink-0 cursor-pointer" />` : ''}
                   <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
                   <div class="min-w-0">
                     <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-700 transition">${escapeHtml(ch)}</h3>
@@ -9140,10 +9562,11 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${chTests.length > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400'}">${chTests.length} Test${chTests.length === 1 ? '' : 's'}</span>
+                  ${testsBulkSt.active ? '' : `
                   <button type="button" data-tests-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)} tests">
                     <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                   </button>
-                  <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
+                  <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>`}
                 </div>
               </div>`;
           }).join('');
@@ -9168,11 +9591,15 @@
         const chapToolsBarHtml = `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] text-slate-400">Drag chapter onto center of another to merge (purple) • Drag edge/category to reorder • Right-click for Rename/Merge/Delete</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="tests-chap-select-toggle" class="px-2.5 py-1.5 rounded-lg ${testsBulkSt.active ? 'bg-blue-600 text-white border border-blue-600' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'} text-xs font-semibold transition flex items-center gap-1.5">
+                <i data-lucide="check-square" class="w-3.5 h-3.5"></i> ${testsBulkSt.active ? 'Cancel Select' : 'Select Chapters'}
+              </button>
               <button type="button" id="tests-add-category-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">+ Add Category</button>
               <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(openSubj)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">+ Add Chapter</button>
             </div>
           </div>
+          ${renderBulkChapterBarHtml('tests', openSubj, testsVisibleChaps, testsEmptyChaps)}
           <div id="tests-add-category-bar" class="hidden bg-white rounded-xl border border-blue-300 p-3 shadow-2xs flex flex-wrap items-center gap-2">
             <input type="text" id="tests-new-category-input" placeholder="Category name (e.g. Mechanics, Organic Chemistry, Calculus...)" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button type="button" id="tests-new-category-save" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Add Category</button>
@@ -9205,9 +9632,26 @@
             });
           });
         });
+        bindBulkChapterBarEvents('tests', openSubj, testsVisibleChaps, testsEmptyChaps, renderTestsHub);
+        listEl.querySelectorAll('[data-tests-chap-chk]').forEach((chk) => {
+          chk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const ch = chk.dataset.testsChapChk || '';
+            if (chk.checked) testsBulkSt.selected.add(ch);
+            else testsBulkSt.selected.delete(ch);
+            renderTestsHub();
+          });
+        });
         listEl.querySelectorAll('[data-tests-open-chap]').forEach((card) => {
           card.addEventListener('click', () => {
-            state.testsOpenChapter = card.dataset.testsOpenChap || '';
+            const ch = card.dataset.testsOpenChap || '';
+            if (testsBulkSt.active) {
+              if (testsBulkSt.selected.has(ch)) testsBulkSt.selected.delete(ch);
+              else testsBulkSt.selected.add(ch);
+              renderTestsHub();
+              return;
+            }
+            state.testsOpenChapter = ch;
             state.testsOpenFolderId = '';
             renderTestsHub();
           });
@@ -11183,7 +11627,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.1.1',
+          appVersion: 'v3.1.3',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -11692,10 +12136,8 @@
         }
       }
 
-      // Retry across all subjects if subjectHint filtered out a valid match
-      if (!best && subjectHint) {
-        return matchCanonicalJeeChapter(rawText, '');
-      }
+      // v3.1.3: Do NOT silently cross into a different subject when subjectHint is already known
+      // (prevents e.g. Physics PDFs with "MOT"/"Resonance"/"Half Life" from being hijacked into Chemistry!).
       return best;
     }
 
@@ -16753,19 +17195,27 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const sortedDirect = sortAndFilterQuestions(directSubjQs, 'bank');
         state.bankLastVisibleIds = sortedDirect.map((q) => q.id);
         const accent = getBarAccentClass(subj, 'chapter');
+        const bankBulkSt = getBulkChapState('bank', subj);
+        const bankVisibleChaps = [];
+        const bankEmptyChaps = [];
 
         const renderChapterCard = (ch, secId) => {
           const chQs = subjQs.filter((q) => (q.topic || '') === ch);
           const chTs = subjTests.filter((t) => (t.topic || '') === ch);
           const st = computeGroupStats(chQs);
+          bankVisibleChaps.push(ch);
+          if (chQs.length === 0 && chTs.length === 0) bankEmptyChaps.push(ch);
+          const isSel = bankBulkSt.active && bankBulkSt.selected.has(ch);
           const modList = Array.from(new Set([
             ...chQs.map((q) => q.module).filter(Boolean),
             ...chTs.map((t) => t.module).filter(Boolean)
           ])).sort();
           return `
-            <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-bank-open-chap="${escapeHtml(ch)}" data-chap-sec-id="${escapeHtml(secId)}" ${hfCardAttrs('chapter', subj, ch, '', '')}>
+            <div class="group rounded-xl border ${isSel ? 'border-blue-500 bg-blue-50/50 ring-1 ring-blue-300' : 'bg-white border-slate-200 hover:border-blue-400'} px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-bank-open-chap="${escapeHtml(ch)}" data-chap-sec-id="${escapeHtml(secId)}" ${hfCardAttrs('chapter', subj, ch, '', '')} ${bankBulkSt.active ? 'draggable="false"' : ''}>
               <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-slate-300 group-hover:text-slate-400 cursor-grab active:cursor-grabbing text-xs select-none shrink-0" title="Drag onto center of another chapter to merge, or edges to reorder">⋮⋮</span>
+                ${bankBulkSt.active
+                  ? `<input type="checkbox" data-bank-chap-chk="${escapeHtml(ch)}" ${isSel ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-600 shrink-0 cursor-pointer" />`
+                  : `<span class="text-slate-300 group-hover:text-slate-400 cursor-grab active:cursor-grabbing text-xs select-none shrink-0" title="Drag onto center of another chapter to merge, or edges to reorder">⋮⋮</span>`}
                 <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
                 <div class="min-w-0">
                   <h3 class="font-bold text-slate-900 text-sm truncate group-hover:text-blue-700 transition">${escapeHtml(ch)}</h3>
@@ -16778,10 +17228,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
                   ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">0 Qs</span>` : ''}
                 </div>
+                ${bankBulkSt.active ? '' : `
                 <button type="button" data-report-hier="chapter" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)}">
                   <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                 </button>
-                <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
+                <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>`}
               </div>
             </div>`;
         };
@@ -16834,10 +17285,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-[11px] text-slate-400 hidden xl:inline">Drag ⋮⋮ to reorder • Right-click chapter for Rename/Merge/Delete</span>
+                <button type="button" id="bank-chap-select-toggle" class="px-2.5 py-1.5 rounded-lg ${bankBulkSt.active ? 'bg-blue-600 text-white border border-blue-600' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200'} text-xs font-semibold transition flex items-center gap-1.5">
+                  <i data-lucide="check-square" class="w-3.5 h-3.5"></i> ${bankBulkSt.active ? 'Cancel Select' : 'Select Chapters'}
+                </button>
                 <button type="button" id="bank-add-category-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition">+ Add Category</button>
                 <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(subj)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition">+ Add Chapter</button>
               </div>
             </div>
+            ${renderBulkChapterBarHtml('bank', subj, bankVisibleChaps, bankEmptyChaps)}
             <div id="bank-add-category-bar" class="hidden bg-white rounded-xl border border-blue-300 p-3 shadow-2xs flex flex-wrap items-center gap-2">
               <input type="text" id="bank-new-category-input" placeholder="Category name (e.g. Mechanics, Organic Chemistry, Calculus...)" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <button type="button" id="bank-new-category-save" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Add Category</button>
@@ -17013,8 +17468,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
             });
           });
         });
+        bindBulkChapterBarEvents('bank', subj, bankVisibleChaps, bankEmptyChaps, renderBank);
+        container.querySelectorAll('[data-bank-chap-chk]').forEach((chk) => {
+          chk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const ch = chk.dataset.bankChapChk || '';
+            if (chk.checked) bankBulkSt.selected.add(ch);
+            else bankBulkSt.selected.delete(ch);
+            renderBank();
+          });
+        });
         container.querySelectorAll('[data-bank-open-chap]').forEach((el) => el.addEventListener('click', () => {
-          state.bankOpenChapter = el.dataset.bankOpenChap; state.bankOpenModule = ''; state.bankOpenExercise = ''; renderBank();
+          const ch = el.dataset.bankOpenChap;
+          if (bankBulkSt.active) {
+            if (bankBulkSt.selected.has(ch)) bankBulkSt.selected.delete(ch);
+            else bankBulkSt.selected.add(ch);
+            renderBank();
+            return;
+          }
+          state.bankOpenChapter = ch; state.bankOpenModule = ''; state.bankOpenExercise = ''; renderBank();
         }));
         bindFolderTestBarActions(container);
         bindSortFilterBar(container, 'bank', renderBank);
@@ -25528,7 +26000,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.1.1';
+      const CURRENT_APP_VERSION = 'v3.1.3';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -28624,7 +29096,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               name: fname
             });
           } else {
-            const guessMeta = detectPdfMetadata(fname, '');
+            const guessMeta = detectPdfMetadata(`${window._efLastDroppedFolderName || ''} ${fname}`.trim(), '');
             queueItems.push({
               id: 'bq_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               file: f,
@@ -28813,12 +29285,20 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const rec = detectRecommendedTestCategory(pdfName, '', allItems);
         const testCat = catMode === 'auto' ? rec.testCat : catMode;
         const forceManualOrPerPdf = Boolean(chapterOverride && (chapterOverride.mode === 'manual' || chapterOverride.mode === 'per_pdf'));
-        const subjVal = (forceManualOrPerPdf && chapterOverride.subject ? chapterOverride.subject : (document.getElementById('batch-cat-0')?.value || rec.subject || 'Physics')).trim();
+        const folderMeta = batchFolderName ? detectPdfMetadata(batchFolderName, '') : { subject: '' };
+        const studioSubj = (document.getElementById('batch-cat-0')?.value || '').trim();
+        const studioChap = (document.getElementById('batch-cat-1')?.value || '').trim();
+        const subjVal = (
+          (forceManualOrPerPdf && chapterOverride.subject)
+            ? chapterOverride.subject
+            : (folderMeta.subject || rec.subject || studioSubj || 'Physics')
+        ).trim();
+        const safeStudioChap = (studioSubj && studioSubj === subjVal) ? studioChap : '';
         const chapVal = (chapterOverride?.mode === 'per_pdf'
           ? cleanPdfChapterTitle(pdfName)
           : (chapterOverride?.mode === 'manual' && chapterOverride.chapter
               ? chapterOverride.chapter
-              : (document.getElementById('batch-cat-1')?.value || rec.chapter || ''))).trim();
+              : (rec.chapter || safeStudioChap || ''))).trim();
         const modVal = (document.getElementById('batch-cat-2')?.value || rec.meta?.moduleType || '').trim();
         if (forceManualOrPerPdf && chapVal) {
           for (const it of allItems) {
@@ -29135,19 +29615,39 @@ CRITICAL RULES FOR ZERO MISTAKES:
               await loadPdfBytesIntoSlot(u8, item.name, 'questions');
               window._efSkipBrowserOcrForCurrentDoc = false;
               const isScannedImageOnly = await detectIfPdfIsImageOnly(state.docs.questions.pdfDoc);
-              // v3.0: Skip automatic Local OCR by default on scanned PDFs to avoid slow 50-80% error OCR passes
-              if (isScannedImageOnly) {
-                skippedScannedCount++;
-                item.status = 'skipped';
-                item.statusLabel = 'Scanned — Use AI Scan & Repair';
-                item.note = 'Scanned image PDF skipped in batch (Local OCR off by default). Open single PDF & run AI Scan & Repair chapter-by-chapter.';
-                continue;
-              }
               const pairedSolns = (Array.isArray(item.solnFiles) && item.solnFiles.length > 0)
                 ? item.solnFiles
                 : (item.solnFile ? [{ file: item.solnFile, name: item.solnName || item.solnFile.name }] : []);
-              setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.25) / totalCount) * 100, 'Auto-cropping questions...');
-              const cropped = await runPatternQuestionCrop('questions', { suppressToast: true });
+              let handledByFullAiScan = false;
+              // v3.1.2: If scanned PDF AND "Auto-fix leftover errors with AI Scan & Repair" is ticked with an API key, run AI Scan automatically!
+              if (isScannedImageOnly) {
+                const bqAiOn = Boolean(document.getElementById('bq-ai-repair-toggle')?.checked);
+                const bqKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
+                if (bqAiOn && bqKey && typeof window.runV30AiScanAndRepair === 'function') {
+                  if (pairedSolns.length > 0) {
+                    const sBuf = await pairedSolns[0].file.arrayBuffer();
+                    await loadPdfBytesIntoSlot(new Uint8Array(sBuf), pairedSolns[0].name, 'solutions');
+                  }
+                  const pgRangeInp = document.getElementById('ai-pages-range');
+                  if (pgRangeInp) pgRangeInp.value = `1-${state.docs.questions.pageCount || 1}`;
+                  item.statusLabel = 'AI Scanning (Scanned PDF)...';
+                  renderQueueList();
+                  setQueueProgress(true, `AI Scanning ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.35) / totalCount) * 100, `Scanned PDF detected — running AI Scan (${state._lastHealthyGeminiModel || document.getElementById('ai-model')?.value || 'gemini-3.5-flash-lite'})...`);
+                  const allScanPages = Array.from({ length: state.docs.questions.pageCount || 1 }, (_, k) => k + 1);
+                  await window.runV30AiScanAndRepair(allScanPages);
+                  handledByFullAiScan = true;
+                } else {
+                  skippedScannedCount++;
+                  item.status = 'skipped';
+                  item.statusLabel = 'Scanned — Use AI Scan & Repair';
+                  item.note = 'Scanned image PDF skipped in batch (Local OCR off by default). Tick "Auto-fix leftover errors with AI Scan & Repair" with a Gemini API key to auto-scan it.';
+                  continue;
+                }
+              }
+              if (!handledByFullAiScan) {
+                setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.25) / totalCount) * 100, 'Auto-cropping questions...');
+              }
+              const cropped = handledByFullAiScan ? 0 : await runPatternQuestionCrop('questions', { suppressToast: true });
               if (cropped > 0) {
                 if (pairedSolns.length === 0) {
                   setQueueProgress(true, `Matching Keys ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.65) / totalCount) * 100, 'Linking embedded answer keys...');
