@@ -10,14 +10,17 @@
   <meta property="og:url" content="https://forgeprep.vercel.app/" />
   <meta property="og:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
   <meta property="og:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank, Paragraph bundling, and encrypted P2P device sync. 100% free, offline-first, zero login." />
-  <meta property="og:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
+  <meta property="og:image" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta property="og:image:secure_url" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="675" />
+  <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <link itemprop="thumbnailUrl" href="https://forgeprep.vercel.app/forgeprep-og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
   <meta name="twitter:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank and P2P sync. 100% free &amp; offline." />
-  <meta name="twitter:image" content="https://forgeprep.vercel.app/forgeprep-og.png" />
+  <meta name="twitter:image" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
   <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
   <meta name="color-scheme" content="light dark" id="meta-color-scheme" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -834,6 +837,191 @@
         border-radius: 16px !important;
       }
     }
+  
+    /* ==================== FORGEPREP v3.0 DESIGN SYSTEM (3 ACCENTS × 3 SURFACES) ==================== */
+    :root,
+    :root[data-accent="indigo"] {
+      --fp-accent: #4f46e5;
+      --fp-accent-hover: #4338ca;
+      --fp-accent-soft: #eef2ff;
+      --fp-accent-soft-2: #e0e7ff;
+      --fp-accent-border: #c7d2fe;
+      --fp-accent-text: #4338ca;
+      --fp-ring: rgba(79, 70, 229, 0.25);
+      --fp-canvas: #fafaf9;
+      --fp-card: #ffffff;
+      --fp-border: #e7e5e4;
+      --fp-grad-from: #4f46e5;
+      --fp-grad-to: #6366f1;
+    }
+    :root[data-accent="teal"] {
+      --fp-accent: #0d9488;
+      --fp-accent-hover: #0f766e;
+      --fp-accent-soft: #f0fdfa;
+      --fp-accent-soft-2: #ccfbf1;
+      --fp-accent-border: #99f6e4;
+      --fp-accent-text: #0f766e;
+      --fp-ring: rgba(13, 148, 136, 0.25);
+      --fp-canvas: #f6f8f8;
+      --fp-card: #ffffff;
+      --fp-border: #e2e8f0;
+      --fp-grad-from: #0d9488;
+      --fp-grad-to: #14b8a6;
+    }
+    :root[data-accent="charcoal"] {
+      --fp-accent: #18181b;
+      --fp-accent-hover: #27272a;
+      --fp-accent-soft: #fef3c7;
+      --fp-accent-soft-2: #fde68a;
+      --fp-accent-border: #fcd34d;
+      --fp-accent-text: #b45309;
+      --fp-ring: rgba(217, 119, 6, 0.28);
+      --fp-canvas: #f5f5f4;
+      --fp-card: #ffffff;
+      --fp-border: #e7e5e4;
+      --fp-grad-from: #18181b;
+      --fp-grad-to: #d97706;
+    }
+
+    /* Soft surface overrides per accent */
+    html.soft-mode[data-accent="indigo"] { --fp-canvas: #f4f3ef; --fp-card: #fcfbf9; --fp-border: #e2ddd5; }
+    html.soft-mode[data-accent="teal"] { --fp-canvas: #f0f4f3; --fp-card: #fafcfb; --fp-border: #d7e2e0; }
+    html.soft-mode[data-accent="charcoal"] { --fp-canvas: #f5f3ee; --fp-card: #fcfbf8; --fp-border: #e5dfd5; }
+
+    /* Dark surface overrides per accent */
+    html.dark-mode[data-accent="indigo"] {
+      --fp-accent: #6366f1; --fp-accent-hover: #4f46e5;
+      --fp-accent-soft: rgba(99, 102, 241, 0.16); --fp-accent-soft-2: rgba(99, 102, 241, 0.24);
+      --fp-accent-border: rgba(129, 140, 248, 0.35); --fp-accent-text: #a5b4fc;
+      --fp-canvas: #0f172a; --fp-card: #1e293b; --fp-border: #334155;
+    }
+    html.dark-mode[data-accent="teal"] {
+      --fp-accent: #14b8a6; --fp-accent-hover: #0d9488;
+      --fp-accent-soft: rgba(20, 184, 166, 0.15); --fp-accent-soft-2: rgba(20, 184, 166, 0.24);
+      --fp-accent-border: rgba(45, 212, 191, 0.35); --fp-accent-text: #5eead4;
+      --fp-canvas: #0c1414; --fp-card: #152222; --fp-border: #233838;
+    }
+    html.dark-mode[data-accent="charcoal"] {
+      --fp-accent: #f59e0b; --fp-accent-hover: #d97706;
+      --fp-accent-soft: rgba(245, 158, 11, 0.14); --fp-accent-soft-2: rgba(245, 158, 11, 0.22);
+      --fp-accent-border: rgba(251, 191, 36, 0.35); --fp-accent-text: #fcd34d;
+      --fp-canvas: #111113; --fp-card: #1c1c1f; --fp-border: #2e2e33;
+    }
+
+    /* Apply v3.0 surface & accent tokens everywhere EXCEPT Real CBT Mode */
+    body:not(.nta-active-body) { background-color: var(--fp-canvas) !important; }
+    html:not(.nta-lock-light) #app-sidebar,
+    html:not(.nta-lock-light) #main-header {
+      background-color: var(--fp-card);
+      border-color: var(--fp-border);
+    }
+
+    /* Accent utility remapping outside Real CBT Mode */
+    body .fp-accent-bg { background-color: var(--fp-accent) !important; color: #ffffff !important; }
+    body .fp-accent-bg:hover { background-color: var(--fp-accent-hover) !important; }
+    body .fp-accent-text { color: var(--fp-accent-text) !important; }
+    body .fp-accent-soft { background-color: var(--fp-accent-soft) !important; color: var(--fp-accent-text) !important; border-color: var(--fp-accent-border) !important; }
+
+    /* Remap primary blue buttons & active nav accents cleanly (excluding #nta-active-view / #nta-preface-view) */
+    #view-home .bg-blue-600, #view-import .bg-blue-600, #view-bank .bg-blue-600, #view-tests .bg-blue-600,
+    #view-bookmarks .bg-blue-600, #view-cbt .bg-blue-600, #view-analytics .bg-blue-600, #app-sidebar .bg-blue-600 {
+      background-color: var(--fp-accent) !important;
+    }
+    #view-home .hover\:bg-blue-700:hover, #view-import .hover\:bg-blue-700:hover, #view-bank .hover\:bg-blue-700:hover,
+    #view-tests .hover\:bg-blue-700:hover, #view-bookmarks .hover\:bg-blue-700:hover, #view-cbt .hover\:bg-blue-700:hover,
+    #app-sidebar .hover\:bg-blue-700:hover {
+      background-color: var(--fp-accent-hover) !important;
+    }
+    #view-home .text-blue-600, #view-import .text-blue-600, #view-bank .text-blue-600, #view-tests .text-blue-600,
+    #view-bookmarks .text-blue-600, #view-cbt .text-blue-600, #view-analytics .text-blue-600, #app-sidebar .text-blue-600 {
+      color: var(--fp-accent-text) !important;
+    }
+    html.dark-mode[data-accent="charcoal"] #view-home .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-import .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-bank .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-tests .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-cbt .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #app-sidebar .bg-blue-600 {
+      color: #111113 !important;
+    }
+
+    /* Sleek v3.0 Left Sidebar active state (left indicator bar, not ExamGOAL solid blue pill) */
+    #desktop-nav .nav-tab {
+      position: relative;
+      border-radius: 10px !important;
+      border: 1px solid transparent;
+    }
+    #desktop-nav .nav-tab.bg-blue-600,
+    #desktop-nav .nav-tab.bg-blue-50 {
+      background-color: var(--fp-accent-soft) !important;
+      color: var(--fp-accent-text) !important;
+      border-color: var(--fp-accent-border) !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+    #desktop-nav .nav-tab.bg-blue-600::before,
+    #desktop-nav .nav-tab.bg-blue-50::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background-color: var(--fp-accent);
+    }
+    #desktop-nav .nav-tab.bg-blue-600 i,
+    #desktop-nav .nav-tab.bg-blue-600 svg {
+      color: var(--fp-accent-text) !important;
+    }
+    #app-sidebar.w-16 #desktop-nav .nav-tab {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    /* Crisp 10px hairline cards */
+    #view-home .rounded-2xl, #view-import .rounded-2xl, #view-bank .rounded-2xl, #view-tests .rounded-2xl {
+      border-radius: 12px;
+    }
+
+    /* Circular Progress Ring & Clock Ring styling */
+    .fp-ring-svg { transform: rotate(-90deg); }
+    .fp-ring-track { fill: none; stroke: rgba(148, 163, 184, 0.22); }
+    .fp-ring-fill { fill: none; stroke: var(--fp-accent); stroke-linecap: round; transition: stroke-dashoffset 0.55s ease; }
+    .fp-ring-fill-amber { fill: none; stroke: #f59e0b; stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+
+    /* Accent dot switcher in top header */
+    .fp-accent-dot {
+      width: 15px; height: 15px; border-radius: 9999px; border: none; padding: 0;
+      background-origin: border-box; background-clip: border-box; overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .fp-accent-dot:hover { transform: scale(1.15); }
+    .fp-accent-dot.is-active {
+      box-shadow: 0 0 0 2px var(--fp-card), 0 0 0 3.5px var(--fp-accent);
+      transform: scale(1.08);
+    }
+
+    /* Spotlight Tour Overlay */
+    #fp-spotlight-overlay {
+      position: fixed; inset: 0; z-index: 95;
+      pointer-events: auto;
+    }
+    .fp-spot-highlight {
+      position: fixed; border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62), 0 0 0 3px var(--fp-accent);
+      transition: all 0.22s ease;
+      pointer-events: none;
+    }
+    .fp-spot-card {
+      position: fixed; z-index: 96; width: min(340px, calc(100vw - 24px));
+      background: var(--fp-card); border: 1px solid var(--fp-border);
+      border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.32);
+    }
+
   </style>
   <script>
     try {
@@ -883,7 +1071,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.76</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.0.4</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -894,40 +1082,40 @@
       </div>
 
       <nav id="desktop-nav" class="p-2.5 space-y-1 overflow-y-auto scrollbar-thin flex-1">
-        <button data-tab="home" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+        <button data-tab="home" title="Home" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
           <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label truncate">Home</span>
         </button>
-        <button data-tab="import" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+        <button data-tab="import" title="PDF2CBT Studio" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
           <i data-lucide="scissors" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label truncate">PDF2CBT</span>
         </button>
-        <button data-tab="bank" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+        <button data-tab="bank" title="Practice Bank" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
           <span class="flex items-center gap-2.5 min-w-0">
             <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
             <span class="sidebar-label truncate">Practice Bank</span>
           </span>
           <span id="nav-bank-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
         </button>
-        <button data-tab="tests" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+        <button data-tab="tests" title="Tests" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
           <span class="flex items-center gap-2.5 min-w-0">
             <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
             <span class="sidebar-label truncate">Tests</span>
           </span>
           <span id="nav-tests-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
         </button>
-        <button data-tab="bookmarks" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+        <button data-tab="bookmarks" title="Bookmarks" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
           <span class="flex items-center gap-2.5 min-w-0">
             <i data-lucide="bookmark" class="w-4 h-4 shrink-0"></i>
             <span class="sidebar-label truncate">Bookmarks</span>
           </span>
           <span id="nav-bookmarks-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
         </button>
-        <button data-tab="cbt" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+        <button data-tab="cbt" title="Custom Test" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label truncate">Custom Test</span>
         </button>
-        <button data-tab="analytics" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+        <button data-tab="analytics" title="Analytics" class="nav-tab w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
           <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
           <span class="sidebar-label truncate">Analytics</span>
         </button>
@@ -976,8 +1164,17 @@
         </button>
         <span id="header-page-title" class="text-sm font-bold text-slate-800 truncate">Home</span>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Toggle Dark Mode (disabled during Real CBT tests)">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="open-spotlight-guide-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Interactive Quick Guide for this section">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span class="hidden sm:inline">Guide</span>
+        </button>
+        <div id="accent-switcher-bar" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-slate-100 border border-slate-200" title="Switch Color Accent Theme">
+          <button type="button" data-accent-pick="indigo" class="fp-accent-dot" style="background:#4f46e5" title="Deep Indigo"></button>
+          <button type="button" data-accent-pick="teal" class="fp-accent-dot" style="background:#0d9488" title="Emerald Teal"></button>
+          <button type="button" data-accent-pick="charcoal" class="fp-accent-dot" style="background:linear-gradient(135deg,#18181b 52%,#d97706 52%)" title="Charcoal &amp; Amber"></button>
+        </div>
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Cycle Light / Soft / Dark Mode (disabled during Real CBT tests)">
           <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
           <span id="theme-toggle-label" class="hidden sm:inline">Dark</span>
         </button>
@@ -1008,26 +1205,74 @@
         </div>
       </div>
 
-      <!-- Top Row: JEE Countdown + Daily Goal + Activity Heatmap -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-          <div class="flex items-center justify-between gap-2">
-            <span id="home-exam-title" class="text-xs font-bold uppercase tracking-wider text-blue-300">JEE Main (Session 1)</span>
-            <button type="button" id="home-edit-goals-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition">
-              <i data-lucide="pencil" class="w-3 h-3"></i> Edit
-            </button>
-          </div>
-          <div class="my-4">
-            <div class="flex items-baseline gap-2">
-              <span id="home-cd-days" class="text-4xl font-black tracking-tight tabular-nums">--</span>
-              <span class="text-sm font-semibold text-slate-300">Days</span>
+      <!-- Hero: Circular Clock Ring JEE Countdown -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4 sm:gap-5">
+            <!-- Large Circular Days Ring -->
+            <div class="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 100 100">
+                <circle class="fp-ring-track" cx="50" cy="50" r="42" stroke-width="7"></circle>
+                <circle id="home-cd-days-ring" class="fp-ring-fill" cx="50" cy="50" r="42" stroke-width="7" stroke-dasharray="263.89" stroke-dashoffset="40"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="home-cd-days" class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Days Left</span>
+              </div>
             </div>
-            <p id="home-cd-hms" class="font-mono text-sm text-blue-200 mt-1 tabular-nums">--h --m --s</p>
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="home-exam-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider fp-accent-text">JEE Main (Session 1)</span>
+                <button type="button" id="home-edit-goals-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                  <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+                </button>
+              </div>
+              <p id="home-cd-date-label" class="text-xs text-slate-500">Target: --</p>
+              <p id="home-cd-hms" class="sr-only">--h --m --s</p>
+            </div>
           </div>
-          <p id="home-cd-date-label" class="text-[11px] text-slate-400">Target: --</p>
-        </div>
 
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <!-- Live Hours / Minutes / Seconds Clock Rings -->
+          <div class="flex items-center justify-start md:justify-end gap-2.5 sm:gap-3.5 shrink-0">
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-hrs-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-hrs" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Hrs</span>
+              </div>
+            </div>
+            <span class="text-slate-300 font-black text-lg">:</span>
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-mins-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-mins" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Min</span>
+              </div>
+            </div>
+            <span class="text-slate-300 font-black text-lg">:</span>
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-secs-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-secs" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Sec</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Daily Goal + Activity Heatmap -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
             <div>
               <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Daily Question Goal</p>
@@ -1060,7 +1305,7 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div>
               <p class="text-xs font-bold text-slate-900">Questions Solved Map</p>
@@ -1105,30 +1350,33 @@
     <!-- ==================== VIEW 1: PDF CROPPER & IMPORTER ==================== -->
     <section id="view-import" class="view-section hidden">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-4">
-        <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">PDF2CBT</h1>
-          <p class="text-xs text-slate-500 truncate">Load your PDFs to auto-crop questions, match answer keys, or snip manually.</p>
+        <div class="min-w-0 flex items-center gap-2.5">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">PDF2CBT Studio</h1>
+              <button type="button" id="pdf2cbt-inline-guide-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-semibold text-slate-600 transition" title="Quick 4-step walkthrough of PDF2CBT Studio">
+                <i data-lucide="help-circle" class="w-3 h-3 fp-accent-text"></i>
+                <span>Guide</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 truncate">Drop PDFs (or a whole folder) → Auto Extract offline → Optional AI Scan &amp; Repair.</p>
+          </div>
         </div>
         <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
-          <button id="one-click-offline-btn" class="relative overflow-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap" title="Auto-crop Questions & auto-link Solutions/Answer Keys in 1 click (No AI)">
+          <button id="reset-cropper-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 shadow-2xs transition whitespace-nowrap" title="Reset PDF2CBT (clears staged crops, solutions PDF, lines, and saved error archive)">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset</span>
+          </button>
+          <button id="open-ai-extract-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-violet-300 hover:bg-violet-50 text-violet-700 text-xs font-semibold shadow-2xs transition whitespace-nowrap" title="Use Gemini Vision to scan image-only PDFs or repair missing crops &amp; keys">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>AI Scan &amp; Repair</span>
+          </button>
+          <button id="one-click-offline-btn" class="relative overflow-hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap" title="Auto-crop Questions &amp; auto-link Solutions/Answer Keys offline in 1 click">
             <span id="one-click-progress-fill" class="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-150 ease-out pointer-events-none" style="width:0%"></span>
             <span id="one-click-label" class="relative z-10 inline-flex items-center gap-1.5">
               <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-              <span>1-Click Offline</span>
+              <span>Auto Extract</span>
             </span>
-          </button>
-          <button id="open-ai-extract-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap" title="Extract Questions & Solutions with Gemini AI">
-            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-            <span>AI Auto</span>
-          </button>
-          <button id="open-sol-matcher-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap" title="Match Answer Keys & Worked Solutions">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-            <span>Auto Solutions</span>
-          </button>
-          <button id="mode-manual-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-2xs transition whitespace-nowrap">Manual Entry</button>
-          <button id="reset-cropper-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 shadow-2xs transition whitespace-nowrap" title="Reset PDF2CBT (clears staged crops, solutions PDF, lines, and categories)">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span>Reset</span>
           </button>
         </div>
       </div>
@@ -1150,19 +1398,41 @@
                   <span>Solutions PDF</span>
                   <input id="sol-viewer-file-input" type="file" accept="application/pdf,image/*" class="hidden" />
                 </label>
-                <button type="button" id="open-pdf-splicer-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition" title="Split one combined PDF into Questions PDF + Solutions PDF with live preview">
-                  <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
-                  <span>Splice PDF</span>
-                </button>
-                <button type="button" id="open-pdf-merger-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold shadow-sm transition" title="Combine multiple PDFs into one PDF and download or load directly">
-                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                  <span>Merge PDFs</span>
-                </button>
-                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm transition" title="Process multiple PDFs sequentially in a RAM-safe queue (auto-crop, match keys &amp; auto-categorise)">
-                  <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Process multiple PDFs sequentially in a RAM-safe queue (or drag-drop a folder directly!)">
+                  <i data-lucide="list-plus" class="w-3.5 h-3.5 text-violet-600"></i>
                   <span>Batch Queue</span>
                   <input id="pdf-batch-queue-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
                 </label>
+                <div class="relative inline-block">
+                  <button type="button" id="manual-pdf-tools-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Manual snipping (Line/Box/Pattern), Splice, Merge, Auto Solutions &amp; Manual Entry">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span>Manual &amp; PDF Tools</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                  </button>
+                  <div id="manual-pdf-tools-menu" class="hidden absolute left-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs">
+                    <button type="button" id="toggle-manual-snip-bar-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold">
+                      <i data-lucide="crop" class="w-3.5 h-3.5 text-blue-600"></i>
+                      <span>Show Manual Snip Bar</span>
+                    </button>
+                    <button type="button" id="open-sol-matcher-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Match Answer Keys &amp; Worked Solutions">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                      <span>Auto Solutions Matcher</span>
+                    </button>
+                    <button type="button" id="mode-manual-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold">
+                      <i data-lucide="pen-line" class="w-3.5 h-3.5 text-indigo-600"></i>
+                      <span>Manual Question Entry</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" id="open-pdf-splicer-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Split one combined PDF into Questions PDF + Solutions PDF">
+                      <i data-lucide="scissors" class="w-3.5 h-3.5 text-amber-500"></i>
+                      <span>Splice Combined PDF</span>
+                    </button>
+                    <button type="button" id="open-pdf-merger-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Combine multiple PDFs into one PDF">
+                      <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-600"></i>
+                      <span>Merge Multiple PDFs</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <!-- Active Document Switcher -->
@@ -1289,15 +1559,35 @@
 
           <!-- Infinite Continuous Scroll Canvas Area -->
           <div id="pdf-dropzone" class="relative min-h-[460px] max-h-[75vh] overflow-auto bg-slate-200/70 p-4 scrollbar-thin">
-            <div id="pdf-empty-state" class="text-center max-w-sm mx-auto py-16">
-              <div class="w-14 h-14 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="file-up" class="w-7 h-7"></i>
+            <div id="pdf-empty-state" class="max-w-md mx-auto py-8 sm:py-12 px-2">
+              <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-5 sm:p-6 text-center shadow-2xs space-y-4">
+                <div class="w-12 h-12 rounded-xl fp-accent-soft border flex items-center justify-center mx-auto">
+                  <i data-lucide="file-up" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Drop PDFs or a Whole Test Folder Here</h3>
+                  <p class="text-xs text-slate-500 mt-1">Drop 1 file for single mode, or multiple PDFs / a folder to launch Batch Queue automatically.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-left text-[11px]">
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">01. Upload</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Questions PDF (+ Solutions or Syllabus if separate)</p>
+                  </div>
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">02. Destination</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Pick <strong>Question Bank</strong> or <strong>Mock Test</strong> on the right</p>
+                  </div>
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">03. Extract</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Click <strong>Auto Extract</strong> (offline) or <strong>AI Scan &amp; Repair</strong></p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <button id="trigger-upload-btn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+                    Choose Questions PDF
+                  </button>
+                </div>
               </div>
-              <h3 class="font-semibold text-slate-800 text-base mb-1">Drop a Questions PDF (and Solutions PDF)</h3>
-              <p class="text-xs text-slate-500 mb-4 leading-relaxed">Pages flow continuously as you scroll. Load your Answer Key / Solutions PDF too, then click <strong>One-Click AI Process</strong> to extract every question, diagram, and answer automatically.</p>
-              <button id="trigger-upload-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
-                Choose Questions PDF
-              </button>
             </div>
 
             <div id="pdf-pages-stream" class="hidden flex flex-col items-center gap-5 w-full"></div>
@@ -1320,7 +1610,7 @@
                 Report Issue
               </button>
               <button type="button" id="staged-filter-missing-btn" class="hidden px-2 py-1 rounded-md text-[10px] font-bold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition" title="Show only glitched questions missing an answer key">
-                No Answer (<span id="staged-missing-count">0</span>)
+                <span id="staged-missing-count">0</span> Missing Keys
               </button>
               <button type="button" id="clear-staged-btn" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hidden">Clear All</button>
             </div>
@@ -3030,7 +3320,15 @@
           <input id="bq-autosave-clean-toggle" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
           <div class="min-w-0">
             <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; load faults into PDF2CBT at end</p>
-            <p class="text-[10px] text-slate-500 leading-snug">Practice Bank: saves error-free questions immediately and queues faults. Mock Tests: only saves a test when 100% of its questions have answer keys (incomplete tests are held in Staged Crops). All batch question data is retained for Report Issue until Reset.</p>
+            <p class="text-[10px] text-slate-500 leading-snug">Practice Bank: saves error-free questions immediately and queues faults. Mock Tests: only saves a test when 100% of its questions have answer keys (incomplete tests are held in Staged Crops). All batch question data is persisted in IndexedDB for Report Issue until Reset.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/50 px-3 py-2.5 cursor-pointer hover:bg-indigo-50 transition">
+          <input id="bq-ai-repair-toggle" type="checkbox" class="mt-0.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-800">Auto-fix leftover errors with AI Scan &amp; Repair</p>
+            <p class="text-[10px] text-slate-600 leading-snug">After offline Auto Extract, sends <em>only</em> pages with missing keys or broken/missing crops to Gemini Vision (~4–6 calls/test). Requires saved Gemini API key.</p>
           </div>
         </label>
 
@@ -3445,13 +3743,13 @@
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
           <i data-lucide="wand-2" class="w-4 h-4 text-violet-600"></i>
-          <span>One-Click AI PDF Processor</span>
+          <span>AI Scan &amp; Repair (Gemini Vision)</span>
         </h3>
         <button type="button" id="close-ai-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed">Processes your <strong>entire Questions PDF</strong> with strict Structured Vision Schema—guaranteeing crisp diagram/chemical-structure cropping for every question—and automatically parses &amp; matches your <strong>Solutions / Answer Key PDF</strong> in one click.</p>
+      <p class="text-xs text-slate-500 leading-relaxed">Token-optimized Vision extractor for <strong>scanned PDFs</strong> and <strong>repairing missing crops/keys</strong>. Skips full-text transcription (saves ~75% tokens), supports <strong>MCQ, Multi-Correct, Paragraph, Matrix &amp; Numerical</strong>, and auto-rotates models on high demand.</p>
 
       <div class="space-y-3 text-xs">
         <div>
@@ -3463,52 +3761,180 @@
             <button type="button" id="ai-fetch-models-btn" class="text-[11px] font-semibold text-violet-600 hover:text-violet-800">Refresh Working Models</button>
           </div>
           <input id="ai-api-key" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-lg border border-slate-200 font-mono" />
+          <div class="mt-1.5 flex flex-col gap-1">
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer select-none">
+              <input id="ai-remember-key" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+              <span>Save API key on this device (optional — leave unchecked for this session only)</span>
+            </label>
+            <p class="text-[10.5px] text-slate-500 leading-snug">
+              🔒 Your API key is stored <strong>locally in your browser only</strong> and is never sent to our servers or shared with anyone else (excluded from exports &amp; P2P sync).
+            </p>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Working AI Model <span id="ai-models-count" class="font-normal text-slate-400"></span></label>
             <select id="ai-model" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
-              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Verified)</option>
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Default • Fastest)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Higher Accuracy • Slower)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Best Accuracy • Slower)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Balanced Backup)</option>
               <option value="custom">Custom Model ID...</option>
             </select>
             <input id="ai-custom-model" placeholder="Enter exact model ID..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Questions Pages (default: ALL)</label>
+            <label class="block font-semibold text-slate-700 mb-1">Questions Pages (Tip: 1 chapter at a time for 300p scans)</label>
             <input id="ai-pages-range" value="1-L" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono" />
           </div>
         </div>
+        <div id="ai-model-hint" class="rounded-lg border border-indigo-200/80 bg-indigo-50/60 px-2.5 py-1.5 text-[11px] text-slate-700 leading-snug">
+          <strong>Pros:</strong> Fastest &amp; highest free quota (~15 req/min) • <strong>Cons:</strong> Less accurate on tight 2-column question bounding boxes.
+        </div>
 
-        <div class="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+        <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
           <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
             <input id="ai-crop-diagrams" type="checkbox" checked class="rounded border-slate-300 text-violet-600" />
-            <span><strong>Always crop question images</strong> (preserves organic structures, graphs &amp; options)</span>
+            <span><strong>Crop question images only</strong> (skips text transcription to cut tokens ~75%)</span>
           </label>
           <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
             <input id="ai-include-solutions" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" />
-            <span><strong>Auto-process Solutions PDF too</strong> (Answer Key grids &amp; subjective answers)</span>
+            <span><strong>Auto-match Solutions / Answer Key PDF</strong> (returns keys only, no extra prose)</span>
           </label>
           <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
-            <input id="ai-generate-solutions" type="checkbox" checked class="rounded border-slate-300 text-violet-600" />
-            <span><strong>Generate step-by-step worked solutions via AI</strong> (adds full solving steps for every question)</span>
+            <input id="ai-chunked-mode" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+            <span><strong>Chunked Pause/Resume (25 pages/chunk)</strong> (saves page checkpoints to IndexedDB)</span>
           </label>
+          <div class="pt-1 border-t border-slate-200/80 space-y-1">
+            <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <input id="ai-generate-solutions" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+              <span><strong>Generate step-by-step worked solutions via AI</strong> (optional)</span>
+            </label>
+            <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 leading-snug">
+              ⚠️ <strong>Cons:</strong> 3–5× slower processing &amp; uses much higher API token/quota limits. Leave off if you only need answer keys.
+            </p>
+          </div>
         </div>
 
         <div id="ai-progress-wrap" class="hidden space-y-1.5">
           <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
             <div id="ai-progress-bar" class="bg-violet-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
-          <p id="ai-status-msg" class="text-xs font-medium text-violet-800"></p>
+          <div class="flex items-center justify-between gap-2">
+            <p id="ai-status-msg" class="text-xs font-medium text-violet-800 truncate"></p>
+            <button type="button" id="pause-ai-extract-btn" class="hidden px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0">Pause</button>
+          </div>
         </div>
         <div id="ai-error-msg" class="hidden rounded-lg p-2.5 text-xs bg-rose-50 text-rose-700 border border-rose-200"></div>
       </div>
 
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="retry-ai-failed-btn" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm">Retry Failed Pages (0)</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="cancel-ai-modal-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="run-ai-extract-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>Run AI Scan &amp; Repair</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== INTERACTIVE SPOTLIGHT GUIDE OVERLAY ==================== -->
+  <div id="fp-spotlight-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Interactive Guide">
+    <div id="fp-spot-highlight" class="fp-spot-highlight"></div>
+    <div id="fp-spot-card" class="fp-spot-card space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="fp-spot-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full fp-accent-soft border">Step 1 of 4</span>
+        <button type="button" id="fp-spot-close-btn" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close Guide">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <h4 id="fp-spot-title" class="text-sm font-extrabold text-slate-900"></h4>
+      <p id="fp-spot-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="fp-spot-skip-btn" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Skip tour</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="fp-spot-prev-btn" class="hidden px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Back</button>
+          <button type="button" id="fp-spot-next-btn" class="px-3 py-1 rounded-lg fp-accent-bg text-xs font-semibold shadow-2xs">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== MODAL: SCANNED PDF DETECTED (SKIP LOCAL OCR BY DEFAULT) ==================== -->
+  <div id="scanned-pdf-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="scan-search" class="w-4 h-4 text-amber-600"></i>
+          <span>Scanned / Image-Only PDF Detected</span>
+        </h3>
+        <button type="button" id="scanned-modal-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="scanned-modal-subtitle" class="text-xs text-slate-600 leading-relaxed">
+        This PDF has no digital text layer. Automatic Local OCR is skipped by default so you don't waste time on broken OCR passes. Choose how you want to process it:
+      </p>
+      <div class="space-y-2.5 text-xs">
+        <button type="button" id="scanned-choice-ai-btn" class="w-full text-left rounded-xl border-2 border-indigo-500 bg-indigo-50/60 hover:bg-indigo-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-indigo-900">1. Run AI Scan &amp; Repair (Recommended)</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">Best Accuracy</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> Highest accuracy on math, chemistry, diagrams &amp; 2-column scans; skips text transcription.</p>
+          <p class="text-[11px] text-slate-600"><strong>Cons:</strong> Requires a free Gemini API key; for 100–300+ page scans, process chapter-by-chapter (25–40 pages).</p>
+        </button>
+
+        <button type="button" id="scanned-choice-ocr-btn" class="w-full text-left rounded-xl border border-slate-200 bg-white hover:bg-slate-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">2. Use Local OCR Companion Instead (Optional)</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Offline</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> 100% offline &amp; unlimited pages on your PC.</p>
+          <p class="text-[11px] text-rose-700"><strong>Cons:</strong> Slow on big PDFs; frequently misreads math symbols, question numbers, and 2-column scans (often leaving 50–80% errors).</p>
+        </button>
+
+        <button type="button" id="scanned-choice-visual-btn" class="w-full text-left rounded-xl border border-slate-200 bg-white hover:bg-slate-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">3. Try Offline Visual Splitter Anyway</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Instant</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> Instant &amp; 100% offline (no API key or companion needed).</p>
+          <p class="text-[11px] text-amber-800"><strong>Cons:</strong> Pixel-guessing only—cannot read question numbers, answer keys, or chapters, and may merge/clip tight questions.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: END-OF-RUN SMART HYBRID AI REPAIR PROMPT ==================== -->
+  <div id="ai-repair-prompt-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-slate-200 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+          <span>Smart AI Error Repair</span>
+        </h3>
+        <button type="button" id="ai-repair-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="ai-repair-summary-text" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div id="ai-repair-breakdown" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-700 space-y-1"></div>
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+        <input type="checkbox" id="ai-repair-remember-chk" class="rounded border-slate-300 text-indigo-600" />
+        <span><strong>Remember my choice for future runs</strong> (changeable in Settings)</span>
+      </label>
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-        <button type="button" id="cancel-ai-modal-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
-        <button type="button" id="run-ai-extract-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+        <button type="button" id="ai-repair-skip-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Skip (Keep Offline)</button>
+        <button type="button" id="ai-repair-go-btn" class="px-4 py-2 rounded-xl fp-accent-bg text-xs font-semibold shadow-sm flex items-center gap-1.5">
           <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-          <span>Process Entire PDF(s)</span>
+          <span>Fix with AI</span>
         </button>
       </div>
     </div>
@@ -4134,6 +4560,13 @@
             <input id="setup-ai-key" type="password" placeholder="AIza..." class="flex-1 px-3 py-2 rounded-lg border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
             <button type="button" id="setup-probe-models-btn" class="px-3 py-2 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold shrink-0">Check Access</button>
           </div>
+          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer select-none">
+            <input id="setup-ai-remember-key" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+            <span>Save API key on this device (optional)</span>
+          </label>
+          <p class="mt-0.5 text-[10.5px] text-slate-500 leading-snug">
+            🔒 Stored locally in your browser only — never shared with anyone else or included in backups/sync.
+          </p>
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Default AI Model <span id="setup-models-status" class="font-normal text-slate-400"></span></label>
@@ -4208,7 +4641,7 @@
             </div>
             <span id="settings-api-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Not Set</span>
           </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">Saved locally for <strong>AI Auto</strong>, <strong>Auto Solutions</strong>, and <strong>Generate AI Solution</strong>.</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Optional: stored <strong>locally in your browser only</strong> when you click Save — never sent to our servers or shared with anyone else (excluded from exports &amp; P2P sync).</p>
           <div class="flex items-center gap-1.5">
             <div class="relative flex-1">
               <input id="settings-api-key-input" type="password" placeholder="Paste Gemini API key (AIza...)" class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-500" />
@@ -4218,6 +4651,32 @@
             </div>
             <button type="button" id="settings-api-key-save" class="px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0">Save</button>
             <button type="button" id="settings-api-key-clear" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold shrink-0" title="Clear saved API key">Clear</button>
+          </div>
+        </div>
+
+        <!-- Appearance & Accent Theme Section -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Accent Color Theme</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-accent-pick="indigo" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-indigo-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:#4f46e5"></span><span>Indigo</span>
+            </button>
+            <button type="button" data-accent-pick="teal" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-teal-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:#0d9488"></span><span>Teal</span>
+            </button>
+            <button type="button" data-accent-pick="charcoal" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-amber-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:linear-gradient(135deg,#18181b 50%,#d97706 50%)"></span><span>Charcoal</span>
+            </button>
+          </div>
+          <div class="flex items-start justify-between gap-3 pt-2 border-t border-slate-200/80">
+            <div>
+              <p class="text-xs font-semibold text-slate-900">Auto-fix PDF errors with AI</p>
+              <p class="text-[11px] text-slate-500">Automatically send leftover missing keys &amp; broken crops to AI Scan &amp; Repair after Auto Extract without asking each time.</p>
+            </div>
+            <label class="ef-switch mt-0.5 shrink-0">
+              <input type="checkbox" id="ps-toggle-auto-ai-repair" />
+              <span class="ef-switch-slider"></span>
+            </label>
           </div>
         </div>
 
@@ -5819,8 +6278,13 @@
         state.tests = ts || [];
         if (savedCats?.value) state.categories = savedCats.value;
         if (savedApiKey?.value) {
+          state.savedGeminiApiKey = savedApiKey.value;
           document.getElementById('ai-api-key').value = savedApiKey.value;
           document.getElementById('ai-key-saved-badge').classList.remove('hidden');
+          const cb1 = document.getElementById('ai-remember-key');
+          const cb2 = document.getElementById('setup-ai-remember-key');
+          if (cb1) cb1.checked = true;
+          if (cb2) cb2.checked = true;
         }
         if (savedModel?.value) state.savedGeminiModel = savedModel.value;
         state.folders = flds || [];
@@ -5860,8 +6324,13 @@
       try {
         const savedKey = localStorage.getItem('examforge_gemini_key');
         if (savedKey && !document.getElementById('ai-api-key').value) {
+          state.savedGeminiApiKey = savedKey;
           document.getElementById('ai-api-key').value = savedKey;
           document.getElementById('ai-key-saved-badge').classList.remove('hidden');
+          const cb1 = document.getElementById('ai-remember-key');
+          const cb2 = document.getElementById('setup-ai-remember-key');
+          if (cb1) cb1.checked = true;
+          if (cb2) cb2.checked = true;
         }
       } catch {}
 
@@ -6000,13 +6469,35 @@
       syncFallbackStorage();
     }
 
-    async function persistApiKey(key) {
+    async function clearPersistedApiKey() {
+      try { localStorage.removeItem('examforge_gemini_key'); } catch {}
+      try { await idbPut('meta', { key: 'gemini_api_key', value: '' }); } catch {}
+      const badge = document.getElementById('ai-key-saved-badge');
+      if (badge) badge.classList.add('hidden');
+      const cb1 = document.getElementById('ai-remember-key');
+      const cb2 = document.getElementById('setup-ai-remember-key');
+      if (cb1) cb1.checked = false;
+      if (cb2) cb2.checked = false;
+    }
+
+    async function persistApiKey(key, { force = false } = {}) {
       const k = (key || '').trim();
       if (!k) return;
+      state.savedGeminiApiKey = k;
+      const rememberChecked = !!(document.getElementById('ai-remember-key')?.checked || document.getElementById('setup-ai-remember-key')?.checked);
+      if (!force && !rememberChecked) {
+        const badge = document.getElementById('ai-key-saved-badge');
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
       try { localStorage.setItem('examforge_gemini_key', k); } catch {}
       await idbPut('meta', { key: 'gemini_api_key', value: k });
       const badge = document.getElementById('ai-key-saved-badge');
       if (badge) badge.classList.remove('hidden');
+      const cb1 = document.getElementById('ai-remember-key');
+      const cb2 = document.getElementById('setup-ai-remember-key');
+      if (cb1) cb1.checked = true;
+      if (cb2) cb2.checked = true;
     }
 
     async function saveFolderToDB(folder) {
@@ -6845,13 +7336,38 @@
           if (en.isIntersecting && (!best || en.intersectionRatio > best.intersectionRatio)) best = en;
         });
         if (best) {
-          state.visiblePage = parseInt(best.target.dataset.page, 10);
-          document.getElementById('pdf-page-num').textContent = state.visiblePage;
+          const vp = parseInt(best.target.dataset.page, 10);
+          state.visiblePage = vp;
+          document.getElementById('pdf-page-num').textContent = vp;
+          renderSinglePdfPageInStream(vp);
+          if (vp > 1) renderSinglePdfPageInStream(vp - 1);
+          if (vp < doc.pageCount) renderSinglePdfPageInStream(vp + 1);
         }
-      }, { root: dropzone, threshold: [0.15, 0.5] });
+      }, { root: dropzone, threshold: [0.05, 0.25, 0.5] });
 
       stream.querySelectorAll('.pdf-page-card').forEach((card) => { lazyObs.observe(card); visObs.observe(card); });
       state.renderObservers.push(lazyObs, visObs);
+
+      // Scroll-fallback renderer so fast-scrolling 40+ page PDFs never leaves blank gray canvases
+      if (state._pdfScrollFallbackHandler) {
+        dropzone.removeEventListener('scroll', state._pdfScrollFallbackHandler);
+      }
+      let _scrollRenderTimer = null;
+      state._pdfScrollFallbackHandler = () => {
+        if (_scrollRenderTimer) clearTimeout(_scrollRenderTimer);
+        _scrollRenderTimer = setTimeout(() => {
+          const dzRect = dropzone.getBoundingClientRect();
+          const cards = stream.querySelectorAll('.pdf-page-card');
+          for (const card of cards) {
+            const r = card.getBoundingClientRect();
+            if (r.bottom >= dzRect.top - 500 && r.top <= dzRect.bottom + 500) {
+              const p = parseInt(card.dataset.page, 10);
+              if (p && !state.renderedPages.has(p)) renderSinglePdfPageInStream(p);
+            }
+          }
+        }, 120);
+      };
+      dropzone.addEventListener('scroll', state._pdfScrollFallbackHandler, { passive: true });
 
       await renderSinglePdfPageInStream(1);
       if (doc.pageCount >= 2) renderSinglePdfPageInStream(2);
@@ -6879,17 +7395,29 @@
     async function renderSinglePdfPageInStream(pageNum) {
       const doc = getActiveDoc();
       if (!doc.pdfDoc || state.renderedPages.has(pageNum)) return;
-      state.renderedPages.add(pageNum);
+      state._renderingPages = state._renderingPages || new Set();
+      if (state._renderingPages.has(pageNum)) return;
       const card = document.querySelector(`.pdf-page-card[data-page="${pageNum}"]`);
       if (!card) return;
-      const canvas = card.querySelector('canvas');
-      const page = await doc.pdfDoc.getPage(pageNum);
-      const viewport = page.getViewport({ scale: state.zoom });
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-      renderOverlaysForPage(pageNum);
-      renderLineGuides();
+      state._renderingPages.add(pageNum);
+      try {
+        const canvas = card.querySelector('canvas');
+        const page = await doc.pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale: state.zoom });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        state.renderedPages.add(pageNum);
+        renderOverlaysForPage(pageNum);
+        renderLineGuides();
+      } catch (renderErr) {
+        console.warn(`PDF page ${pageNum} render deferred:`, renderErr);
+      } finally {
+        state._renderingPages.delete(pageNum);
+      }
     }
 
     // ==================== OVERLAYS & LINE GUIDES ====================
@@ -9334,7 +9862,7 @@
             missBtn.innerHTML = `Showing No Answer (${missingCount}) ✕`;
           } else if (missingCount > 0) {
             missBtn.className = 'px-2 py-1 rounded-md text-[10px] font-bold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition';
-            missBtn.innerHTML = `No Answer Only (<span id="staged-missing-count">${missingCount}</span>)`;
+            missBtn.innerHTML = `<span id="staged-missing-count">${missingCount}</span> Missing Keys`;
           } else {
             missBtn.className = 'px-2 py-1 rounded-md text-[10px] font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 transition';
             missBtn.innerHTML = `All Answered ✓`;
@@ -9820,6 +10348,8 @@
         }));
       }
 
+      report.aiDebugLog = Array.isArray(state.aiDebugLog) ? state.aiDebugLog.slice(-150) : [];
+      report.singleReportTrace = state.singleReportTrace || null;
       report.aiAutoFixInstructions = 'FORGEPREP AUTO-FIX REPORT: The developer uploaded this diagnostic ZIP directly. Immediately extract errors_report.json, screenshots/, and the attached PDF(s), render the affected page(s) with crop boxes to visually verify every cropping, paragraph-grouping, or answer-key bug, fix the root cause in pdf_to_cbt.html, bump the version, and display the updated files.';
       const enc = new TextEncoder();
       const aiReadmeText = [
@@ -10440,7 +10970,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.76',
+          appVersion: 'v3.0.4',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -10572,9 +11102,9 @@
       }
     }
 
-    async function maybeUpgradeSlotWithLocalOcr(docKey, onStatus = null) {
+    async function maybeUpgradeSlotWithLocalOcr(docKey, onStatus = null, opts = {}) {
       const cfg = getLocalOcrSettings();
-      if (!cfg.enabled) return false;
+      if (!opts.forceRun && !cfg.enabled) return false;
       const slot = state.docs?.[docKey];
       if (!slot || !slot.pdfDoc || !slot.rawBytes || slot.localOcrApplied) return false;
       const totalPages = slot.pdfDoc.numPages || 0;
@@ -14172,7 +14702,23 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
 
       try {
         if (state.activeDocKey !== 'questions') await switchActiveDoc('questions');
-        await maybeUpgradeSlotWithLocalOcr('questions', (msg) => setOneClickProgress(4, `Local OCR: ${msg}`));
+        // v3.0 Scanned PDF Policy: Skip automatic Local OCR by default; ask user with Pros/Cons!
+        if (!window._efBypassScannedPromptOnce && typeof window.checkAndPromptScannedPdf === 'function') {
+          const isImgOnly = await window.detectPdfImageOnlyQuick(state.docs.questions.pdfDoc);
+          if (isImgOnly) {
+            const choice = await window.checkAndPromptScannedPdf(state.docs.questions.pageCount || 0);
+            if (choice === 'cancel') return;
+            if (choice === 'ai') {
+              document.getElementById('open-ai-extract-btn')?.click();
+              return;
+            }
+            if (choice === 'ocr') {
+              await maybeUpgradeSlotWithLocalOcr('questions', (msg) => setOneClickProgress(4, `Local OCR: ${msg}`), { forceRun: true });
+            }
+            // choice === 'visual' proceeds directly to offline visual splitter
+          }
+        }
+        window._efBypassScannedPromptOnce = false;
         const tCropPhaseStart = performance.now();
         const croppedCount = await runPatternQuestionCrop('questions', {
           suppressToast: true,
@@ -14193,7 +14739,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const tSolStart = performance.now();
         if (hasSolDoc) {
           setOneClickProgress(cropWeight, 'Checking Solutions OCR...');
-          await maybeUpgradeSlotWithLocalOcr('solutions', (msg) => setOneClickProgress(cropWeight + 2, `Local OCR Soln: ${msg}`));
+          // v3.0: Skip automatic Local OCR on Solutions by default (AI Scan & Repair handles scanned keys accurately)
           setOneClickProgress(cropWeight + 4, 'Matching Keys...');
         }
         const solRes = await runAutoOfflineSolutionMatch({
@@ -14215,11 +14761,15 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const breakdown = `(Crop: ${formatElapsedDuration(cropMs)} + Solutions: ${formatElapsedDuration(solMs)})`;
         if (typeof playExamForgeSound === 'function') playExamForgeSound('pdf_done');
         if (solRes.summary) {
-          showToast(`1-Click Offline complete in ${totalElapsed} ${breakdown} — cropped ${croppedCount} Q(s), matched ${solRes.summary}!`);
+          showToast(`Auto Extract complete in ${totalElapsed} ${breakdown} — cropped ${croppedCount} Q(s), matched ${solRes.summary}!`);
         } else if (!state.docs.solutions.pdfDoc) {
-          showToast(`1-Click Offline complete in ${totalElapsed}: cropped ${croppedCount} Q(s). Load a Solutions PDF anytime to auto-link answers.`, 'info');
+          showToast(`Auto Extract complete in ${totalElapsed}: cropped ${croppedCount} Q(s). Load a Solutions PDF anytime to auto-link answers.`, 'info');
         } else {
-          showToast(`1-Click Offline complete in ${totalElapsed} ${breakdown} — cropped ${croppedCount} Q(s).`, 'info');
+          showToast(`Auto Extract complete in ${totalElapsed} ${breakdown} — cropped ${croppedCount} Q(s).`, 'info');
+        }
+        // v3.0: Persist single-PDF error audit & offer Smart Hybrid AI Repair for leftover issues
+        if (typeof window.auditAndOfferAiRepair === 'function') {
+          setTimeout(() => window.auditAndOfferAiRepair({ source: 'single' }), 250);
         }
       } finally {
         btn.disabled = false;
@@ -14232,26 +14782,9 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
     async function runAutoMatchSolutions() {
       const mode = document.getElementById('sol-parse-mode').value;
       const genAiSteps = document.getElementById('sol-ai-generate-steps').checked;
-      if (mode === 'auto') {
-        if (state.docs.solutions?.pdfDoc) {
-          await maybeUpgradeSlotWithLocalOcr('solutions', (msg) => {
-            const st = document.getElementById('sol-matcher-status');
-            if (st) { st.className = 'rounded-lg p-2.5 text-xs bg-indigo-50 text-indigo-800 border border-indigo-200'; st.textContent = `Local OCR Companion: ${msg}`; st.classList.remove('hidden'); }
-          });
-        }
-        const res = await runAutoOfflineSolutionMatch({ closeModal: true, quietIfNone: false });
-        if (genAiSteps && (res.gridMatched > 0 || res.solMatched > 0)) {
-          const { apiKey, model } = getApiAndModel();
-          if (apiKey) {
-            await generateAiWorkedSolutionsForStaged(apiKey, model, { onlyMissing: true });
-          }
-        }
-        return;
-      }
-
       const docSlot = state.solSourceMode === 'main' ? state.docs.questions : state.docs.solutions;
       const statusEl = document.getElementById('sol-status-msg');
-      statusEl.classList.add('hidden');
+      if (statusEl) statusEl.classList.add('hidden');
 
       const getApiAndModel = () => {
         const apiKey = document.getElementById('ai-api-key').value.trim();
@@ -14259,6 +14792,78 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const model = selModel === 'custom' ? document.getElementById('ai-custom-model').value.trim() : selModel;
         return { apiKey, model };
       };
+
+      if (mode === 'auto') {
+        if (state.docs.solutions?.pdfDoc) {
+          await maybeUpgradeSlotWithLocalOcr('solutions', (msg) => {
+            const st = document.getElementById('sol-matcher-status');
+            if (st) { st.className = 'rounded-lg p-2.5 text-xs bg-indigo-50 text-indigo-800 border border-indigo-200'; st.textContent = `Local OCR Companion: ${msg}`; st.classList.remove('hidden'); }
+          });
+        }
+        const res = await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
+        let totalMatched = (res.gridMatched || 0) + (res.solMatched || 0);
+
+        // If offline matching found 0 keys on scanned/image-only pages and user has a Gemini API key, auto-fallback to AI Vision!
+        if (totalMatched === 0 && (docSlot?.pdfDoc || docSlot?.imageLoaded)) {
+          const { apiKey, model } = getApiAndModel();
+          const rangeVal = document.getElementById('sol-pages-range')?.value || '';
+          const targetPages = docSlot.pdfDoc
+            ? parsePageRange(rangeVal || `1-${docSlot.pageCount}`, docSlot.pageCount)
+            : [1];
+          let isScannedSol = !docSlot.pdfDoc;
+          if (docSlot.pdfDoc && targetPages.length > 0) {
+            try {
+              const sample = targetPages.slice(0, 3);
+              let chars = 0;
+              for (const sp of sample) {
+                const pg = await docSlot.pdfDoc.getPage(sp);
+                const tc = await pg.getTextContent();
+                chars += (tc.items || []).map((it) => it.str || '').join('').trim().length;
+              }
+              isScannedSol = (chars / sample.length) < 60;
+            } catch { isScannedSol = true; }
+          }
+          if (isScannedSol && apiKey && targetPages.length > 0) {
+            if (statusEl) {
+              statusEl.className = 'rounded-lg p-2.5 text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
+              statusEl.textContent = `Scanned answer key detected — reading ${targetPages.length} page(s) with Gemini Vision...`;
+              statusEl.classList.remove('hidden');
+            }
+            try {
+              totalMatched = await runAiSolutionExtraction(docSlot, targetPages, apiKey, state._lastHealthyGeminiModel || model, (sMsg) => {
+                if (statusEl) statusEl.textContent = sMsg;
+              });
+              if (totalMatched > 0) {
+                showToast(`Scanned Answer Key: AI Vision matched ${totalMatched} answer(s)!`, 'success');
+              } else {
+                showToast('No answer keys matched on the selected pages. Try adjusting the page range.', 'info');
+              }
+            } catch (aiSolErr) {
+              window.logAiDebug?.('ai_sol_fallback_err', aiSolErr?.message || 'AI solution fallback failed', aiSolErr?.stack || '');
+              if (statusEl) {
+                statusEl.className = 'rounded-lg p-2.5 text-xs bg-rose-50 text-rose-700 border border-rose-200';
+                statusEl.textContent = `AI solution parsing failed: ${aiSolErr.message}`;
+                statusEl.classList.remove('hidden');
+              }
+              return;
+            }
+          } else if (totalMatched === 0) {
+            showToast(isScannedSol
+              ? 'Selected answer key pages are scanned images. Add a Gemini API key or switch mode to AI Vision.'
+              : 'No answer keys found on the selected pages. Try selecting the exact Answer Key page range.', 'info');
+          }
+        }
+        if (totalMatched > 0) {
+          document.getElementById('sol-matcher-modal')?.classList.add('hidden');
+          if (genAiSteps) {
+            const { apiKey, model } = getApiAndModel();
+            if (apiKey) {
+              await generateAiWorkedSolutionsForStaged(apiKey, state._lastHealthyGeminiModel || model, { onlyMissing: true });
+            }
+          }
+        }
+        return;
+      }
 
       if (mode === 'ai-solve') {
         if (state.staged.length === 0) {
@@ -14577,43 +15182,122 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       return offC;
     }
 
-    async function callGeminiWithRetryAndFallback(apiKey, preferredModel, payloadBody) {
+    function parseJsonArrayResilient(rawText) {
+      const cleaned = String(rawText || '[]').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        // v3.0 Truncated-JSON Recovery: rescue all complete top-level {...} objects before cutoff
+        const rescued = [];
+        let depth = 0, inStr = false, esc = false, objStart = -1;
+        for (let i = 0; i < cleaned.length; i++) {
+          const ch = cleaned[i];
+          if (inStr) {
+            if (esc) { esc = false; continue; }
+            if (ch === '\\') { esc = true; continue; }
+            if (ch === '"') inStr = false;
+            continue;
+          }
+          if (ch === '"') { inStr = true; continue; }
+          if (ch === '{') {
+            if (depth === 0) objStart = i;
+            depth++;
+          } else if (ch === '}') {
+            depth--;
+            if (depth === 0 && objStart !== -1) {
+              try {
+                rescued.push(JSON.parse(cleaned.slice(objStart, i + 1)));
+              } catch {}
+              objStart = -1;
+            }
+          }
+        }
+        return rescued;
+      }
+    }
+
+    async function callGeminiWithRetryAndFallback(apiKey, preferredModel, payloadBody, onStatus = null) {
+      // v3.0 Active Free-Tier Vision Fallback Chain + Healthy Model Memory
+      const primary = state._lastHealthyGeminiModel || preferredModel;
       const candidates = Array.from(new Set([
+        primary,
         preferredModel,
         ...(state.workingGeminiModels || []),
-        'gemini-2.5-flash-lite',
-        'gemini-2.5-flash',
-        'gemini-2.0-flash'
-      ].filter(Boolean)));
+        'gemini-3.8-flash',
+        'gemini-4-hydrogen',
+        'gemini-3.6-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3.1-flash-lite'
+      ].filter((m) => m && !/gemini-2\.0|gemini-2\.5-pro/i.test(m))));
 
+      // Adaptive RPM Pacing to stay safely under Free Tier 15 RPM limit (4200ms ~= 14 RPM)
+      const now = Date.now();
+      const minGapMs = /flash-lite/i.test(primary || '') ? 4200 : 4500;
+      const elapsedSinceLast = now - (state._lastGeminiCallTs || 0);
+      if (state._lastGeminiCallTs && elapsedSinceLast < minGapMs) {
+        await new Promise((r) => setTimeout(r, minGapMs - elapsedSinceLast));
+      }
+
+      const backoffMs = [2500, 6000, 12000];
       let lastErr = new Error('No Gemini model responded.');
       for (let mIdx = 0; mIdx < candidates.length; mIdx++) {
         const mdl = candidates[mIdx];
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < 3; attempt++) {
           try {
+            state._lastGeminiCallTs = Date.now();
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payloadBody)
             });
-            if (resp.ok) return await resp.json();
+            if (resp.ok) {
+              state._lastHealthyGeminiModel = mdl;
+              return await resp.json();
+            }
 
             const errData = await resp.json().catch(() => ({}));
             const msg = errData.error?.message || `HTTP ${resp.status}`;
             lastErr = new Error(msg);
-            const isTransient = resp.status === 503 || resp.status === 429 || /overloaded|busy|rate|quota|exhausted/i.test(msg);
-            if (!isTransient) break; // Try next model immediately on 404/unsupported
-            if (attempt === 0) await new Promise((r) => setTimeout(r, 1400));
+            const isRateLimit = resp.status === 429 || /rate|quota|exhausted|resource_exhausted/i.test(msg);
+            const isTransient = resp.status === 503 || isRateLimit || (resp.status >= 500 && resp.status <= 504) ||
+              /high\s+demand|overloaded|busy|unavailable|temporarily/i.test(msg);
+            if (!isTransient) break; // 404 / invalid model -> rotate immediately
+
+            const retryHdr = parseFloat(resp.headers?.get('Retry-After') || '0');
+            const retryMsgMatch = msg.match(/retry\s+in\s+(\d+(?:\.\d+)?)\s*s/i);
+            const retrySec = (Number.isFinite(retryHdr) && retryHdr > 0) ? retryHdr : (retryMsgMatch ? parseFloat(retryMsgMatch[1]) : 0);
+
+            // On HTTP 429 / quota limit, immediately rotate to the next free-tier model instead of stalling!
+            if (isRateLimit && mIdx < candidates.length - 1) {
+              window.logAiDebug?.('ai_rotate', `${mdl} HTTP ${resp.status} rate-limited -> rotating to ${candidates[mIdx + 1]}`);
+              if (typeof onStatus === 'function') onStatus(`${mdl} hit RPM limit — switching to ${candidates[mIdx + 1]}...`);
+              break;
+            }
+
+            if (attempt < 2) {
+              const jitter = Math.round(Math.random() * 700);
+              const wait = (retrySec > 0)
+                ? Math.min(isRateLimit ? 62000 : 20000, Math.ceil(retrySec * 1000) + 1000)
+                : (backoffMs[attempt] + jitter);
+              window.logAiDebug?.('ai_retry', `${mdl} HTTP ${resp.status}: ${msg} (wait ${(wait / 1000).toFixed(1)}s)`);
+              if (typeof onStatus === 'function') onStatus(`${mdl} busy/rate-limited — retrying in ${(wait / 1000).toFixed(1)}s...`);
+              await new Promise((r) => setTimeout(r, wait));
+            } else {
+              if (typeof onStatus === 'function' && mIdx < candidates.length - 1) {
+                onStatus(`${mdl} overloaded — switching to ${candidates[mIdx + 1]}...`);
+              }
+            }
           } catch (netErr) {
             lastErr = netErr;
-            if (attempt === 0) await new Promise((r) => setTimeout(r, 1000));
+            if (attempt < 2) await new Promise((r) => setTimeout(r, backoffMs[attempt]));
           }
         }
       }
       throw lastErr;
     }
 
-    async function callGeminiStructuredVision(apiKey, model, base64Img, prompt, responseSchema) {
+    async function callGeminiStructuredVision(apiKey, model, base64Img, prompt, responseSchema, onStatus = null) {
       const body = {
         contents: [{
           parts: [
@@ -14623,18 +15307,18 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         }],
         generationConfig: {
           temperature: 0.1,
+          maxOutputTokens: 8192,
           responseMimeType: 'application/json',
           responseSchema
         }
       };
 
-      const data = await callGeminiWithRetryAndFallback(apiKey, model, body);
-      let rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-      rawText = rawText.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-      return JSON.parse(rawText);
+      const data = await callGeminiWithRetryAndFallback(apiKey, model, body, onStatus);
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+      return parseJsonArrayResilient(rawText);
     }
 
-    async function runAiSolutionExtraction(docSlot, pageList, apiKey, model) {
+    async function runAiSolutionExtraction(docSlot, pageList, apiKey, model, onStatus = null) {
       const solSchema = {
         type: 'ARRAY',
         items: {
@@ -14653,44 +15337,63 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
 
       const solPrompt = `You are a precision exam answer-key and solution extractor. Inspect this ENTIRE image carefully.
 It may contain:
-1) An Answer Key Grid Table (e.g., rows labeled "Q." with question numbers 1, 2, 3... and rows directly underneath labeled "A." with answers B, C, A... or integers 2, 2, 3, possibly split into SECTION-I, SECTION-II, etc.).
+1) An Answer Key Grid Table (e.g., rows labeled "Q." / "Que." with question numbers 1, 2, 3... and rows directly underneath labeled "A." / "Ans." with answers A, B, C, D, multi-correct like A,C or integers like 2, 3, possibly split into Exercise O-1, O-2, S-1, JEE-Main, SECTION-I, SECTION-II, or topic headings).
 2) Detailed worked solutions or subjective answers.
 
 CRITICAL RULES:
 - Extract EVERY SINGLE question-answer pair visible on the page. Do NOT skip any column or row!
-- Read grid tables strictly column-by-column: pair each number in a "Q." row with the EXACT cell directly below it in the "A." row.
-- Track sections carefully: set sectionIndex=0 for SECTION-I (or the first section), sectionIndex=1 for SECTION-II (e.g. Integer Type), sectionIndex=2 for SECTION-III, etc., and record the section title in "section".
-- For subjective or detailed worked solutions, ALSO include "box_2d": [ymin, xmin, ymax, xmax] (0-1000 normalized) tightly enclosing that solution block so we can crop its diagram/work. For compact answer-key grid tables, leave box_2d empty [].
-- Count the exact number of Q cells and A cells in each horizontal row block (e.g., 1..10 has 10 answers). Verify EVERY single column 1-to-1 so an answer 'A' is NEVER skipped and columns NEVER shift left or right!`;
+- Read grid tables strictly column-by-column: pair each number in a "Q."/"Que." row with the EXACT cell directly below it in the "A."/"Ans." row.
+- Track sections/exercises carefully: record ONLY the Exercise/Section banner (e.g. "O-1", "O-2", "S-1", "S-2", "JM", "JA", "SECTION-I", "SECTION-II", "Exercise-1") in "section" — NEVER use topic/subtopic names like "A. Elasticity" or "D. Conduction". Increment sectionIndex (0, 1, 2...) for each new exercise/section table.
+- For compact answer-key grid tables, leave "box_2d" empty [] and "solutionText" empty "". Only include "box_2d" for detailed worked solutions with diagrams.
+- Count the exact number of Q cells and A cells in each row block and verify 1-to-1 alignment so answers NEVER shift left or right!`;
 
       const allEntries = [];
-      for (const pNum of pageList) {
-        const offC = await renderDocPageToCanvas(docSlot, pNum, 1.8);
-        const b64 = offC.toDataURL('image/jpeg', 0.90).split(',')[1];
-        const parsed = await callGeminiStructuredVision(apiKey, model, b64, solPrompt, solSchema);
-        if (!Array.isArray(parsed)) continue;
-        for (const item of parsed) {
-          let solImg = '';
-          if (Array.isArray(item.box_2d) && item.box_2d.length === 4) {
-            const [ymin, xmin, ymax, xmax] = item.box_2d.map((v) => Math.max(0, Math.min(1000, Number(v) || 0)) / 1000);
-            if (xmax > xmin + 0.04 && ymax > ymin + 0.03) {
-              solImg = cropCanvasNormalized(offC, { l: xmin, r: xmax, t: ymin, b: ymax });
+      for (let i = 0; i < pageList.length; i++) {
+        const pNum = pageList[i];
+        if (typeof onStatus === 'function') {
+          onStatus(`Reading Answer Key — Page ${pNum} (${i + 1}/${pageList.length})...`);
+        }
+        try {
+          const offC = await renderDocPageToCanvas(docSlot, pNum, 1.8);
+          const b64 = offC.toDataURL('image/jpeg', 0.90).split(',')[1];
+          const parsed = await callGeminiStructuredVision(apiKey, model, b64, solPrompt, solSchema, onStatus);
+          if (!Array.isArray(parsed)) continue;
+          for (const item of parsed) {
+            const qNumVal = parseInt(item.qNum, 10);
+            const ansVal = String(item.answer || '').trim().toUpperCase();
+            if (!Number.isFinite(qNumVal) || !ansVal) continue;
+            let solImg = '';
+            if (Array.isArray(item.box_2d) && item.box_2d.length === 4) {
+              const [ymin, xmin, ymax, xmax] = item.box_2d.map((v) => Math.max(0, Math.min(1000, Number(v) || 0)) / 1000);
+              if (xmax > xmin + 0.04 && ymax > ymin + 0.03) {
+                solImg = cropCanvasNormalized(offC, { l: xmin, r: xmax, t: ymin, b: ymax });
+              }
             }
+            const normSolSec = (typeof window.normalizeAiExerciseSection === 'function')
+              ? (window.normalizeAiExerciseSection(item.section) || item.section || '')
+              : (item.section || '');
+            allEntries.push({
+              sectionIdx: item.sectionIndex || 0,
+              section: normSolSec,
+              qNum: qNumVal,
+              answer: ansVal,
+              solution: item.solutionText || '',
+              solutionImageDataUrl: solImg
+            });
           }
-          allEntries.push({
-            sectionIdx: item.sectionIndex || 0,
-            section: item.section || '',
-            qNum: parseInt(item.qNum, 10),
-            answer: String(item.answer || '').trim().toUpperCase(),
-            solution: item.solutionText || '',
-            solutionImageDataUrl: solImg
-          });
+        } catch (solPageErr) {
+          console.warn(`AI Solution extraction skipped page ${pNum}:`, solPageErr);
+          window.logAiDebug?.('ai_sol_page_error', `Answer Key Page ${pNum} failed`, solPageErr?.message || String(solPageErr));
         }
       }
-      return applyParsedAnswerKeysToStaged(allEntries);
+      if (allEntries.length === 0) return 0;
+      return applyParsedAnswerKeysToStaged(allEntries, { allowSequentialFallback: true });
     }
 
     async function runOneClickAiProcess() {
+      if (typeof window.runV30AiScanAndRepair === 'function') {
+        return await window.runV30AiScanAndRepair(null);
+      }
       const apiKey = document.getElementById('ai-api-key').value.trim();
       const selModel = document.getElementById('ai-model').value;
       const model = selModel === 'custom' ? document.getElementById('ai-custom-model').value.trim() : selModel;
@@ -14811,7 +15514,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               extractedCount++;
             } else {
               if (croppedImg) existing.imageDataUrl = await stitchImagesVertically(existing.imageDataUrl, croppedImg);
-              existing.overlays.push(...overlays);
+              if (!Array.isArray(existing.overlays)) existing.overlays = []; existing.overlays.push(...overlays);
             }
           }
           renderStagedQueue();
@@ -15740,23 +16443,29 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 const chapCount = getSubjectChapterSections(s, extraChaps).reduce((acc, sec) => acc + sec.chapters.length, 0);
                 const accent = getBarAccentClass(s, 'subject');
                 return `
-                  <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-4 py-3.5 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3" data-bank-subj="${escapeHtml(s)}">
-                    <div class="flex items-center gap-3 min-w-0">
-                      <span class="w-1.5 h-9 rounded-full ${accent} shrink-0"></span>
+                  <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 p-4 shadow-2xs hover:shadow-sm transition cursor-pointer flex flex-col justify-between gap-3" data-bank-subj="${escapeHtml(s)}">
+                    <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0">
-                        <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate group-hover:text-blue-700 transition">${escapeHtml(s)}</h3>
+                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base truncate group-hover:text-blue-700 transition">${escapeHtml(s)}</h3>
                         <p class="text-[11px] text-slate-500 mt-0.5 truncate">${chapCount} Chapter${chapCount === 1 ? '' : 's'} • ${st.total} Qs${ts.length ? ` • ${ts.length} Test${ts.length > 1 ? 's' : ''}` : ''}</p>
+                        <div class="flex items-center gap-1.5 mt-2 text-[11px]">
+                          <span class="font-semibold text-slate-700">${st.solved}/${st.total} solved</span>
+                          ${st.attempted > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">${st.accuracy}% Acc</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                        <svg class="fp-ring-svg w-full h-full" viewBox="0 0 60 60">
+                          <circle class="fp-ring-track" cx="30" cy="30" r="26" stroke-width="5"></circle>
+                          <circle class="fp-ring-fill" cx="30" cy="30" r="26" stroke-width="5" stroke-dasharray="163.36" stroke-dashoffset="${(163.36 * (1 - (st.pctSolved || 0) / 100)).toFixed(2)}"></circle>
+                        </svg>
+                        <span class="absolute text-[11px] font-extrabold text-slate-800 tabular-nums">${st.pctSolved}%</span>
                       </div>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                      <div class="hidden sm:flex flex-col items-end gap-1">
-                        <span class="text-[11px] font-semibold text-slate-600">${st.pctSolved}%</span>
-                        <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${accent} rounded-full" style="width:${st.pctSolved}%"></div></div>
-                      </div>
-                      <button type="button" data-report-hier="subject" data-rep-subj="${escapeHtml(s)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(s)}">
-                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <button type="button" data-report-hier="subject" data-rep-subj="${escapeHtml(s)}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(s)}">
+                        <i data-lucide="flag" class="w-3 h-3"></i><span>Report</span>
                       </button>
-                      <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold group-hover:opacity-90 transition">Open →</span>
                     </div>
                   </div>`;
               }).join('')}
@@ -16829,10 +17538,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             </div>
             <span id="prac-q-path-pill" class="order-3 sm:order-2 w-full sm:w-auto sm:mr-auto text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">${escapeHtml(path)}</span>
             <div id="prac-q-tools" class="flex items-center gap-1.5 sm:gap-2 order-2 sm:order-3 ml-auto sm:ml-0 shrink-0">
-              <button id="practice-view-q-pdf-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition" title="Open stored Question Paper PDF (jumps to this question's page)">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">Question PDF</span>
-              </button>
+              <!-- Hold question image/card to jump to original Question PDF -->
               <button id="practice-verify-sol-btn" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition" title="Open stored Solution / Answer Key PDF to cross-verify">
                 <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
                 <span class="hidden sm:inline">Solution PDF</span>
@@ -16983,7 +17689,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const numInput = document.getElementById('practice-num-input');
       if (numInput) numInput.addEventListener('input', (e) => { state.practiceSelected = e.target.value; });
 
-      document.getElementById('practice-view-q-pdf-btn').addEventListener('click', () => openQuestionPdfModal(q));
+      document.getElementById('practice-view-q-pdf-btn')?.addEventListener('click', () => openQuestionPdfModal(q));
       document.getElementById('practice-report-btn')?.addEventListener('click', () => {
         openReportIssueModal('Question Cropping / Split Error', {
           kind: 'practice_question',
@@ -19557,9 +20263,34 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const dropzone = document.getElementById('pdf-dropzone');
       dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('ring-2', 'ring-blue-500'); });
       dropzone.addEventListener('dragleave', () => dropzone.classList.remove('ring-2', 'ring-blue-500'));
-      dropzone.addEventListener('drop', (e) => {
+      dropzone.addEventListener('drop', async (e) => {
         e.preventDefault(); dropzone.classList.remove('ring-2', 'ring-blue-500');
-        if (e.dataTransfer.files?.length > 1 && typeof window._efOpenBatchPdfQueue === 'function') { window._efOpenBatchPdfQueue(e.dataTransfer.files); } else if (e.dataTransfer.files?.[0]) { handleFileUpload(e.dataTransfer.files[0], state.activeDocKey); }
+        const dtItems = Array.from(e.dataTransfer?.items || []);
+        const hasDir = dtItems.some((it) => {
+          try { return typeof it.webkitGetAsEntry === 'function' && it.webkitGetAsEntry()?.isDirectory; } catch { return false; }
+        });
+        if ((hasDir || (e.dataTransfer?.files?.length || 0) > 1) && typeof window._efExtractDroppedPdfsRecursive === 'function') {
+          e.stopPropagation();
+          const pdfs = await window._efExtractDroppedPdfsRecursive(e.dataTransfer);
+          if (pdfs.length === 0) {
+            showToast('No PDF files found in the dropped folder/items.', 'info');
+            return;
+          }
+          if (pdfs.length === 1) {
+            handleFileUpload(pdfs[0], state.activeDocKey);
+          } else if (typeof window._efOpenBatchPdfQueue === 'function') {
+            window._efOpenBatchPdfQueue(pdfs);
+            showToast(`Opened Batch Queue with ${pdfs.length} PDFs!`, 'success');
+          }
+          return;
+        }
+        if (e.dataTransfer?.files?.length > 1 && typeof window._efOpenBatchPdfQueue === 'function') {
+          e.stopPropagation();
+          window._efOpenBatchPdfQueue(e.dataTransfer.files);
+        } else if (e.dataTransfer?.files?.[0]) {
+          e.stopPropagation();
+          handleFileUpload(e.dataTransfer.files[0], state.activeDocKey);
+        }
       });
 
       document.getElementById('pdf-zoom-in').addEventListener('click', () => { state.zoom = Math.min(2.4, Math.round((state.zoom + 0.2) * 10) / 10); rebuildInfinitePdfStream(); });
@@ -19739,11 +20470,29 @@ CRITICAL RULES FOR ZERO MISTAKES:
       });
       document.getElementById('ai-api-key').addEventListener('input', (e) => {
         const val = e.target.value.trim();
-        if (val.length >= 25) persistApiKey(val);
+        state.savedGeminiApiKey = val;
+        if (val.length >= 25 && document.getElementById('ai-remember-key')?.checked) persistApiKey(val);
       });
       document.getElementById('ai-api-key').addEventListener('change', (e) => {
-        persistApiKey(e.target.value);
-        if (e.target.value.trim().length >= 25) fetchAvailableGeminiModels(true);
+        const val = e.target.value.trim();
+        state.savedGeminiApiKey = val;
+        if (document.getElementById('ai-remember-key')?.checked && val) persistApiKey(val);
+        if (val.length >= 25) fetchAvailableGeminiModels(true);
+      });
+      document.getElementById('ai-remember-key')?.addEventListener('change', async (e) => {
+        const val = (document.getElementById('ai-api-key')?.value || '').trim();
+        const cb2 = document.getElementById('setup-ai-remember-key');
+        if (cb2) cb2.checked = e.target.checked;
+        if (e.target.checked) {
+          if (val) {
+            await persistApiKey(val, { force: true });
+            showToast('API key saved locally on this device only.', 'success');
+          }
+        } else {
+          await clearPersistedApiKey();
+          showToast('API key removed from local storage (active for this session only).', 'info');
+        }
+        if (typeof syncSettingsApiKeyUI === 'function') syncSettingsApiKeyUI();
       });
       document.getElementById('ai-fetch-models-btn').addEventListener('click', () => fetchAvailableGeminiModels(false));
       document.getElementById('run-ai-extract-btn').addEventListener('click', runOneClickAiProcess);
@@ -22674,9 +23423,23 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const dEl = document.getElementById('home-cd-days');
       const hEl = document.getElementById('home-cd-hms');
       const lblEl = document.getElementById('home-cd-date-label');
+      const hrsEl = document.getElementById('home-cd-hrs');
+      const minsEl = document.getElementById('home-cd-mins');
+      const secsEl = document.getElementById('home-cd-secs');
       if (dEl) dEl.textContent = String(days);
+      if (hrsEl) hrsEl.textContent = String(hrs).padStart(2, '0');
+      if (minsEl) minsEl.textContent = String(mins).padStart(2, '0');
+      if (secsEl) secsEl.textContent = String(secs).padStart(2, '0');
       if (hEl) hEl.textContent = `${String(hrs).padStart(2, '0')}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
       if (lblEl) lblEl.textContent = `Target: ${new Date(cfg.examDate).toLocaleString()}`;
+      const dRing = document.getElementById('home-cd-days-ring');
+      const hRing = document.getElementById('home-cd-hrs-ring');
+      const mRing = document.getElementById('home-cd-mins-ring');
+      const sRing = document.getElementById('home-cd-secs-ring');
+      if (dRing) dRing.setAttribute('stroke-dashoffset', String((263.89 * (1 - Math.min(1, days / 365))).toFixed(2)));
+      if (hRing) hRing.setAttribute('stroke-dashoffset', String((188.5 * (1 - hrs / 24)).toFixed(2)));
+      if (mRing) mRing.setAttribute('stroke-dashoffset', String((188.5 * (1 - mins / 60)).toFixed(2)));
+      if (sRing) sRing.setAttribute('stroke-dashoffset', String((188.5 * (1 - secs / 60)).toFixed(2)));
     }
 
     function renderHomeDashboard() {
@@ -22728,25 +23491,43 @@ CRITICAL RULES FOR ZERO MISTAKES:
         grid.innerHTML = cells.join('');
       }
 
-      // Subject cards
+      // Subject Bento Header cards (Circular Progress Ring + Accuracy + Resume)
       const subjGrid = document.getElementById('home-subjects-grid');
       if (subjGrid) {
         const subjects = getOrderedSubjects(qs.map((q) => q.subject).filter(Boolean)).slice(0, 6);
         subjGrid.innerHTML = subjects.map((s) => {
           const sqs = qs.filter((q) => (q.subject || 'General') === s && !q.isTestOnly && !q.savedTestId);
           const solved = sqs.filter((q) => (q.stats?.attempts || 0) > 0).length;
+          const sAtt = sqs.reduce((a, q) => a + (q.stats?.attempts || 0), 0);
+          const sCor = sqs.reduce((a, q) => a + (q.stats?.correct || 0), 0);
+          const accPct = sAtt > 0 ? Math.round((sCor / sAtt) * 100) : null;
+          const chapSet = new Set(sqs.map((q) => q.topic).filter(Boolean));
           const p = sqs.length > 0 ? Math.round((solved / sqs.length) * 100) : 0;
+          const circ = 163.36;
+          const offset = (circ * (1 - p / 100)).toFixed(2);
           return `
-            <div data-home-subj="${escapeHtml(s)}" role="button" tabindex="0" class="group cursor-pointer bg-white rounded-2xl border border-slate-200 hover:border-blue-400 hover:shadow-sm p-4 shadow-2xs flex flex-col justify-between gap-3 transition">
-              <div>
-                <div class="flex items-center justify-between">
-                  <h3 class="font-bold text-slate-900 group-hover:text-blue-700 text-sm transition">${escapeHtml(s)}</h3>
-                  <span class="text-xs font-bold text-blue-600">${p}%</span>
+            <div data-home-subj="${escapeHtml(s)}" role="button" tabindex="0" class="group cursor-pointer bg-white rounded-xl border border-slate-200 hover:border-blue-400 hover:shadow-sm p-4 shadow-2xs flex flex-col justify-between gap-3 transition">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="font-extrabold text-slate-900 group-hover:text-blue-700 text-sm sm:text-base truncate transition">${escapeHtml(s)}</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${chapSet.size} Chapters • ${sqs.length} Qs</p>
+                  <div class="flex items-center gap-2 mt-2 text-[11px]">
+                    <span class="font-bold text-slate-800 tabular-nums">${solved} / ${sqs.length} solved</span>
+                    ${accPct !== null ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">${accPct}% Acc</span>` : ''}
+                  </div>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-0.5">${solved} / ${sqs.length} Qs solved</p>
+                <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+                  <svg class="fp-ring-svg w-full h-full" viewBox="0 0 60 60">
+                    <circle class="fp-ring-track" cx="30" cy="30" r="26" stroke-width="5"></circle>
+                    <circle class="fp-ring-fill" cx="30" cy="30" r="26" stroke-width="5" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"></circle>
+                  </svg>
+                  <span class="absolute text-[11px] font-extrabold text-slate-800 tabular-nums">${p}%</span>
+                </div>
               </div>
-              <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-blue-600 rounded-full" style="width:${p}%"></div></div>
-              <span class="text-left text-xs font-semibold text-blue-600 group-hover:underline">Explore chapters →</span>
+              <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500 truncate">${sqs.length - solved} remaining</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-semibold group-hover:opacity-90 transition">Resume →</span>
+              </div>
             </div>`;
         }).join('');
         subjGrid.querySelectorAll('[data-home-subj]').forEach((card) => {
@@ -24324,6 +25105,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
       return (t === 'dark' || t === 'soft') ? t : 'light';
     }
 
+    function getUserAccentPref() {
+      const a = localStorage.getItem('examforge_accent');
+      return (a === 'teal' || a === 'charcoal') ? a : 'indigo';
+    }
+
+    function applyAccentTheme(accent) {
+      const val = (accent === 'teal' || accent === 'charcoal') ? accent : 'indigo';
+      localStorage.setItem('examforge_accent', val);
+      document.documentElement.setAttribute('data-accent', val);
+      document.querySelectorAll('[data-accent-pick]').forEach((btn) => {
+        const active = btn.dataset.accentPick === val;
+        btn.classList.toggle('is-active', active);
+        if (btn.classList.contains('settings-accent-btn')) {
+          btn.style.borderColor = active ? 'var(--fp-accent)' : '';
+          btn.style.backgroundColor = active ? 'var(--fp-accent-soft)' : '';
+        }
+      });
+    }
+
     function getUserDarkPref() {
       return getUserThemePref() === 'dark';
     }
@@ -24343,6 +25143,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.documentElement.classList.toggle('dark-mode', wantDark);
       document.documentElement.classList.toggle('dark', wantDark);
       document.documentElement.classList.toggle('soft-mode', wantSoft);
+      document.documentElement.setAttribute('data-accent', isNtaInterfaceActive() ? 'indigo' : getUserAccentPref());
+      if (document.body) document.body.classList.toggle('nta-active-body', isNtaInterfaceActive());
       const bgHex = wantDark ? '#090e1a' : (wantSoft ? '#dfe4ec' : '#f8fafc');
       const barHex = wantDark ? '#090e1a' : (wantSoft ? '#e7ebf2' : '#ffffff');
       const schemeVal = wantDark ? 'dark' : 'light';
@@ -24422,7 +25224,21 @@ CRITICAL RULES FOR ZERO MISTAKES:
     }
 
     function initPwaAndTheme() {
+      applyAccentTheme(getUserAccentPref());
       syncThemeForActiveMode();
+      document.querySelectorAll('[data-accent-pick]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isNtaInterfaceActive()) {
+            showToast('Theme switching is disabled during Real CBT tests.', 'info');
+            return;
+          }
+          const picked = btn.dataset.accentPick;
+          applyAccentTheme(picked);
+          syncThemeForActiveMode();
+          const labels = { indigo: 'Deep Indigo', teal: 'Emerald Teal', charcoal: 'Charcoal & Amber' };
+          showToast(`Accent theme: ${labels[picked] || picked}`, 'info');
+        });
+      });
 
       document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
         if (isNtaInterfaceActive()) {
@@ -24487,7 +25303,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.76';
+      const CURRENT_APP_VERSION = 'v3.0.4';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -24776,14 +25592,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
     }
 
     function syncSettingsApiKeyUI() {
-      const existing = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || localStorage.getItem('examforge_gemini_key') || '').trim();
+      const persisted = (localStorage.getItem('examforge_gemini_key') || '').trim();
+      const existing = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || persisted || '').trim();
       const inp = document.getElementById('settings-api-key-input');
       const badge = document.getElementById('settings-api-status-badge');
       if (inp && inp.value.trim() !== existing) inp.value = existing;
       if (badge) {
-        if (existing) {
-          badge.textContent = 'Saved ✓';
+        if (persisted) {
+          badge.textContent = 'Saved Locally ✓';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600';
+        } else if (existing) {
+          badge.textContent = 'Session Only';
+          badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700';
         } else {
           badge.textContent = 'Not Set';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
@@ -24827,13 +25647,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
       document.getElementById('settings-api-key-save')?.addEventListener('click', async () => {
         const val = (document.getElementById('settings-api-key-input')?.value || '').trim();
         if (!val) { showToast('Paste a Gemini API key first.', 'info'); return; }
-        await persistApiKey(val);
+        await persistApiKey(val, { force: true });
         state.savedGeminiApiKey = val;
         const aiInp = document.getElementById('ai-api-key');
         if (aiInp) aiInp.value = val;
         syncSettingsApiKeyUI();
         if (typeof fetchAvailableGeminiModels === 'function') fetchAvailableGeminiModels(true);
-        showToast('Gemini API key saved!');
+        showToast('Gemini API key saved locally on this device only!');
       });
       document.getElementById('settings-api-key-clear')?.addEventListener('click', async () => {
         try { localStorage.removeItem('examforge_gemini_key'); } catch {}
@@ -27654,8 +28474,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
         });
       }
 
-      // Direct drag-and-drop of files OR folders onto PDF2CBT Normal Mode (#view-pdf) -> 1 PDF opens here, 2+ PDFs open Batch Queue!
-      const pdfViewEl = document.getElementById('view-pdf');
+      // Direct drag-and-drop of files OR folders onto PDF2CBT Normal Mode (#view-import) -> 1 PDF opens here, 2+ PDFs open Batch Queue!
+      window._efExtractDroppedPdfsRecursive = extractDroppedPdfsRecursive;
+      const pdfViewEl = document.getElementById('view-import');
       if (pdfViewEl) {
         let pdfDropOverlay = null;
         const showPdfDropOverlay = (show) => {
@@ -27857,6 +28678,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               sourcePdfName: pdfName,
               sourceSolnPdfName: solnName || ''
             });
+                  window.persistErrorArchiveToIdb?.();
           }
         };
 
@@ -28026,32 +28848,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
               await loadPdfBytesIntoSlot(u8, item.name, 'questions');
               window._efSkipBrowserOcrForCurrentDoc = false;
               const isScannedImageOnly = await detectIfPdfIsImageOnly(state.docs.questions.pdfDoc);
-              const needsLocalOcrQ = isScannedImageOnly || (await ensureLocalOcrReady() && await detectIfPdfNeedsLocalOcr(state.docs.questions.pdfDoc));
-              if (needsLocalOcrQ) {
-                if (await ensureLocalOcrReady()) {
-                  setQueueProgress(true, `Local OCR ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.12) / totalCount) * 100, 'Sending scanned PDF to Local OCR Companion...');
-                  item.statusLabel = 'Local OCR...';
-                  renderQueueList();
-                  const ocrRes = await runLocalOcrCompanion(u8, item.name, (msg) => setQueueProgress(true, `Local OCR ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.16) / totalCount) * 100, msg));
-                  if (ocrRes.ok && ocrRes.bytes?.length) {
-                    localOcrUsedCount++;
-                    window.efPipelineLog?.(item.name, 'local_ocr_q', `Local OCR succeeded (${(ocrRes.bytes.length / (1024 * 1024)).toFixed(2)} MB)`, 'info');
-                    window._efSkipBrowserOcrForCurrentDoc = true;
-                    await loadPdfBytesIntoSlot(ocrRes.bytes, item.name, 'questions');
-                  } else if (isScannedImageOnly) {
-                    skippedScannedCount++;
-                    item.status = 'skipped';
-                    item.statusLabel = 'Local OCR Failed';
-                    item.note = `Local OCR error: ${ocrRes.error || 'failed'}. Try AI Auto or check companion window.`;
-                    continue;
-                  }
-                } else if (isScannedImageOnly) {
-                  skippedScannedCount++;
-                  item.status = 'skipped';
-                  item.statusLabel = 'Scanned — Use AI / Local OCR';
-                  item.note = 'Image-only PDF skipped. Enable Local OCR Companion in Settings or run One-Click AI Auto.';
-                  continue;
-                }
+              // v3.0: Skip automatic Local OCR by default on scanned PDFs to avoid slow 50-80% error OCR passes
+              if (isScannedImageOnly) {
+                skippedScannedCount++;
+                item.status = 'skipped';
+                item.statusLabel = 'Scanned — Use AI Scan & Repair';
+                item.note = 'Scanned image PDF skipped in batch (Local OCR off by default). Open single PDF & run AI Scan & Repair chapter-by-chapter.';
+                continue;
               }
               const pairedSolns = (Array.isArray(item.solnFiles) && item.solnFiles.length > 0)
                 ? item.solnFiles
@@ -28193,6 +28996,814 @@ CRITICAL RULES FOR ZERO MISTAKES:
         if (catWrap) catWrap.classList.toggle('hidden', !isTest);
         if (batchFolderWrap) batchFolderWrap.classList.toggle('hidden', !isTest);
       });
+    })();
+
+  
+    // ==================== v3.0 MANUAL & PDF TOOLS DROPDOWN, SPOTLIGHT GUIDE & PRO TIP PILLS ====================
+    (function initV30UxAndGuide() {
+      // 1. Manual & PDF Tools dropdown menu
+      const toolsBtn = document.getElementById('manual-pdf-tools-btn');
+      const toolsMenu = document.getElementById('manual-pdf-tools-menu');
+      const snipToggleBtn = document.getElementById('toggle-manual-snip-bar-btn');
+      if (toolsBtn && toolsMenu) {
+        toolsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toolsMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+          if (!toolsMenu.contains(e.target) && !toolsBtn.contains(e.target)) {
+            toolsMenu.classList.add('hidden');
+          }
+        });
+        toolsMenu.querySelectorAll('button').forEach((b) => {
+          b.addEventListener('click', () => toolsMenu.classList.add('hidden'));
+        });
+      }
+      if (snipToggleBtn) {
+        snipToggleBtn.addEventListener('click', () => {
+          const bar = document.getElementById('crop-target-bar');
+          if (!bar) return;
+          const nowHidden = bar.classList.toggle('hidden');
+          const sp = snipToggleBtn.querySelector('span');
+          if (sp) sp.textContent = nowHidden ? 'Show Manual Snip Bar' : 'Hide Manual Snip Bar';
+        });
+      }
+
+      // 2. Per-Section Interactive Spotlight Guide
+      const TOURS = {
+        import: [
+          { sel: '#pdf-viewer-pane', title: '1. Drop PDFs or a Whole Folder', desc: 'Load a Questions PDF (+ Solutions or Syllabus PDF), or drag-and-drop multiple PDFs / a folder to open the Batch Queue automatically.' },
+          { sel: '#one-click-offline-btn', title: '2. Auto Extract (100% Offline)', desc: 'Click Auto Extract to crop every question, link answer keys, and segregate chapters offline with zero API calls.' },
+          { sel: '#open-ai-extract-btn', title: '3. AI Scan & Repair', desc: 'For scanned image PDFs—or to surgically fix leftover missing keys and broken crops—use AI Scan & Repair powered by Gemini Vision.' },
+          { sel: '#panel-staged-queue', title: '4. Review & Save Destination', desc: 'Check any Missing Keys pill, pick Question Bank or Mock Test at the bottom, and save cleanly into your local database.' }
+        ],
+        bank: [
+          { sel: '#bank-panel-subjects', title: '1. Bento Subject Overview', desc: 'See progress rings, solved counts, and accuracy for Physics, Chemistry, and Maths at a glance. Click any subject to open its chapters.' },
+          { sel: '#view-bank', title: '2. Drag-to-Merge & Folders', desc: 'Inside any subject, drag one chapter directly onto another to merge them, or drop chapters into custom folders to stay organized.' },
+          { sel: '#view-bank', title: '3. Hold Question to Open PDF', desc: 'While practicing any question, press and hold the question card/image to jump straight to that exact page in the original PDF.' }
+        ],
+        tests: [
+          { sel: '#view-tests', title: '1. Organized Mock Tests', desc: 'All saved Full, Part, Subject, and Chapter tests live here. Drag tests onto folders or merge chapters just like Practice Bank.' },
+          { sel: '#view-tests', title: '2. Real CBT Mode', desc: 'Launch any test in exam-authentic Real CBT Mode with section tabs, negative marking, question palette, and post-test analytics.' }
+        ],
+        cbt: [
+          { sel: '#view-cbt', title: '1. Build a Custom Drill', desc: 'Pick specific subjects or chapters, filter by Unattempted, Wrong, or Bookmarked questions, set your timer, and start immediately.' },
+          { sel: '#view-cbt', title: '2. Track Accuracy Over Time', desc: 'Every completed custom test updates your Home heatmap, chapter accuracy, and Analytics weakness tracker automatically.' }
+        ]
+      };
+
+      let spotSteps = [];
+      let spotIdx = 0;
+      const overlay = document.getElementById('fp-spotlight-overlay');
+      const hl = document.getElementById('fp-spot-highlight');
+      const card = document.getElementById('fp-spot-card');
+
+      function closeSpotlight() {
+        if (overlay) overlay.classList.add('hidden');
+        spotSteps = [];
+      }
+
+      function renderSpotlightStep() {
+        if (!overlay || !hl || !card || !spotSteps.length) return;
+        const step = spotSteps[spotIdx];
+        const target = document.querySelector(step.sel);
+        if (target && target.offsetParent !== null) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        const rect = target && target.offsetParent !== null
+          ? target.getBoundingClientRect()
+          : { left: window.innerWidth / 2 - 140, top: 100, width: 280, height: 80, bottom: 180, right: window.innerWidth / 2 + 140 };
+        const pad = 6;
+        hl.style.left = `${Math.max(4, rect.left - pad)}px`;
+        hl.style.top = `${Math.max(4, rect.top - pad)}px`;
+        hl.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+        hl.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
+
+        const cardW = Math.min(340, window.innerWidth - 24);
+        let top = rect.bottom + 14;
+        if (top + 200 > window.innerHeight) top = Math.max(16, rect.top - 205);
+        let left = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left));
+        card.style.top = `${top}px`;
+        card.style.left = `${left}px`;
+
+        document.getElementById('fp-spot-badge').textContent = `Step ${spotIdx + 1} of ${spotSteps.length}`;
+        document.getElementById('fp-spot-title').textContent = step.title;
+        document.getElementById('fp-spot-desc').textContent = step.desc;
+        document.getElementById('fp-spot-prev-btn').classList.toggle('hidden', spotIdx === 0);
+        document.getElementById('fp-spot-next-btn').textContent = spotIdx === spotSteps.length - 1 ? 'Done ✓' : 'Next →';
+        overlay.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      window.launchSpotlightGuide = function launchSpotlightGuide(tab, isAuto = false) {
+        const key = TOURS[tab] ? tab : 'import';
+        if (isAuto && localStorage.getItem(`fp_tour_seen_${key}`) === '1') return;
+        localStorage.setItem(`fp_tour_seen_${key}`, '1');
+        spotSteps = TOURS[key];
+        spotIdx = 0;
+        setTimeout(renderSpotlightStep, 180);
+      };
+
+      document.getElementById('fp-spot-close-btn')?.addEventListener('click', closeSpotlight);
+      document.getElementById('fp-spot-skip-btn')?.addEventListener('click', closeSpotlight);
+      document.getElementById('fp-spot-prev-btn')?.addEventListener('click', () => {
+        if (spotIdx > 0) { spotIdx--; renderSpotlightStep(); }
+      });
+      document.getElementById('fp-spot-next-btn')?.addEventListener('click', () => {
+        if (spotIdx < spotSteps.length - 1) { spotIdx++; renderSpotlightStep(); }
+        else closeSpotlight();
+      });
+      document.getElementById('open-spotlight-guide-btn')?.addEventListener('click', () => {
+        const cur = state.activeTab || 'import';
+        window.launchSpotlightGuide(TOURS[cur] ? cur : 'import', false);
+      });
+      document.getElementById('pdf2cbt-inline-guide-btn')?.addEventListener('click', () => {
+        window.launchSpotlightGuide('import', false);
+      });
+
+      // 3. One-Time Contextual Pro Tip Pills
+      window.maybeShowProTipPill = function maybeShowProTipPill(storageKey, containerSelector, textHtml) {
+        if (localStorage.getItem(storageKey) === '1') return;
+        const host = document.querySelector(containerSelector);
+        if (!host || host.querySelector(`[data-protip="${storageKey}"]`)) return;
+        const pill = document.createElement('div');
+        pill.dataset.protip = storageKey;
+        pill.className = 'mb-3 flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl border fp-accent-soft text-xs shadow-2xs';
+        pill.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-1.5 py-0.5 rounded-md fp-accent-bg text-[10px] font-bold uppercase shrink-0">Pro Tip</span>
+            <span class="text-slate-700 leading-snug">${textHtml}</span>
+          </div>
+          <button type="button" class="px-2 py-0.5 rounded-md bg-white/80 hover:bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 shrink-0">Got it</button>
+        `;
+        pill.querySelector('button').addEventListener('click', () => {
+          localStorage.setItem(storageKey, '1');
+          pill.remove();
+        });
+        host.prepend(pill);
+      };
+    })();
+
+    // Hook one-time per-section tour + Pro Tip pills into doSwitchTab
+    (function hookV30TabTriggers() {
+      const origDoSwitch = typeof doSwitchTab === 'function' ? doSwitchTab : null;
+      if (!origDoSwitch || window._fpV30SwitchHooked) return;
+      window._fpV30SwitchHooked = true;
+      window._fpOrigDoSwitchTab = origDoSwitch;
+      doSwitchTab = function(tab) {
+        const res = origDoSwitch.apply(this, arguments);
+        try {
+          if (tab === 'bank' && typeof window.maybeShowProTipPill === 'function') {
+            window.maybeShowProTipPill('fp_tip_drag_merge', '#view-bank', 'Drag any chapter onto another chapter to <strong>merge</strong> them, or drop chapters into folders.');
+          } else if (tab === 'tests' && typeof window.maybeShowProTipPill === 'function') {
+            window.maybeShowProTipPill('fp_tip_drag_merge_tests', '#view-tests', 'Drag tests into folders or merge test chapters using drag-and-drop.');
+          } else if (tab === 'practice' && typeof window.maybeShowProTipPill === 'function') {
+            window.maybeShowProTipPill('fp_tip_hold_qpdf', '#view-practice', '<strong>Press &amp; hold</strong> any question card/image to jump straight to that exact page in the original Question PDF.');
+          }
+          if (['import', 'bank', 'tests', 'cbt'].includes(tab) && typeof window.launchSpotlightGuide === 'function') {
+            window.launchSpotlightGuide(tab, true);
+          }
+        } catch {}
+        return res;
+      };
+    })();
+
+  
+    // ==================== v3.0 SMART HYBRID AI ENGINE, SCANNED POLICY & IDB ERROR RETENTION ====================
+    (function initV30Engine() {
+      const AUTO_AI_REPAIR_KEY = 'examforge_auto_ai_repair';
+      const ERR_ARCHIVE_IDB_KEY = 'error_report_archive';
+      const AI_CKPT_IDB_KEY = 'ai_extract_checkpoint';
+
+      // 1. Model Pros/Cons descriptions
+      const MODEL_HINTS = {
+        'gemini-4-hydrogen': '<strong>Pros:</strong> Highest layout &amp; reasoning accuracy (newest Gemini 4 free-tier model) • <strong>Cons:</strong> Slower free-tier pace (~5–10 req/min).',
+        'gemini-3.8-flash': '<strong>Pros:</strong> Best all-round crop &amp; answer-key accuracy on 2-col JEE layouts • <strong>Cons:</strong> Tighter free-tier speed (~5–10 req/min).',
+        'gemini-3.6-flash': '<strong>Pros:</strong> Strong structured JSON &amp; great high-demand backup • <strong>Cons:</strong> Slightly older than 3.8 Flash.',
+        'gemini-3.5-flash-lite': '<strong>Pros:</strong> Fastest &amp; highest free quota (~15 req/min) • <strong>Cons:</strong> Less accurate on tight 2-column question bounding boxes.',
+        'gemini-3.1-flash-lite': '<strong>Pros:</strong> Fast fallback when other models are busy • <strong>Cons:</strong> Lower spatial accuracy on dense diagrams.'
+      };
+      function refreshModelHint() {
+        const sel = document.getElementById('ai-model');
+        const box = document.getElementById('ai-model-hint');
+        if (!sel || !box) return;
+        const val = sel.value;
+        box.innerHTML = MODEL_HINTS[val] || '<strong>Custom Model:</strong> Ensure your selected model supports Vision &amp; JSON Structured Outputs.';
+      }
+      document.getElementById('ai-model')?.addEventListener('change', refreshModelHint);
+      refreshModelHint();
+
+      // 2. Sync "Auto-fix PDF errors with AI" across Settings, Batch Queue, and End-of-Run Prompt
+      function getAutoAiRepairPref() { return localStorage.getItem(AUTO_AI_REPAIR_KEY) === '1'; }
+      function setAutoAiRepairPref(val) {
+        localStorage.setItem(AUTO_AI_REPAIR_KEY, val ? '1' : '0');
+        const ps = document.getElementById('ps-toggle-auto-ai-repair');
+        const bq = document.getElementById('bq-ai-repair-toggle');
+        if (ps) ps.checked = Boolean(val);
+        if (bq) bq.checked = Boolean(val);
+      }
+      setAutoAiRepairPref(getAutoAiRepairPref());
+      document.getElementById('ps-toggle-auto-ai-repair')?.addEventListener('change', (e) => {
+        setAutoAiRepairPref(e.target.checked);
+        showToast(e.target.checked ? 'Auto AI error repair enabled for future runs.' : 'Auto AI error repair set to ask first.', 'info');
+      });
+      document.getElementById('bq-ai-repair-toggle')?.addEventListener('change', (e) => {
+        setAutoAiRepairPref(e.target.checked);
+      });
+
+      // 3. IndexedDB Persistence for Error Report Archive (survives refresh until Reset)
+      window.persistErrorArchiveToIdb = async function persistErrorArchiveToIdb() {
+        try {
+          const payload = {
+            batchReportArchive: Array.isArray(state.batchReportArchive) ? state.batchReportArchive.slice(-250) : [],
+            singleReportTrace: state.singleReportTrace || null,
+            aiDebugLog: Array.isArray(state.aiDebugLog) ? state.aiDebugLog.slice(-150) : [],
+            savedAt: Date.now()
+          };
+          await idbPut('meta', { key: ERR_ARCHIVE_IDB_KEY, value: payload });
+        } catch {}
+      };
+      window.logAiDebug = function logAiDebug(stage, message, detail = null) {
+        if (!Array.isArray(state.aiDebugLog)) state.aiDebugLog = [];
+        state.aiDebugLog.push({
+          ts: new Date().toISOString(),
+          stage: String(stage || 'ai'),
+          message: String(message || ''),
+          detail: detail ? String(detail).slice(0, 400) : undefined
+        });
+        if (state.aiDebugLog.length > 150) state.aiDebugLog = state.aiDebugLog.slice(-150);
+      };
+      window.clearErrorArchiveInIdb = async function clearErrorArchiveInIdb() {
+        state.batchReportArchive = [];
+        state.singleReportTrace = null;
+        state.aiDebugLog = [];
+        try { await idbPut('meta', { key: ERR_ARCHIVE_IDB_KEY, value: null }); } catch {}
+      };
+      // Restore saved archive on boot
+      setTimeout(async () => {
+        try {
+          const rec = await idbGet('meta', ERR_ARCHIVE_IDB_KEY);
+          if (rec?.value) {
+            if (Array.isArray(rec.value.batchReportArchive) && rec.value.batchReportArchive.length > 0 && (!state.batchReportArchive || state.batchReportArchive.length === 0)) {
+              state.batchReportArchive = rec.value.batchReportArchive;
+            }
+            if (rec.value.singleReportTrace && !state.singleReportTrace) {
+              state.singleReportTrace = rec.value.singleReportTrace;
+            }
+            if (Array.isArray(rec.value.aiDebugLog) && (!state.aiDebugLog || state.aiDebugLog.length === 0)) {
+              state.aiDebugLog = rec.value.aiDebugLog;
+            }
+            if (typeof renderStagedQueue === 'function') renderStagedQueue();
+          }
+        } catch {}
+      }, 900);
+      // Clear IndexedDB archive when user clicks Reset
+      document.getElementById('reset-cropper-btn')?.addEventListener('click', () => {
+        window.clearErrorArchiveInIdb();
+      });
+
+      // 4. Quick Image-Only Scanned PDF Detector + Scanned Modal with Pros/Cons
+      window.detectPdfImageOnlyQuick = async function detectPdfImageOnlyQuick(pdfDoc) {
+        if (!pdfDoc || !pdfDoc.numPages) return false;
+        const total = pdfDoc.numPages;
+        const sample = [];
+        const step = Math.max(1, Math.floor(total / 5));
+        for (let p = (total > 2 ? 2 : 1); p <= total && sample.length < 5; p += step) sample.push(p);
+        let lowPages = 0, chars = 0;
+        for (const pNum of sample) {
+          try {
+            const page = await pdfDoc.getPage(pNum);
+            const tc = await page.getTextContent();
+            const raw = (tc.items || []).map((it) => it.str || '').join(' ');
+            const clean = raw
+              .replace(/node\d+\\[^\s]*/gi, ' ')
+              .replace(/\b(?:ALLEN|JEE[-\s]*(?:MAIN|ADV(?:ANCED)?|PHYSICS|CHEMISTRY|MATHS?)|PAGE\s*\d+|www\.[a-z0-9.\-]+)\b/gi, ' ')
+              .replace(/[^A-Za-z0-9]/g, '');
+            chars += clean.length;
+            if (clean.length < 25) lowPages++;
+          } catch { lowPages++; }
+        }
+        return (lowPages / Math.max(1, sample.length)) >= 0.75 && chars < 160;
+      };
+
+      window.checkAndPromptScannedPdf = function checkAndPromptScannedPdf(pageCount) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('scanned-pdf-modal');
+          const sub = document.getElementById('scanned-modal-subtitle');
+          if (!modal) { resolve('visual'); return; }
+          if (sub) {
+            sub.innerHTML = pageCount >= 80
+              ? `This <strong>${pageCount}-page PDF</strong> has no digital text layer. Automatic Local OCR is skipped by default. For large scanned books, we recommend <strong>AI Scan &amp; Repair</strong> chapter-by-chapter (25–40 pages at a time).`
+              : `This <strong>${pageCount}-page PDF</strong> has no digital text layer. Automatic Local OCR is skipped by default so you don't waste time on broken OCR passes. Choose how you want to process it:`;
+          }
+          modal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+          const finish = (choice) => {
+            modal.classList.add('hidden');
+            resolve(choice);
+          };
+          document.getElementById('scanned-choice-ai-btn').onclick = () => finish('ai');
+          document.getElementById('scanned-choice-ocr-btn').onclick = () => finish('ocr');
+          document.getElementById('scanned-choice-visual-btn').onclick = () => finish('visual');
+          document.getElementById('scanned-modal-close-btn').onclick = () => finish('cancel');
+        });
+      };
+
+      // 5. Smart Margin-Trimmed JPEG Renderer + Cover/Rough-Work Pre-Skipper + Box Overlap Clamp
+      async function isSkippableNonQuestionPage(docSlot, pNum) {
+        if (!docSlot?.pdfDoc) return false;
+        try {
+          const page = await docSlot.pdfDoc.getPage(pNum);
+          const tc = await page.getTextContent();
+          const txt = (tc.items || []).map((i) => i.str || '').join(' ').trim();
+          if (txt.length > 0 && txt.length < 900) {
+            if (/(?:general\s+instructions|space\s+for\s+rough\s+work|some\s+useful\s+constants|read\s+the\s+instructions\s+carefully)/i.test(txt) && !/\(\s*A\s*\)/.test(txt)) {
+              return true;
+            }
+          }
+        } catch {}
+        return false;
+      }
+
+      function renderTrimmedPageJpeg(canvas, quality = 0.85) {
+        const w = canvas.width, h = canvas.height;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const img = ctx.getImageData(0, 0, w, h).data;
+        const stride = 4;
+        let minX = w, minY = h, maxX = 0, maxY = 0;
+        const step = Math.max(2, Math.floor(Math.min(w, h) / 220));
+        for (let y = 0; y < h; y += step) {
+          for (let x = 0; x < w; x += step) {
+            const idx = (y * w + x) * stride;
+            if (img[idx] < 245 || img[idx + 1] < 245 || img[idx + 2] < 245) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX <= minX + 20 || maxY <= minY + 20) {
+          return { b64: canvas.toDataURL('image/jpeg', quality).split(',')[1], trim: { x0: 0, y0: 0, tw: w, th: h, w, h } };
+        }
+        const pad = Math.round(Math.min(w, h) * 0.012);
+        const x0 = Math.max(0, minX - pad), y0 = Math.max(0, minY - pad);
+        const x1 = Math.min(w, maxX + pad), y1 = Math.min(h, maxY + pad);
+        const tw = x1 - x0, th = y1 - y0;
+        const tc = document.createElement('canvas');
+        tc.width = tw; tc.height = th;
+        tc.getContext('2d').drawImage(canvas, x0, y0, tw, th, 0, 0, tw, th);
+        return { b64: tc.toDataURL('image/jpeg', quality).split(',')[1], trim: { x0, y0, tw, th, w, h } };
+      }
+
+      function mapTrimmedBoxToNorm(box2d, trim) {
+        const [ymin, xmin, ymax, xmax] = box2d.map((v) => Math.max(0, Math.min(1000, Number(v) || 0)) / 1000);
+        return {
+          l: Math.max(0, (trim.x0 + xmin * trim.tw) / trim.w),
+          r: Math.min(1, (trim.x0 + xmax * trim.tw) / trim.w),
+          t: Math.max(0, (trim.y0 + ymin * trim.th) / trim.h),
+          b: Math.min(1, (trim.y0 + ymax * trim.th) / trim.h)
+        };
+      }
+
+      function clampOverlappingColumnBoxes(items) {
+        // Zero-token JS post-processor: prevents Q1's ymax from bleeding into Q2 in the same column
+        const valid = items.filter((it) => it._normRect && it._normRect.b > it._normRect.t + 0.015);
+        for (let i = 0; i < valid.length; i++) {
+          const a = valid[i]._normRect;
+          const aMidX = (a.l + a.r) / 2;
+          for (let j = 0; j < valid.length; j++) {
+            if (i === j) continue;
+            const b = valid[j]._normRect;
+            const bMidX = (b.l + b.r) / 2;
+            const sameCol = Math.abs(aMidX - bMidX) < 0.22 || (Math.min(a.r, b.r) - Math.max(a.l, b.l)) > 0.25;
+            if (sameCol && b.t > a.t + 0.02 && a.b > b.t - 0.004) {
+              a.b = Math.max(a.t + 0.03, b.t - 0.005);
+            }
+          }
+        }
+      }
+
+      // 6. Upgraded Token-Optimized, Run-Locked, Chunked Pause/Resume AI Scan & Repair
+      let aiPaused = false;
+      let lastFailedPages = [];
+      document.getElementById('pause-ai-extract-btn')?.addEventListener('click', () => {
+        aiPaused = !aiPaused;
+        const b = document.getElementById('pause-ai-extract-btn');
+        if (b) b.textContent = aiPaused ? 'Resume' : 'Pause';
+      });
+
+      const _v30RunAiExtract = window.runV30AiScanAndRepair = async function runV30AiScanAndRepair(overridePages = null) {
+        if (state._aiExtractRunning) {
+          showToast('AI Scan & Repair is already running!', 'info');
+          return;
+        }
+        const apiKey = document.getElementById('ai-api-key').value.trim();
+        const selModel = document.getElementById('ai-model').value;
+        const model = selModel === 'custom' ? document.getElementById('ai-custom-model').value.trim() : selModel;
+        const cropDiagrams = document.getElementById('ai-crop-diagrams').checked;
+        const includeSolutions = document.getElementById('ai-include-solutions').checked;
+        const generateWorkedSolutions = document.getElementById('ai-generate-solutions').checked;
+        const chunkedMode = document.getElementById('ai-chunked-mode')?.checked ?? true;
+
+        const runBtn = document.getElementById('run-ai-extract-btn');
+        const pauseBtn = document.getElementById('pause-ai-extract-btn');
+        const retryBtn = document.getElementById('retry-ai-failed-btn');
+        const progWrap = document.getElementById('ai-progress-wrap');
+        const progBar = document.getElementById('ai-progress-bar');
+        const statusEl = document.getElementById('ai-status-msg');
+        const errEl = document.getElementById('ai-error-msg');
+        errEl.classList.add('hidden');
+
+        if (!apiKey) { errEl.textContent = 'Please paste your free Gemini API key first.'; errEl.classList.remove('hidden'); return; }
+        if (!model) { errEl.textContent = 'Please select a Gemini model.'; errEl.classList.remove('hidden'); return; }
+
+        const qSlot = state.docs.questions;
+        const sSlot = state.docs.solutions;
+        if (!qSlot.pdfDoc && !qSlot.imageLoaded) {
+          errEl.textContent = 'Please load a Questions PDF first.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        state._aiExtractRunning = true;
+        aiPaused = false;
+        if (runBtn) runBtn.disabled = true;
+        if (pauseBtn) { pauseBtn.classList.remove('hidden'); pauseBtn.textContent = 'Pause'; }
+        if (retryBtn) retryBtn.classList.add('hidden');
+
+        await persistApiKey(apiKey);
+        const allPages = overridePages || (qSlot.pdfDoc ? parsePageRange(document.getElementById('ai-pages-range').value, qSlot.pageCount) : [1]);
+        const docKeyId = `${qSlot.name || 'pdf'}_${qSlot.pageCount || 1}`;
+        let donePagesSet = new Set();
+        if (!overridePages) {
+          try {
+            const ck = await idbGet('meta', AI_CKPT_IDB_KEY);
+            if (ck?.value?.docKeyId === docKeyId && Array.isArray(ck.value.donePages) && state.staged.length > 0) {
+              donePagesSet = new Set(ck.value.donePages);
+            }
+          } catch {}
+        }
+
+        const syllabusChapters = (typeof window.getActiveSyllabusChapterList === 'function')
+          ? window.getActiveSyllabusChapterList()
+          : (state.activeSyllabusChapters || []);
+        const hasSyllabus = Array.isArray(syllabusChapters) && syllabusChapters.length > 0;
+
+        const qProps = {
+          origQNum: { type: 'INTEGER' },
+          section: { type: 'STRING' },
+          type: { type: 'STRING', enum: ['MCQ', 'Multi-Correct', 'Numerical', 'Paragraph', 'Matrix', 'Subjective'] },
+          isContinuation: { type: 'BOOLEAN' },
+          box_2d: { type: 'ARRAY', items: { type: 'INTEGER' } },
+          paragraphBox_2d: { type: 'ARRAY', items: { type: 'INTEGER' } }
+        };
+        if (hasSyllabus) qProps.chapter = { type: 'STRING' };
+        if (!cropDiagrams) {
+          qProps.text = { type: 'STRING' };
+          qProps.options = { type: 'ARRAY', items: { type: 'STRING' } };
+        }
+
+        const questionSchema = {
+          type: 'ARRAY',
+          items: { type: 'OBJECT', properties: qProps, required: ['origQNum', 'type', 'box_2d'] }
+        };
+
+        window.normalizeAiExerciseSection = function normalizeAiExerciseSection(raw) {
+          let s = String(raw || '').trim();
+          if (!s) return '';
+          s = s.replace(/\s+/g, ' ');
+          // Normalize standard coaching/exam exercise banners into concise codes: O-1, O-2, S-1, S-2, JM, JA, etc.
+          const exCode = s.match(/(?:EXERCISE|EX\.?)\s*[\(\[\-:\s]*((?:O|S|E|L)\s*-\s*\d+|JM|JA|JEE[\s\-]*MAIN|JEE[\s\-]*ADV(?:ANCED)?|\d+[A-Z]?)\s*[\)\]]?/i);
+          if (exCode) {
+            let code = exCode[1].toUpperCase().replace(/\s+/g, '');
+            if (/^JEE-?MAIN$/i.test(code)) return 'JM';
+            if (/^JEE-?ADV/i.test(code)) return 'JA';
+            return code;
+          }
+          if (/^(?:O|S|E|L)\s*-\s*\d+$/i.test(s)) return s.toUpperCase().replace(/\s+/g, '');
+          if (/^(?:JM|JEE[\s\-]*MAIN(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JM';
+          if (/^(?:JA|JEE[\s\-]*ADV(?:ANCED)?(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JA';
+          // Reject topic/subtopic headings like "A. Elasticity", "B. Thermal Expansion", "D. Conduction", "1. Heat Transfer"
+          if (/^[A-H]\s*[\.\):\-]\s*[A-Za-z]{3,}/i.test(s) && !/(?:SECTION|EXERCISE|PART|LEVEL|SHEET|DPP|O-\d|S-\d|JM|JA|JEE)/i.test(s)) {
+            return '';
+          }
+          if (/^\d+\s*[\.\):\-]\s*[A-Za-z]{4,}/i.test(s) && !/(?:SECTION|EXERCISE|PART|LEVEL|O-\d|S-\d|JM|JA|JEE)/i.test(s)) {
+            return '';
+          }
+          return s;
+        };
+
+        const questionPrompt = `You are a precision JEE exam bounding-box detector. Scan this page top-to-bottom (left column first, then right column if 2-column).
+RULES:
+1. Return "box_2d": [ymin, xmin, ymax, xmax] (0-1000 scale) tightly enclosing EACH question. End ymax STRICTLY ABOVE the next question number so two questions NEVER merge.
+2. Ignore watermarks, headers, footers, and Hindi translations (extract English only).
+3. Classify "type" accurately: "MCQ" (single choice), "Multi-Correct" (one or more correct), "Numerical" (integer/decimal), "Paragraph" (comprehension — include shared "paragraphBox_2d" on the first linked question), "Matrix" (match the column), or "Subjective".
+4. If the top of the page continues options/parts of the previous page's last question (no new question number), set "isContinuation": true and use that previous origQNum.
+5. For "section", ONLY use the Exercise or Exam Section banner (e.g. "O-1", "O-2", "S-1", "S-2", "JM", "JA", "SECTION-I", "SECTION-II", "Exercise-1"). NEVER put topic/subtopic headings like "A. Elasticity", "B. Thermal Expansion", or "D. Conduction" in "section"! If no new Exercise/Section banner appears on this page, leave "section" as "" (empty string).
+${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: ${syllabusChapters.slice(0, 60).join(', ')}.` : '6. Do NOT transcribe question text or worked solutions.'}
+7. If this page is ONLY an Answer Key table/grid (Q. & A. rows with no full question statements) or a cover/index page, return an empty array [].`;
+
+        const defs = getBatchDefaultCats();
+        let currentSection = 'SECTION-I';
+        let nextSeqQNum = state.staged.length > 0 ? Math.max(...state.staged.map((s) => s.qNum)) + 1 : 1;
+        let extractedCount = 0;
+        let skippedNonQ = 0;
+        let trailingZeroQPages = [];
+        lastFailedPages = [];
+
+        progWrap.classList.remove('hidden');
+        progBar.style.width = '4%';
+        const hasSolDoc = includeSolutions && !!(sSlot.pdfDoc || sSlot.imageLoaded);
+
+        try {
+          setRightTab('staged');
+          for (let i = 0; i < allPages.length; i++) {
+            const pNum = allPages[i];
+            if (donePagesSet.has(pNum)) continue;
+            while (aiPaused) {
+              statusEl.textContent = `Paused at Page ${pNum} (${donePagesSet.size}/${allPages.length} saved). Click Resume to continue.`;
+              await new Promise((r) => setTimeout(r, 400));
+            }
+            progBar.style.width = `${Math.round(((i + 0.5) / Math.max(1, allPages.length + (hasSolDoc ? 1 : 0))) * 100)}%`;
+
+            if (await isSkippableNonQuestionPage(qSlot, pNum)) {
+              skippedNonQ++;
+              donePagesSet.add(pNum);
+              continue;
+            }
+
+            statusEl.textContent = `AI Scan — Page ${pNum} (${i + 1}/${allPages.length}) using ${state._lastHealthyGeminiModel || model}...`;
+            try {
+              const offC = await renderDocPageToCanvas(qSlot, pNum, 1.65);
+              const { b64, trim } = renderTrimmedPageJpeg(offC, 0.86);
+              const items = await callGeminiStructuredVision(apiKey, model, b64, questionPrompt, questionSchema, (sMsg) => {
+                statusEl.textContent = `Page ${pNum}: ${sMsg}`;
+              });
+
+              if (Array.isArray(items) && items.length > 0) {
+                items.forEach((it) => {
+                  if (Array.isArray(it.box_2d) && it.box_2d.length === 4) {
+                    it._normRect = mapTrimmedBoxToNorm(it.box_2d, trim);
+                  }
+                });
+                clampOverlappingColumnBoxes(items);
+
+                let lastParaUrl = '';
+                for (const q of items) {
+                  const normSec = window.normalizeAiExerciseSection ? window.normalizeAiExerciseSection(q.section) : (q.section || '').trim();
+                  if (normSec) currentSection = normSec;
+                  const origQNum = parseInt(q.origQNum, 10) || nextSeqQNum;
+                  let croppedImg = '';
+                  if (cropDiagrams && q._normRect && q._normRect.r > q._normRect.l + 0.03 && q._normRect.b > q._normRect.t + 0.02) {
+                    croppedImg = cropCanvasNormalized(offC, q._normRect);
+                  }
+                  if (Array.isArray(q.paragraphBox_2d) && q.paragraphBox_2d.length === 4) {
+                    const pRect = mapTrimmedBoxToNorm(q.paragraphBox_2d, trim);
+                    if (pRect.r > pRect.l + 0.04 && pRect.b > pRect.t + 0.02) {
+                      lastParaUrl = cropCanvasNormalized(offC, pRect);
+                    }
+                  }
+
+                  // Only stitch continuations onto the immediately preceding page; NEVER drop new exercises that restart at Q1!
+                  const prevPageTarget = q.isContinuation
+                    ? ([...state.staged].reverse().find((s) => s.pageNum === pNum - 1 && s.origQNum === origQNum)
+                      || [...state.staged].reverse().find((s) => s.pageNum === pNum - 1))
+                    : null;
+                  const samePageDup = state.staged.find((s) => s.pageNum === pNum && s.origQNum === origQNum && s.section === currentSection);
+                  if (q.isContinuation && prevPageTarget && croppedImg) {
+                    prevPageTarget.extraImages = Array.isArray(prevPageTarget.extraImages) ? prevPageTarget.extraImages : [];
+                    prevPageTarget.extraImages.push(croppedImg);
+                  } else if (!samePageDup) {
+                    const normalizedType = ['MCQ', 'Multi-Correct', 'Numerical', 'Paragraph', 'Matrix', 'Subjective'].includes(q.type) ? q.type : 'MCQ';
+                    state.staged.push({
+                      qNum: nextSeqQNum++,
+                      origQNum,
+                      section: currentSection,
+                      subject: defs.subject,
+                      topic: (hasSyllabus && q.chapter) ? q.chapter.trim() : defs.topic,
+                      module: defs.module,
+                      exercise: defs.exercise || (/^(?:O-\d+|S-\d+|E-\d+|L-\d+|JM|JA)$/i.test(currentSection) ? currentSection : ''),
+                      difficulty: 'Medium',
+                      type: normalizedType,
+                      text: cropDiagrams ? '' : (q.text || ''),
+                      imageDataUrl: croppedImg,
+                      paragraphImageDataUrl: (normalizedType === 'Paragraph' && lastParaUrl) ? lastParaUrl : '',
+                      options: cropDiagrams ? ['', '', '', ''] : (Array.isArray(q.options) ? q.options : ['', '', '', '']),
+                      correctAnswer: '',
+                      solution: '',
+                      pageNum: pNum,
+                      sourcePdf: qSlot.name || 'PDF',
+                      overlays: q._normRect ? [{ page: pNum, docKey: 'questions', l: q._normRect.l, r: q._normRect.r, t: q._normRect.t, b: q._normRect.b, target: 'question' }] : [],
+                      _auditCode: 'ai_scanned'
+                    });
+                    extractedCount++;
+                  }
+                }
+                trailingZeroQPages = [];
+              } else if (extractedCount > 0 || state.staged.length > 0) {
+                trailingZeroQPages.push(pNum);
+              }
+              donePagesSet.add(pNum);
+              if (chunkedMode) {
+                try { await idbPut('meta', { key: AI_CKPT_IDB_KEY, value: { docKeyId, donePages: Array.from(donePagesSet), updatedAt: Date.now() } }); } catch {}
+              }
+              renderStagedQueue();
+            } catch (pageErr) {
+              console.warn(`AI Scan skipped failed page ${pNum}:`, pageErr); window.logAiDebug?.('ai_page_error', `Page ${pNum} failed`, pageErr?.stack || pageErr?.message || String(pageErr)); window.persistErrorArchiveToIdb?.();
+              lastFailedPages.push(pNum);
+            }
+          }
+
+          let solMatched = 0;
+          if (hasSolDoc) {
+            statusEl.textContent = `Matching Answer Keys from Solutions PDF (${sSlot.pageCount}p)...`;
+            const sPages = sSlot.pdfDoc ? parsePageRange(`1-${sSlot.pageCount}`, sSlot.pageCount) : [1];
+            solMatched = await runAiSolutionExtraction(sSlot, sPages, apiKey, state._lastHealthyGeminiModel || model, (sMsg) => {
+              statusEl.textContent = sMsg;
+            });
+          } else if (includeSolutions && state.staged.length > 0 && trailingZeroQPages.length > 0) {
+            const akPages = trailingZeroQPages.slice(-15);
+            statusEl.textContent = `Scanning trailing Answer Key pages in PDF (p.${akPages[0]}–${akPages[akPages.length - 1]})...`;
+            solMatched = await runAiSolutionExtraction(qSlot, akPages, apiKey, state._lastHealthyGeminiModel || model, (sMsg) => {
+              statusEl.textContent = sMsg;
+            });
+          }
+
+          let aiSolved = 0;
+          if (generateWorkedSolutions) {
+            aiSolved = await generateAiWorkedSolutionsForStaged(apiKey, state._lastHealthyGeminiModel || model, {
+              onlyMissing: true,
+              onProgress: (idx, total, item) => { statusEl.textContent = `Worked solution Q${item.qNum} (${idx}/${total})...`; }
+            });
+          }
+
+          progBar.style.width = '100%';
+          renderAllVisibleOverlays();
+          renderStagedQueue();
+
+          if (lastFailedPages.length > 0) {
+            if (retryBtn) {
+              retryBtn.textContent = `Retry Failed Pages (${lastFailedPages.length})`;
+              retryBtn.classList.remove('hidden');
+            }
+            errEl.textContent = `Completed with ${lastFailedPages.length} skipped page(s) due to model demand (p.${lastFailedPages.slice(0, 8).join(', ')}). Click "Retry Failed Pages" to finish only those pages.`;
+            errEl.classList.remove('hidden');
+          } else {
+            try { await idbPut('meta', { key: AI_CKPT_IDB_KEY, value: null }); } catch {}
+            document.getElementById('ai-extract-modal').classList.add('hidden');
+            progWrap.classList.add('hidden');
+          }
+          const summary = [`Scanned ${extractedCount} Q(s)`];
+          if (skippedNonQ > 0) summary.push(`pre-skipped ${skippedNonQ} cover/rough page(s)`);
+          if (solMatched > 0) summary.push(`matched ${solMatched} key(s)`);
+          if (aiSolved > 0) summary.push(`${aiSolved} worked soln(s)`);
+          showToast(`AI Scan & Repair: ${summary.join(' • ')}!`, 'success');
+        } catch (err) {
+          window.logAiDebug?.('ai_fatal', err?.message || 'AI Scan failed', err?.stack || ''); window.persistErrorArchiveToIdb?.(); errEl.textContent = `AI Scan failed: ${err.message}`;
+          errEl.classList.remove('hidden');
+        } finally {
+          state._aiExtractRunning = false;
+          if (runBtn) runBtn.disabled = false;
+          if (pauseBtn) pauseBtn.classList.add('hidden');
+        }
+      };
+
+      // run-ai-extract-btn is bound once in setupEventListeners -> runOneClickAiProcess -> window.runV30AiScanAndRepair
+      document.getElementById('retry-ai-failed-btn')?.addEventListener('click', () => {
+        if (lastFailedPages.length > 0) _v30RunAiExtract([...lastFailedPages]);
+      });
+
+      // 7. Smart Hybrid End-of-Run AI Audit & Surgical Repair
+      window.auditStagedIssues = function auditStagedIssues() {
+        const missingKeyItems = [];
+        const swallowedItems = [];
+        const gapPages = new Set();
+        const bySec = new Map();
+
+        state.staged.forEach((s) => {
+          const hasKey = Boolean(String(s.correctAnswer || '').trim());
+          if (!hasKey && s.type !== 'Subjective') {
+            s._auditCode = s._auditCode || 'missing_key';
+            missingKeyItems.push(s);
+          }
+          if (s.normRect && (s.normRect.b - s.normRect.t) > 0.58) {
+            s._auditCode = 'swallowed_crop';
+            swallowedItems.push(s);
+            if (s.pageNum) gapPages.add(s.pageNum);
+          }
+          const secKey = `${s.testGroup || ''}||${s.section || ''}`;
+          if (!bySec.has(secKey)) bySec.set(secKey, []);
+          bySec.get(secKey).push(s);
+        });
+
+        let missingQCount = 0;
+        bySec.forEach((arr) => {
+          const sorted = arr.filter((x) => Number(x.origQNum) > 0).sort((a, b) => a.origQNum - b.origQNum);
+          for (let i = 1; i < sorted.length; i++) {
+            const diff = sorted[i].origQNum - sorted[i - 1].origQNum;
+            if (diff > 1 && diff <= 6) {
+              missingQCount += (diff - 1);
+              if (sorted[i - 1].pageNum) gapPages.add(sorted[i - 1].pageNum);
+              if (sorted[i].pageNum) gapPages.add(sorted[i].pageNum);
+            }
+          }
+        });
+
+        const keyPagesEst = missingKeyItems.length > 0 ? Math.min(4, Math.max(1, Math.ceil(missingKeyItems.length / 18))) : 0;
+        const estCalls = gapPages.size + keyPagesEst;
+        const totalIssues = missingKeyItems.length + missingQCount + swallowedItems.length;
+
+        state.singleReportTrace = {
+          pdfName: state.docs?.questions?.name || '',
+          totalStaged: state.staged.length,
+          missingKeys: missingKeyItems.length,
+          missingQGaps: missingQCount,
+          swallowedCrops: swallowedItems.length,
+          affectedPages: Array.from(gapPages).sort((a, b) => a - b),
+          ts: Date.now()
+        };
+        window.persistErrorArchiveToIdb();
+
+        return { totalIssues, missingKeyItems, missingQCount, swallowedItems, gapPages: Array.from(gapPages), estCalls };
+      };
+
+      window.runSurgicalAiRepair = async function runSurgicalAiRepair(audit) {
+        const apiKey = (document.getElementById('ai-api-key')?.value || '').trim();
+        if (!apiKey) {
+          showToast('Add a free Gemini API key in Settings or AI Scan & Repair first.', 'info');
+          document.getElementById('open-ai-extract-btn')?.click();
+          return;
+        }
+        const selModel = document.getElementById('ai-model')?.value || 'gemini-3.5-flash-lite';
+        const model = selModel === 'custom' ? (document.getElementById('ai-custom-model')?.value.trim() || 'gemini-3.5-flash-lite') : selModel;
+        let repaired = 0;
+
+        // A. Repair missing Q# / swallowed crop pages surgically
+        if (audit.gapPages.length > 0 && state.docs?.questions?.pdfDoc) {
+          showToast(`AI Repair: fixing ${audit.gapPages.length} question page(s)...`, 'info');
+          await _v30RunAiExtract(audit.gapPages);
+          repaired += audit.gapPages.length;
+        }
+
+        // B. Repair missing answer keys from Solutions PDF (or Q-image fallback)
+        if (audit.missingKeyItems.length > 0 && state.docs?.solutions?.pdfDoc) {
+          showToast(`AI Repair: reading answer keys for ${audit.missingKeyItems.length} question(s)...`, 'info');
+          const sSlot = state.docs.solutions;
+          const totalS = sSlot.pageCount || 1;
+          const targetPages = totalS <= 6 ? Array.from({ length: totalS }, (_, k) => k + 1) : [1, 2, totalS - 1, totalS].filter((p, idx, arr) => p >= 1 && p <= totalS && arr.indexOf(p) === idx);
+          try {
+            const matched = await runAiSolutionExtraction(sSlot, targetPages, apiKey, state._lastHealthyGeminiModel || model);
+            repaired += matched;
+            audit.missingKeyItems.forEach((it) => {
+              it._auditCode = String(it.correctAnswer || '').trim() ? 'ai_repaired' : 'ai_failed';
+            });
+            renderStagedQueue();
+          } catch (e) {
+            console.warn('Surgical AI key repair failed:', e);
+          }
+        }
+        window.persistErrorArchiveToIdb();
+        if (repaired > 0) showToast(`Smart AI Repair finished (${repaired} item/page fix(es))!`, 'success');
+      };
+
+      window.auditAndOfferAiRepair = async function auditAndOfferAiRepair() {
+        const audit = window.auditStagedIssues();
+        if (audit.totalIssues === 0) return;
+
+        // If user remembered "Always auto-fix with AI" and has an API key, run silently
+        const apiKey = (document.getElementById('ai-api-key')?.value || '').trim();
+        if (getAutoAiRepairPref() && apiKey) {
+          await window.runSurgicalAiRepair(audit);
+          return;
+        }
+
+        const modal = document.getElementById('ai-repair-prompt-modal');
+        if (!modal) return;
+        document.getElementById('ai-repair-summary-text').innerHTML =
+          `Auto Extract finished with <strong>${audit.totalIssues} leftover issue(s)</strong>. Send only the affected page(s) to <strong>AI Scan &amp; Repair</strong> (~<strong>${audit.estCalls}</strong> API call${audit.estCalls === 1 ? '' : 's'})?`;
+        const parts = [];
+        if (audit.missingKeyItems.length > 0) parts.push(`• <strong>${audit.missingKeyItems.length}</strong> question(s) missing an Answer Key`);
+        if (audit.missingQCount > 0) parts.push(`• <strong>${audit.missingQCount}</strong> missing Q# gap(s) across ${audit.gapPages.length} page(s)`);
+        if (audit.swallowedItems.length > 0) parts.push(`• <strong>${audit.swallowedItems.length}</strong> abnormally tall / merged crop(s)`);
+        document.getElementById('ai-repair-breakdown').innerHTML = parts.join('<br>');
+        const remChk = document.getElementById('ai-repair-remember-chk');
+        if (remChk) remChk.checked = getAutoAiRepairPref();
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+
+        const close = () => modal.classList.add('hidden');
+        document.getElementById('ai-repair-close-btn').onclick = close;
+        document.getElementById('ai-repair-skip-btn').onclick = () => {
+          if (remChk?.checked) setAutoAiRepairPref(false);
+          close();
+        };
+        document.getElementById('ai-repair-go-btn').onclick = async () => {
+          if (remChk?.checked) setAutoAiRepairPref(true);
+          close();
+          await window.runSurgicalAiRepair(audit);
+        };
+      };
     })();
 
   </script>
