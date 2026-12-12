@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.68</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.70</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -4275,7 +4275,7 @@
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="text-sm font-semibold text-slate-900">Use Local OCR Companion</p>
-              <p class="text-xs text-slate-600">Automatically send image-only / scanned PDFs in Batch Queue to your laptop's local OCRmyPDF companion (fast, multi-core, 100% offline, zero AI).</p>
+              <p class="text-xs text-slate-600">Automatically send image-only / scanned PDFs in both Single-PDF mode (1-Click Offline / Auto Solutions) and Batch Queue to your laptop's local OCRmyPDF companion (fast, multi-core, 100% offline, zero AI).</p>
             </div>
             <label class="ef-switch mt-0.5">
               <input type="checkbox" id="ps-toggle-local-ocr" />
@@ -10362,7 +10362,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.68',
+          appVersion: 'v2.70',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -10492,6 +10492,67 @@
         clearTimeout(timer);
         return { ok: false, error: err?.name === 'AbortError' ? 'Connection timed out' : 'Companion not running on this device' };
       }
+    }
+
+    async function maybeUpgradeSlotWithLocalOcr(docKey, onStatus = null) {
+      const cfg = getLocalOcrSettings();
+      if (!cfg.enabled) return false;
+      const slot = state.docs?.[docKey];
+      if (!slot || !slot.pdfDoc || !slot.rawBytes || slot.localOcrApplied) return false;
+      const totalPages = slot.pdfDoc.numPages || 0;
+      if (totalPages === 0) return false;
+
+      // Scan pages (skip pure cover page 1 when multi-page) to detect scanned / partially scanned PDFs
+      const startPage = totalPages > 2 ? 2 : 1;
+      let needsOcr = false;
+      for (let pNum = startPage; pNum <= totalPages; pNum++) {
+        try {
+          const page = await slot.pdfDoc.getPage(pNum);
+          const tc = await page.getTextContent();
+          const raw = (tc.items || []).map((it) => it.str || '').join(' ');
+          const cleaned = raw
+            .replace(/node\d+\\[^\s]*/gi, ' ')
+            .replace(/\b(?:ALLEN|JEE[-\s]*(?:MAIN|ADV(?:ANCED)?|PHYSICS|CHEMISTRY|MATHS?)|PAGE\s*\d+|www\.[a-z0-9.\-]+)\b/gi, ' ')
+            .replace(/[^A-Za-z0-9]/g, '');
+          if (cleaned.length < 25) {
+            needsOcr = true;
+            break;
+          }
+        } catch {
+          needsOcr = true;
+          break;
+        }
+        if (pNum % 16 === 0) await new Promise((r) => setTimeout(r, 0));
+      }
+      if (!needsOcr) return false;
+
+      const health = await checkLocalOcrHealth();
+      if (!health?.ok) return false;
+
+      const label = slot.name || `${docKey}.pdf`;
+      window.efPipelineLog?.(label, 'local_ocr_single', `Scanned pages detected in single-PDF ${docKey} slot — sending to Local OCR Companion`, 'info');
+      if (typeof onStatus === 'function') onStatus('Local OCR Companion...');
+      const ocrRes = await runLocalOcrCompanion(slot.rawBytes, label, onStatus);
+      if (ocrRes?.ok && ocrRes.bytes?.length > 100) {
+        const copyForPdfJs = ocrRes.bytes.slice(0);
+        const copyForStorage = ocrRes.bytes.slice(0);
+        const newDoc = await window.pdfjsLib.getDocument({ data: copyForPdfJs }).promise;
+        slot.pdfDoc = newDoc;
+        slot.pageCount = newDoc.numPages;
+        slot.rawBytes = copyForStorage;
+        slot.localOcrApplied = true;
+        try {
+          slot.dbPdfId = await savePdfToDB(docKey, label, 'application/pdf', copyForStorage);
+        } catch {}
+        if (state.activeDocKey === docKey && typeof renderPdfPage === 'function') {
+          try { await renderPdfPage(slot.currentPage || 1); } catch {}
+        }
+        window.efPipelineLog?.(label, 'local_ocr_single_done', `Local OCR completed in ${ocrRes.durationSec || '?'}s`, 'info');
+        showToast(`Local OCR Companion finished ${label}${ocrRes.durationSec ? ` in ${ocrRes.durationSec}s` : ''}!`, 'success');
+        return true;
+      }
+      window.efPipelineLog?.(label, 'local_ocr_single_fallback', `Local OCR failed (${ocrRes?.error || 'unknown'}) — falling back to browser OCR`, 'warn');
+      return false;
     }
 
     async function runLocalOcrCompanion(pdfBytes, fileName = 'scanned.pdf', onStatus = null) {
@@ -11029,7 +11090,78 @@
           return normalizeTestGroupLabel(prefix, genM[2]);
         }
       }
+      // Pass 3: Multi-chapter book/package running headers (e.g. "APP | Chemistry 8 Atomic Structure", "Advanced Problem Package Stoichiometry-I & II")
+      const hdrTopLines = (allLines || []).filter((ln) => (ln.y || 0) <= safeH * 0.16);
+      for (const ln of hdrTopLines) {
+        const t = String(ln.text || '').replace(/\s+/g, ' ').trim();
+        if (!t || t.length > 95) continue;
+        const pkgM = t.match(/^(?:APP|DPP|MP|MODULE|ASSIGNMENT)\s*\|\s*(?:Physics|Chemistry|Math(?:ematics)?)\s+\d{1,4}\s+(.{3,65})$/i);
+        if (pkgM) return pkgM[1].replace(/\s+/g, ' ').trim();
+        const advPkgM = t.match(/^Advanced\s+Problem\s+Package\s+(.{3,65})$/i);
+        if (advPkgM) return advPkgM[1].replace(/\s+/g, ' ').trim();
+      }
       return '';
+    }
+
+    function isBareConsecutiveIntRow(txt) {
+      const toks = String(txt || '').trim().split(/\s+/).filter(Boolean);
+      if (toks.length < 2) return false;
+      if (!toks.every((t) => /^\d{1,3}$/.test(t))) return false;
+      const nums = toks.map((t) => parseInt(t, 10));
+      for (let i = 1; i < nums.length; i++) {
+        if (nums[i] !== nums[i - 1] + 1) return false;
+      }
+      return true;
+    }
+
+    function normalizeBareGridAnswerToken(raw) {
+      let s = String(raw || '').replace(/[\u0096\u2013\u2014]/g, '-').trim();
+      if (!s) return '';
+      // Bracketed matrix match: "[A-s] [B-p, q, r, s] [C-p, s] [D-p]" -> "A-S; B-P,Q,R,S; C-P,S; D-P"
+      if (/\[A-/i.test(s)) {
+        const pairs = [];
+        const re = /\[([A-D])\s*-\s*([^\]]+)\]/gi;
+        let m;
+        while ((m = re.exec(s)) !== null) {
+          const rhs = (m[2].toUpperCase().match(/[P-T]/g) || []);
+          if (rhs.length) pairs.push(`${m[1].toUpperCase()}-${rhs.join(',')}`);
+        }
+        if (pairs.length >= 2) return pairs.join('; ');
+      }
+      // Multi-correct or single-correct bare letters: "ABCD" -> "A,B,C,D", "D" -> "D"
+      if (/^[A-D]{1,4}$/i.test(s)) {
+        return s.toUpperCase().split('').join(',');
+      }
+      // Comma-separated MCQ letters: "A,C" -> "A,C"
+      if (/^[A-D](?:\s*,\s*[A-D])+$/i.test(s)) {
+        return s.toUpperCase().replace(/\s+/g, '');
+      }
+      // Numerical / Integer value: "-1.22", "0.82", "5"
+      if (/^-?\d+(?:\.\d+)?$/.test(s)) return s;
+      return '';
+    }
+
+    function tokenizeBareGridAnswerRow(txt) {
+      const s = String(txt || '').replace(/[\u0096\u2013\u2014]/g, '-').trim();
+      if (!s) return [];
+      const out = [];
+      // Match either a full matrix-match block "[A-...][B-...]([C-...])([D-...])" OR a single non-space token
+      const re = /\[A-[^\]]+\](?:\s*\[[B-D]-[^\]]+\])+|\S+/gi;
+      let m;
+      while ((m = re.exec(s)) !== null) {
+        out.push(m[0].trim());
+      }
+      return out;
+    }
+
+    function normalizeChapterGroupKey(s) {
+      return String(s || '')
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/\bcompounds\b/g, 'compound')
+        .replace(/\belements\b/g, 'element')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
     }
 
     function isInlineAnswerKeyLine(txt) {
@@ -11146,6 +11278,7 @@
         return s.toUpperCase().replace(/\s+/g, '');
       };
 
+      let activeBookChapter = '';
       for (const pNum of pageList) {
         pageLoopIdx++;
         if (onProgress) onProgress(pageLoopIdx, pageList.length, false);
@@ -11281,6 +11414,52 @@
         const hasQueGridRow = rows.some((r) => r.items.some((it) => /^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(it.str)));
         const hasNamedSectionOnPage = rows.some((r) => Boolean(normalizeSectionName(r.text)));
         const inExerciseSection = /^EXERCISE-/i.test(currentSectionName || '');
+
+        // Fast-path for Bare Horizontal Sequence Grids (e.g. multi-chapter book keys: "STOICHIOMETRY-I & II" + "1 2 3 ... 13" / "D B C ...")
+        const bareIntRowCount = rows.filter((r) => isBareConsecutiveIntRow(r.text) && r.text.trim().split(/\s+/).length >= 4).length;
+        if (!hasQueGridRow && bareIntRowCount >= 1) {
+          let bareParsedOnPage = 0;
+          for (let ri = 0; ri < rows.length; ri++) {
+            const rowTxt = String(rows[ri].text || '').replace(/\s+/g, ' ').trim();
+            if (!rowTxt) continue;
+            if (isBareConsecutiveIntRow(rowTxt) && ri + 1 < rows.length) {
+              const qNums = rowTxt.split(/\s+/).map((n) => parseInt(n, 10));
+              const ansRow = rows[ri + 1];
+              const ansToks = tokenizeBareGridAnswerRow(ansRow.text);
+              const normAns = ansToks.map(normalizeBareGridAnswerToken);
+              const validCount = normAns.filter(Boolean).length;
+              if (validCount >= Math.max(1, Math.floor(qNums.length * 0.5))) {
+                const pairLen = Math.min(qNums.length, normAns.length);
+                for (let k = 0; k < pairLen; k++) {
+                  if (!normAns[k]) continue;
+                  entries.push({
+                    sectionIdx: 0,
+                    section: '',
+                    testGroup: activeBookChapter || pageTestGroup || '',
+                    qNum: qNums[k],
+                    answer: normAns[k],
+                    isSubjectiveKey: false,
+                    solutionPageNum: pNum
+                  });
+                  bareParsedOnPage++;
+                }
+                ri++; // skip consumed answer row
+                continue;
+              }
+            }
+            // Detect chapter heading above bare grid blocks (e.g. "STOICHIOMETRY-I & II", "QUALITATIVE ANALYSIS", "p-BLOCK ELEMENTS-I")
+            const isBareHeading = rowTxt.length >= 5 && rowTxt.length <= 85
+              && /[A-Z]{4,}/.test(rowTxt)
+              && !/^(?:CHEMISTRY|PHYSICS|MATHEMATICS|MATHS|ANSWER\s*KEY(?:\s*&\s*SOLUTION)?|SOLUTIONS?)$/i.test(rowTxt)
+              && !/^([A-D]{1,4}\s*){3,}$/.test(rowTxt)
+              && !/\[A-/i.test(rowTxt)
+              && !/bohring|@|node\d+\\/i.test(rowTxt);
+            if (isBareHeading) {
+              activeBookChapter = rowTxt;
+            }
+          }
+          if (bareParsedOnPage > 0) continue;
+        }
         if (!hasQueGridRow && !hasNamedSectionOnPage && !inExerciseSection) {
           const headerSkipRe = /(?:RACE\s*#|ANSWER[\s\-]*KEY|JEE\s*\(Main|NURTURE\s*COURSE|ENTHUSIAST|LEADER\s*COURSE|ALLEN\b|CAREER\s*INSTITUTE|Regular\s*Analysis|^(?:PHYSICS|CHEMISTRY|MATHEMATICS|MATHS)$)/i;
           const footerSkipRe = /^(?:node06\\|\$\/\/\(|®|E$|\d{1,3}E$|PHY\.?\s*\/\s*R\s*#)/i;
@@ -11916,9 +12095,39 @@
           target = orderedStaged.find((s) => !usedQNums.has(s.qNum) && s.qCode && s.qCode === ent.qCode);
         }
 
-        // 0.5 Exact Multi-Test Group + origQNum match (keeps RACE # 01..75 / multi-test keys strictly isolated!)
+        // 0.5 Multi-Test / Multi-Chapter Group + origQNum match (exact -> normalized/fuzzy -> ordinal fallback, keeps groups strictly isolated!)
         if (!target && ent.testGroup) {
-          const groupCands = orderedStaged.filter((s) => s.testGroup && s.testGroup === ent.testGroup);
+          let groupCands = orderedStaged.filter((s) => s.testGroup && s.testGroup === ent.testGroup);
+          if (groupCands.length === 0) {
+            const entNorm = normalizeChapterGroupKey(ent.testGroup);
+            const entToks = entNorm.split(' ').filter((w) => w.length >= 2 && w !== 'and' && w !== 'of' && w !== 'the');
+            const stagedGroups = Array.from(new Set(orderedStaged.map((s) => s.testGroup).filter(Boolean)));
+            let bestGrp = stagedGroups.find((g) => normalizeChapterGroupKey(g) === entNorm) || '';
+            if (!bestGrp && entToks.length > 0) {
+              let bestScore = 0;
+              for (const g of stagedGroups) {
+                const gToks = normalizeChapterGroupKey(g).split(' ').filter((w) => w.length >= 2 && w !== 'and' && w !== 'of' && w !== 'the');
+                if (!gToks.length) continue;
+                let hits = 0;
+                for (const gt of gToks) {
+                  if (entToks.some((et) => et === gt || (gt.length >= 3 && et.startsWith(gt)) || (et.length >= 3 && gt.startsWith(et)))) hits++;
+                }
+                const score = hits / Math.max(gToks.length, 1);
+                if (score > bestScore && score >= 0.45) {
+                  bestScore = score;
+                  bestGrp = g;
+                }
+              }
+            }
+            if (!bestGrp) {
+              const entGroups = Array.from(new Set(entries.map((x) => x.testGroup).filter(Boolean)));
+              const eIdx = entGroups.indexOf(ent.testGroup);
+              if (eIdx >= 0 && entGroups.length === stagedGroups.length) bestGrp = stagedGroups[eIdx];
+            }
+            if (bestGrp) {
+              groupCands = orderedStaged.filter((s) => s.testGroup === bestGrp);
+            }
+          }
           if (groupCands.length > 0) {
             target = groupCands.find((s) => !usedQNums.has(s.qNum) && (s.origQNum || s.qNum) === ent.qNum) || null;
             if (!target) continue; // Do not cross-contaminate into another test group!
@@ -12670,6 +12879,14 @@
             hitAnswerKeySection = false;
             visualSeqQNum = 1;
           }
+          // Skip embedded Bare Horizontal Answer Key Grid pages (e.g. p.281-294) & embedded Solutions sections (e.g. p.295-516)
+          const bareIntLinesOnPage = allLines.filter((ln) => isBareConsecutiveIntRow(ln.text) && String(ln.text || '').trim().split(/\s+/).length >= 4).length;
+          const isEmbeddedSolBanner = allLines.slice(0, 8).some((ln) => /^Solutions?\s*(?:[-–—]|$)/i.test(String(ln.text || '').trim()));
+          if (bareIntLinesOnPage >= 2 || isEmbeddedSolBanner) {
+            hitAnswerKeySection = true;
+            skippedAnswerKeyPages++;
+            continue;
+          }
           if (hitAnswerKeySection) {
             skippedAnswerKeyPages++;
             continue;
@@ -13380,10 +13597,12 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const hasNumKeyLine = lineTexts.some((t) => /^\d{1,3}\.\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(t));
         const hasQueAnsGrid = hasQueRow && hasAnsRow;
         const denseAnsRows = lineTexts.filter((t) => isInlineAnswerKeyLine(t)).length;
+        const bareSeqRows = lineTexts.filter((t) => isBareConsecutiveIntRow(t) && t.split(/\s+/).length >= 4).length;
+        const hasBareSeqKeyGrid = bareSeqRows >= 2;
         // Never classify worked-solution / Hint-Sheet pages (which have math derivations + "SOLUTION" / "HINT - SHEET" header) as pure Answer Key Grid pages
-        const isWorkedSolPage = !hasHdr && !hasQueAnsGrid && denseAnsRows < 2 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
-        const isContinuation = !isWorkedSolPage && detected.length > 0 && detected[detected.length - 1] === p - 1 && (hasQueAnsGrid || hasAnsRow || denseAnsRows >= 1 || (hasSolLine && hasNumKeyLine) || lineTexts.some((t) => /\bEXERCISE\s*#/i.test(t)));
-        if (!isWorkedSolPage && (hasHdr || hasQueAnsGrid || denseAnsRows >= 2 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
+        const isWorkedSolPage = !hasHdr && !hasQueAnsGrid && !hasBareSeqKeyGrid && denseAnsRows < 2 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
+        const isContinuation = !isWorkedSolPage && detected.length > 0 && detected[detected.length - 1] === p - 1 && (hasQueAnsGrid || hasBareSeqKeyGrid || bareSeqRows >= 1 || hasAnsRow || denseAnsRows >= 1 || (hasSolLine && hasNumKeyLine) || lineTexts.some((t) => /\bEXERCISE\s*#/i.test(t)));
+        if (!isWorkedSolPage && (hasHdr || hasQueAnsGrid || hasBareSeqKeyGrid || denseAnsRows >= 2 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
       }
       // Fill any scanned/watermark-only gap page inside the Answer Key section (e.g. p.33 with only "$//(1®" between p.32 and p.34)
       if (detected.length >= 1) {
@@ -13736,6 +13955,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
 
       try {
         if (state.activeDocKey !== 'questions') await switchActiveDoc('questions');
+        await maybeUpgradeSlotWithLocalOcr('questions', (msg) => setOneClickProgress(4, `Local OCR: ${msg}`));
         const tCropPhaseStart = performance.now();
         const croppedCount = await runPatternQuestionCrop('questions', {
           suppressToast: true,
@@ -13754,7 +13974,11 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         }
         const cropMs = performance.now() - tStart;
         const tSolStart = performance.now();
-        if (hasSolDoc) setOneClickProgress(cropWeight, 'Matching Keys...');
+        if (hasSolDoc) {
+          setOneClickProgress(cropWeight, 'Checking Solutions OCR...');
+          await maybeUpgradeSlotWithLocalOcr('solutions', (msg) => setOneClickProgress(cropWeight + 2, `Local OCR Soln: ${msg}`));
+          setOneClickProgress(cropWeight + 4, 'Matching Keys...');
+        }
         const solRes = await runAutoOfflineSolutionMatch({
           closeModal: false,
           quietIfNone: true,
@@ -13792,6 +14016,12 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       const mode = document.getElementById('sol-parse-mode').value;
       const genAiSteps = document.getElementById('sol-ai-generate-steps').checked;
       if (mode === 'auto') {
+        if (state.docs.solutions?.pdfDoc) {
+          await maybeUpgradeSlotWithLocalOcr('solutions', (msg) => {
+            const st = document.getElementById('sol-matcher-status');
+            if (st) { st.className = 'rounded-lg p-2.5 text-xs bg-indigo-50 text-indigo-800 border border-indigo-200'; st.textContent = `Local OCR Companion: ${msg}`; st.classList.remove('hidden'); }
+          });
+        }
         const res = await runAutoOfflineSolutionMatch({ closeModal: true, quietIfNone: false });
         if (genAiSteps && (res.gridMatched > 0 || res.solMatched > 0)) {
           const { apiKey, model } = getApiAndModel();
@@ -18764,6 +18994,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       slot.imageLoaded = null;
       slot.pageCount = pdfDoc.numPages;
       slot.rawBytes = copyForStorage;
+      slot.localOcrApplied = false;
       slot.dbPdfId = await savePdfToDB(docKey, fileName, 'application/pdf', copyForStorage);
 
       if (docKey === 'questions') {
@@ -24014,7 +24245,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.68';
+      const CURRENT_APP_VERSION = 'v2.70';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
