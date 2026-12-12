@@ -1009,14 +1009,18 @@
       position: fixed; inset: 0; z-index: 95;
       pointer-events: auto;
     }
+    #fp-spotlight-overlay.fp-spot-centered-backdrop {
+      background: rgba(15, 23, 42, 0.62);
+    }
     .fp-spot-highlight {
       position: fixed; border-radius: 12px;
       box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62), 0 0 0 3px var(--fp-accent);
-      transition: all 0.22s ease;
+      transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
       pointer-events: none;
     }
     .fp-spot-card {
       position: fixed; z-index: 96; width: min(340px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px); overflow-y: auto;
       background: var(--fp-card); border: 1px solid var(--fp-border);
       border-radius: 12px; padding: 14px 16px;
       box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.32);
@@ -1071,7 +1075,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.0.4</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.0.5</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -10970,7 +10974,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.0.4',
+          appVersion: 'v3.0.5',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -25303,7 +25307,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.0.4';
+      const CURRENT_APP_VERSION = 'v3.0.5';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -29032,23 +29036,23 @@ CRITICAL RULES FOR ZERO MISTAKES:
       // 2. Per-Section Interactive Spotlight Guide
       const TOURS = {
         import: [
-          { sel: '#pdf-viewer-pane', title: '1. Drop PDFs or a Whole Folder', desc: 'Load a Questions PDF (+ Solutions or Syllabus PDF), or drag-and-drop multiple PDFs / a folder to open the Batch Queue automatically.' },
+          { sel: '#pdf-dropzone', title: '1. Drop PDFs or a Whole Folder', desc: 'Load a Questions PDF (+ Solutions or Syllabus PDF), or drag-and-drop multiple PDFs / a folder to open the Batch Queue automatically.' },
           { sel: '#one-click-offline-btn', title: '2. Auto Extract (100% Offline)', desc: 'Click Auto Extract to crop every question, link answer keys, and segregate chapters offline with zero API calls.' },
           { sel: '#open-ai-extract-btn', title: '3. AI Scan & Repair', desc: 'For scanned image PDFs—or to surgically fix leftover missing keys and broken crops—use AI Scan & Repair powered by Gemini Vision.' },
-          { sel: '#panel-staged-queue', title: '4. Review & Save Destination', desc: 'Check any Missing Keys pill, pick Question Bank or Mock Test at the bottom, and save cleanly into your local database.' }
+          { sel: '#save-all-staged-btn', fallbackSel: '#panel-staged-queue', title: '4. Review & Save Destination', desc: 'Check any Missing Keys pill, pick Question Bank or Mock Test at the bottom, and save cleanly into your local database.' }
         ],
         bank: [
-          { sel: '#bank-panel-subjects', title: '1. Bento Subject Overview', desc: 'See progress rings, solved counts, and accuracy for Physics, Chemistry, and Maths at a glance. Click any subject to open its chapters.' },
-          { sel: '#view-bank', title: '2. Drag-to-Merge & Folders', desc: 'Inside any subject, drag one chapter directly onto another to merge them, or drop chapters into custom folders to stay organized.' },
-          { sel: '#view-bank', title: '3. Hold Question to Open PDF', desc: 'While practicing any question, press and hold the question card/image to jump straight to that exact page in the original PDF.' }
+          { sel: '#bank-panel-subjects', title: '1. Bento Subject Overview', desc: 'See progress rings, solved counts, and accuracy for Physics, Chemistry, and Maths at a glance. Tap any subject to open its chapters.' },
+          { sel: '#bank-tab-folders', title: '2. Drag-to-Merge & Folders', desc: 'Inside any subject, drag one chapter directly onto another to merge them, or drop chapters into custom folders to stay organized.' },
+          { sel: null, title: '3. Hold Question to Open PDF', desc: 'While practicing any question, press and hold the question card/image to jump straight to that exact page in the original PDF.' }
         ],
         tests: [
-          { sel: '#view-tests', title: '1. Organized Mock Tests', desc: 'All saved Full, Part, Subject, and Chapter tests live here. Drag tests onto folders or merge chapters just like Practice Bank.' },
-          { sel: '#view-tests', title: '2. Real CBT Mode', desc: 'Launch any test in exam-authentic Real CBT Mode with section tabs, negative marking, question palette, and post-test analytics.' }
+          { sel: null, title: '1. Organized Mock Tests', desc: 'All saved Full, Part, Subject, and Chapter tests live here. Drag tests onto folders or merge chapters just like Practice Bank.' },
+          { sel: null, title: '2. Real CBT Mode', desc: 'Launch any test in exam-authentic Real CBT Mode with section tabs, negative marking, question palette, and post-test analytics.' }
         ],
         cbt: [
-          { sel: '#view-cbt', title: '1. Build a Custom Drill', desc: 'Pick specific subjects or chapters, filter by Unattempted, Wrong, or Bookmarked questions, set your timer, and start immediately.' },
-          { sel: '#view-cbt', title: '2. Track Accuracy Over Time', desc: 'Every completed custom test updates your Home heatmap, chapter accuracy, and Analytics weakness tracker automatically.' }
+          { sel: null, title: '1. Build a Custom Drill', desc: 'Pick specific subjects or chapters, filter by Unattempted, Wrong, or Bookmarked questions, set your timer, and start immediately.' },
+          { sel: null, title: '2. Track Accuracy Over Time', desc: 'Every completed custom test updates your Home heatmap, chapter accuracy, and Analytics weakness tracker automatically.' }
         ]
       };
 
@@ -29058,34 +29062,92 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const hl = document.getElementById('fp-spot-highlight');
       const card = document.getElementById('fp-spot-card');
 
+      function positionSpotlightLayout(step) {
+        if (!overlay || !hl || !card || !step) return;
+        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const headerOffset = 68;
+        const safeMargin = 14;
+
+        let target = step.sel ? document.querySelector(step.sel) : null;
+        if ((!target || target.offsetParent === null) && step.fallbackSel) {
+          target = document.querySelector(step.fallbackSel);
+        }
+        const hasVisibleTarget = !!(target && target.offsetParent !== null);
+        const rect = hasVisibleTarget ? target.getBoundingClientRect() : null;
+
+        // Avoid awkward full-screen boxes on huge containers or conceptual steps
+        const isOversizedTarget = rect && (rect.height > vh * 0.68 || rect.width > vw * 0.96 && rect.height > vh * 0.55);
+        const isOffscreen = rect && (rect.bottom < headerOffset || rect.top > vh - 10);
+
+        const realCardW = card.offsetWidth || Math.min(340, vw - 24);
+        const realCardH = card.offsetHeight || 190;
+
+        if (!rect || isOversizedTarget || isOffscreen) {
+          hl.classList.add('hidden');
+          overlay.classList.add('fp-spot-centered-backdrop');
+          card.style.left = `${Math.max(12, Math.round((vw - realCardW) / 2))}px`;
+          card.style.top = `${Math.max(safeMargin, Math.round((vh - realCardH) / 2))}px`;
+          return;
+        }
+
+        overlay.classList.remove('fp-spot-centered-backdrop');
+        hl.classList.remove('hidden');
+
+        const pad = 6;
+        const hlLeft = Math.max(6, rect.left - pad);
+        const hlTop = Math.max(headerOffset, rect.top - pad);
+        const hlRight = Math.min(vw - 6, rect.right + pad);
+        const hlBottom = Math.min(vh - 6, rect.bottom + pad);
+        const hlW = Math.max(24, hlRight - hlLeft);
+        const hlH = Math.max(24, hlBottom - hlTop);
+
+        hl.style.left = `${hlLeft}px`;
+        hl.style.top = `${hlTop}px`;
+        hl.style.width = `${hlW}px`;
+        hl.style.height = `${hlH}px`;
+
+        // Choose vertical placement strictly inside [safeMargin, vh - realCardH - safeMargin]
+        let top;
+        if (hlBottom + 12 + realCardH <= vh - safeMargin) {
+          top = hlBottom + 12;
+        } else if (hlTop - 12 - realCardH >= safeMargin) {
+          top = hlTop - 12 - realCardH;
+        } else {
+          top = Math.round((vh - realCardH) / 2);
+        }
+        top = Math.max(safeMargin, Math.min(vh - realCardH - safeMargin, top));
+
+        // Center horizontally on mobile (<640px) so card is never skewed to one edge
+        let left = vw < 640
+          ? Math.round((vw - realCardW) / 2)
+          : Math.max(12, Math.min(vw - realCardW - 12, hlLeft));
+        left = Math.max(12, Math.min(vw - realCardW - 12, left));
+
+        card.style.top = `${top}px`;
+        card.style.left = `${left}px`;
+      }
+
+      const _onSpotlightReposition = () => {
+        if (!overlay || overlay.classList.contains('hidden') || !spotSteps.length) return;
+        positionSpotlightLayout(spotSteps[spotIdx]);
+      };
+
       function closeSpotlight() {
-        if (overlay) overlay.classList.add('hidden');
+        if (overlay) {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('fp-spot-centered-backdrop');
+        }
+        window.removeEventListener('resize', _onSpotlightReposition);
+        window.removeEventListener('scroll', _onSpotlightReposition, true);
         spotSteps = [];
       }
 
       function renderSpotlightStep() {
         if (!overlay || !hl || !card || !spotSteps.length) return;
         const step = spotSteps[spotIdx];
-        const target = document.querySelector(step.sel);
-        if (target && target.offsetParent !== null) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        const rect = target && target.offsetParent !== null
-          ? target.getBoundingClientRect()
-          : { left: window.innerWidth / 2 - 140, top: 100, width: 280, height: 80, bottom: 180, right: window.innerWidth / 2 + 140 };
-        const pad = 6;
-        hl.style.left = `${Math.max(4, rect.left - pad)}px`;
-        hl.style.top = `${Math.max(4, rect.top - pad)}px`;
-        hl.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
-        hl.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
 
-        const cardW = Math.min(340, window.innerWidth - 24);
-        let top = rect.bottom + 14;
-        if (top + 200 > window.innerHeight) top = Math.max(16, rect.top - 205);
-        let left = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left));
-        card.style.top = `${top}px`;
-        card.style.left = `${left}px`;
-
+        // 1. Update card content & show overlay first so real offsetWidth/offsetHeight are exact
         document.getElementById('fp-spot-badge').textContent = `Step ${spotIdx + 1} of ${spotSteps.length}`;
         document.getElementById('fp-spot-title').textContent = step.title;
         document.getElementById('fp-spot-desc').textContent = step.desc;
@@ -29093,6 +29155,34 @@ CRITICAL RULES FOR ZERO MISTAKES:
         document.getElementById('fp-spot-next-btn').textContent = spotIdx === spotSteps.length - 1 ? 'Done ✓' : 'Next →';
         overlay.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
+
+        // 2. Scroll target cleanly into view BEFORE measuring getBoundingClientRect()
+        let target = step.sel ? document.querySelector(step.sel) : null;
+        if ((!target || target.offsetParent === null) && step.fallbackSel) {
+          target = document.querySelector(step.fallbackSel);
+        }
+        if (target && target.offsetParent !== null) {
+          try {
+            target.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+          } catch {
+            target.scrollIntoView(false);
+          }
+          // Keep target clear of sticky top bar (~68px)
+          const postRect = target.getBoundingClientRect();
+          if (postRect.top < 74) {
+            window.scrollBy({ top: postRect.top - 84, behavior: 'instant' });
+          }
+        }
+
+        // 3. Measure & position on next frame after layout/scroll settles
+        requestAnimationFrame(() => {
+          positionSpotlightLayout(step);
+        });
+
+        window.removeEventListener('resize', _onSpotlightReposition);
+        window.removeEventListener('scroll', _onSpotlightReposition, true);
+        window.addEventListener('resize', _onSpotlightReposition, { passive: true });
+        window.addEventListener('scroll', _onSpotlightReposition, { passive: true, capture: true });
       }
 
       window.launchSpotlightGuide = function launchSpotlightGuide(tab, isAuto = false) {
