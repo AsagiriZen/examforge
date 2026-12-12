@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.67</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.68</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -5672,9 +5672,13 @@
       }
       let recovered = 0;
       const entries = Array.from(grouped.entries()).sort((a, b) => {
+        const pa = Math.min(...a[1].map((q) => Number(q.pageNum || q.origPage || 999999)));
+        const pb = Math.min(...b[1].map((q) => Number(q.pageNum || q.origPage || 999999)));
+        if (pa !== pb) return pa - pb;
         const ta = Math.min(...a[1].map((q) => Number(q.createdAt || 0)));
         const tb = Math.min(...b[1].map((q) => Number(q.createdAt || 0)));
-        return tb - ta;
+        if (ta !== tb) return ta - tb;
+        return String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true });
       });
       for (const [tid, qs] of entries) {
         qs.sort((a, b) => (a.qNum || a.origQNum || 0) - (b.qNum || b.origQNum || 0) || (a.createdAt || 0) - (b.createdAt || 0));
@@ -5709,11 +5713,64 @@
         });
         recovered++;
       }
-      if (recovered > 0) {
+      const seqCount = autoSequenceDuplicateTestTitles(false);
+      if (recovered > 0 || seqCount > 0) {
         persistSavedTests();
-        window.efPipelineLog?.('System', 'recover_tests', `Auto-recovered ${recovered} saved test(s) from IndexedDB questions`, 'info');
+        if (recovered > 0) window.efPipelineLog?.('System', 'recover_tests', `Auto-recovered ${recovered} saved test(s) from IndexedDB questions`, 'info');
       }
       return recovered;
+    }
+
+    function autoSequenceDuplicateTestTitles(shouldPersist = true) {
+      if (!Array.isArray(state.savedTests) || state.savedTests.length < 2) return 0;
+      const qById = new Map((state.questions || []).map((q) => [q.id, q]));
+      const groups = new Map();
+      for (const t of state.savedTests) {
+        const base = String(t?.title || '').trim();
+        if (!base) continue;
+        const key = `${t.subject || ''}||${t.topic || ''}||${t.folderId || ''}||${base.toLowerCase()}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+      }
+      let renamed = 0;
+      for (const [, list] of groups.entries()) {
+        if (list.length < 2) continue;
+        const getOrderKey = (t) => {
+          const qs = (t.questionIds || []).map((id) => qById.get(id)).filter(Boolean);
+          const minPage = qs.length ? Math.min(...qs.map((q) => Number(q.pageNum || q.origPage || 999999))) : 999999;
+          const minCreated = qs.length ? Math.min(...qs.map((q) => Number(q.createdAt || t.createdAt || 0))) : Number(t.createdAt || 0);
+          return { minPage, minCreated, id: String(t.id || '') };
+        };
+        list.sort((a, b) => {
+          const oa = getOrderKey(a);
+          const ob = getOrderKey(b);
+          if (oa.minPage !== ob.minPage) return oa.minPage - ob.minPage;
+          if (oa.minCreated !== ob.minCreated) return oa.minCreated - ob.minCreated;
+          return oa.id.localeCompare(ob.id, undefined, { numeric: true });
+        });
+        // Check if tests have unique non-empty exercise/testGroup labels
+        const labels = list.map((t) => {
+          const qs = (t.questionIds || []).map((id) => qById.get(id)).filter(Boolean);
+          const lbl = String(t.exercise || qs[0]?.testGroup || qs[0]?.exercise || '').trim();
+          return lbl && lbl !== '-' && lbl.toLowerCase() !== String(t.title || '').trim().toLowerCase() ? lbl : '';
+        });
+        const allDistinctLabels = labels.every(Boolean) && new Set(labels.map((s) => s.toLowerCase())).size === list.length;
+        const padWidth = list.length >= 100 ? 3 : (list.length >= 10 ? 2 : 1);
+        list.forEach((t, idx) => {
+          const base = String(t.title || '').trim();
+          if (allDistinctLabels) {
+            t.title = `${base} — ${labels[idx]}`;
+          } else {
+            const num = String(idx + 1).padStart(padWidth, '0');
+            t.title = `${base} — Test ${num}`;
+          }
+          renamed++;
+        });
+      }
+      if (renamed > 0 && shouldPersist) {
+        persistSavedTests();
+      }
+      return renamed;
     }
 
     async function initDatabase(onQuestionsReady = null) {
@@ -5810,6 +5867,7 @@
         state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         state.dbHydrated = true;
         const recoveredCnt = recoverMissingSavedTestsFromQuestions();
+        const sequencedCnt = autoSequenceDuplicateTestTitles(true);
         if (storageMode === 'indexeddb') {
           if (state.savedTests.length > 0) idbPut('meta', { key: 'saved_tests', value: state.savedTests }).catch(() => {});
           if (state.testFolders.length > 0) idbPut('meta', { key: 'test_folders', value: state.testFolders }).catch(() => {});
@@ -8303,7 +8361,7 @@
             const chFolders = scopeFolders.filter((f) => (f.chapter || '') === ch && !(f.parentId));
             const attemptedCnt = chTests.filter((t) => state.tests.some((r) => r.savedTestId === t.id || r.title === t.title)).length;
             return `
-              <div class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}">
+              <div draggable="true" class="group bg-white rounded-xl border border-slate-200 hover:border-blue-400 px-3.5 py-3 shadow-2xs hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-2.5" data-tests-open-chap="${escapeHtml(ch)}" data-tests-chap-subj="${escapeHtml(openSubj)}" data-tests-chap-sec="${escapeHtml(sec.id)}">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-1 h-8 rounded-full ${accent} shrink-0"></span>
                   <div class="min-w-0">
@@ -8322,7 +8380,7 @@
           }).join('');
           if (!cards) return '';
           return `
-            <div class="space-y-2.5">
+            <div class="space-y-2.5 rounded-xl p-1 -m-1 transition" data-tests-drop-sec="${escapeHtml(sec.id)}">
               <div class="flex items-center gap-2 px-1">
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">${escapeHtml(sec.name)}</h3>
                 <span class="text-[11px] font-semibold text-slate-400">(${filteredChaps.length})</span>
@@ -8357,11 +8415,121 @@
             });
           });
         });
+        let dragTestChap = null;
+        const clearTestChapHighlights = () => {
+          listEl.querySelectorAll('[data-tests-open-chap]').forEach((c) => c.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/80', 'ring-blue-500', 'bg-blue-50/70', 'opacity-50'));
+          listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
+        };
         listEl.querySelectorAll('[data-tests-open-chap]').forEach((card) => {
           card.addEventListener('click', () => {
             state.testsOpenChapter = card.dataset.testsOpenChap || '';
             state.testsOpenFolderId = '';
             renderTestsHub();
+          });
+          card.addEventListener('dragstart', (e) => {
+            dragTestChap = { chap: card.dataset.testsOpenChap || '', subj: card.dataset.testsChapSubj || openSubj };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/examforge-test-chap', JSON.stringify(dragTestChap));
+            card.classList.add('opacity-50');
+          });
+          card.addEventListener('dragend', () => {
+            dragTestChap = null;
+            clearTestChapHighlights();
+          });
+          card.addEventListener('dragover', (e) => {
+            if (!dragTestChap || dragTestChap.chap === (card.dataset.testsOpenChap || '')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+            listEl.querySelectorAll('[data-tests-open-chap]').forEach((c) => {
+              if (c !== card) c.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/80', 'ring-blue-500', 'bg-blue-50/70');
+            });
+            listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
+            const rect = card.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+            const isMergeZone = relX >= 0.20 && relX <= 0.80;
+            card.classList.toggle('ring-2', true);
+            card.classList.toggle('ring-violet-500', isMergeZone);
+            card.classList.toggle('bg-violet-50/80', isMergeZone);
+            card.classList.toggle('ring-blue-500', !isMergeZone);
+            card.classList.toggle('bg-blue-50/70', !isMergeZone);
+          });
+          card.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const src = dragTestChap;
+            dragTestChap = null;
+            clearTestChapHighlights();
+            const dstChap = card.dataset.testsOpenChap || '';
+            const dstSecId = card.dataset.testsChapSec || '';
+            if (!src || !dstChap || src.chap === dstChap) return;
+            const rect = card.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+            if (relX >= 0.20 && relX <= 0.80) {
+              const moveTests = (state.savedTests || []).filter((t) => (t.subject || '') === src.subj && (t.topic || '') === src.chap);
+              const moveQs = (state.questions || []).filter((q) => (q.subject || 'Physics') === src.subj && (q.topic || '') === src.chap);
+              const moveTestFlds = (state.testFolders || []).filter((f) => (f.scope || '') === `subj:${src.subj}` && (f.chapter || '') === src.chap);
+              openModal(
+                `Merge "${src.chap}" into "${dstChap}"?`,
+                `Move ${moveTests.length} test(s)${moveQs.length ? ` and ${moveQs.length} question(s)` : ''} from "${src.chap}" into "${dstChap}" and remove the empty "${src.chap}" chapter?`,
+                'Merge Chapters',
+                async () => {
+                  for (const t of moveTests) t.topic = dstChap;
+                  for (const f of moveTestFlds) f.chapter = dstChap;
+                  for (const q of moveQs) {
+                    q.topic = dstChap;
+                    await saveQuestionToDB(q);
+                  }
+                  state.hierFolders = state.hierFolders.filter((f) => !(f.level === 'chapter' && (f.subject || '') === src.subj && (f.topic || '') === src.chap));
+                  for (const f of state.hierFolders) {
+                    if ((f.subject || '') === src.subj && (f.topic || '') === src.chap) f.topic = dstChap;
+                  }
+                  persistSavedTests();
+                  persistTestFolders();
+                  persistHierFolders();
+                  refreshGlobalCountsAndSelects();
+                  renderBank();
+                  renderPracticeHub();
+                  renderTestsHub();
+                  showToast(`Merged "${src.chap}" into "${dstChap}" (${moveTests.length} test(s) moved)!`, 'success');
+                },
+                false
+              );
+              return;
+            }
+            if (dstSecId) {
+              const insertAfter = relX > 0.5;
+              reorderChapterInSubject(src.subj, src.chap, dstSecId, dstChap, insertAfter);
+              renderTestsHub();
+              renderBank();
+              renderPracticeHub();
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-tests-drop-sec]').forEach((secEl) => {
+          secEl.addEventListener('dragover', (e) => {
+            if (!dragTestChap) return;
+            if (e.target.closest('[data-tests-open-chap]')) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            listEl.querySelectorAll('[data-tests-drop-sec]').forEach((s) => {
+              if (s !== secEl) s.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+            });
+            secEl.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+          });
+          secEl.addEventListener('drop', (e) => {
+            if (!dragTestChap) return;
+            e.preventDefault();
+            const src = dragTestChap;
+            dragTestChap = null;
+            clearTestChapHighlights();
+            const dstSecId = secEl.dataset.testsDropSec || '';
+            if (dstSecId) {
+              reorderChapterInSubject(src.subj, src.chap, dstSecId, null, true);
+              renderTestsHub();
+              renderBank();
+              renderPracticeHub();
+            }
           });
         });
         document.getElementById('tests-jump-subj-cat')?.addEventListener('click', () => {
@@ -8387,7 +8555,7 @@
             ...path.map((pf, idx) => `
               <span class="text-slate-400">›</span>
               <button type="button" data-test-crumb-id="${escapeHtml(pf.id)}" data-test-crumb-drop="${escapeHtml(pf.id)}" class="px-2 py-1 rounded-lg font-semibold transition ${idx === path.length - 1 ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-200/70'}">${escapeHtml(pf.name)}</button>`)
-          ].join('') + `<span class="ml-auto text-[10px] text-slate-400 hidden sm:inline">Tip: Drag a test or subfolder onto a folder or breadcrumb to move it</span>`;
+          ].join('') + `<span class="ml-auto text-[10px] text-slate-400 hidden sm:inline">Tip: Drag onto another test/folder center to merge, or onto a folder/breadcrumb to move</span>`;
           crumbEl.querySelectorAll('[data-test-crumb-id]').forEach((b) => {
             b.addEventListener('click', () => { if (b.dataset.testCrumbRoot) state.testsOpenChapter = ''; state.testsOpenFolderId = b.dataset.testCrumbId || ''; renderTestsHub(); });
             b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50'); });
@@ -8572,13 +8740,25 @@
           el.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
-            el.classList.add('ring-2', 'ring-indigo-500', 'bg-indigo-50/70');
+            const isFolderDrag = Array.from(e.dataTransfer?.types || []).includes('text/examforge-test-folder-id');
+            const rect = el.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+            const isMergeZone = isFolderDrag && relX >= 0.20 && relX <= 0.80;
+            el.classList.toggle('ring-2', true);
+            el.classList.toggle('ring-violet-500', isMergeZone);
+            el.classList.toggle('bg-violet-50/80', isMergeZone);
+            el.classList.toggle('ring-indigo-500', !isMergeZone);
+            el.classList.toggle('bg-indigo-50/70', !isMergeZone);
           });
-          el.addEventListener('dragleave', () => el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/70'));
+          el.addEventListener('dragleave', (e) => {
+            if (!el.contains(e.relatedTarget)) {
+              el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/70', 'ring-violet-500', 'bg-violet-50/80');
+            }
+          });
           el.addEventListener('drop', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/70');
+            el.classList.remove('ring-2', 'ring-indigo-500', 'bg-indigo-50/70', 'ring-violet-500', 'bg-violet-50/80');
             const bulkIdsRaw = e.dataTransfer.getData('text/examforge-test-ids-bulk');
             const dragTestId = e.dataTransfer.getData('text/examforge-test-id');
             const dragFolderId = e.dataTransfer.getData('text/examforge-test-folder-id');
@@ -8594,25 +8774,57 @@
                 showToast(`Moved ${ids.length} test(s) into "${fn}"`);
               } catch {}
             } else if (dragTestId) moveTestToFolder(dragTestId, fid);
-            else if (dragFolderId && dragFolderId !== fid) moveTestFolderToParent(dragFolderId, fid);
+            else if (dragFolderId && dragFolderId !== fid) {
+              const rect = el.getBoundingClientRect();
+              const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+              const srcFld = state.testFolders.find((x) => x.id === dragFolderId);
+              const dstFld = state.testFolders.find((x) => x.id === fid);
+              if (srcFld && dstFld && relX >= 0.20 && relX <= 0.80) {
+                const descIds = getTestFolderDescendantIds(dragFolderId);
+                if (descIds.has(fid)) {
+                  showToast('Cannot merge a parent folder into its own subfolder.', 'warning');
+                  return;
+                }
+                const movedTests = state.savedTests.filter((t) => t.folderId === dragFolderId);
+                const movedSubs = state.testFolders.filter((f) => f.parentId === dragFolderId);
+                openModal(
+                  `Merge folder "${srcFld.name}" into "${dstFld.name}"?`,
+                  `Move ${movedTests.length} test(s)${movedSubs.length ? ` and ${movedSubs.length} subfolder(s)` : ''} into "${dstFld.name}" and delete "${srcFld.name}"?`,
+                  'Merge Folders',
+                  () => {
+                    movedTests.forEach((t) => { t.folderId = fid; });
+                    movedSubs.forEach((f) => { f.parentId = fid; });
+                    state.testFolders = state.testFolders.filter((f) => f.id !== dragFolderId);
+                    if (state.testsOpenFolderId === dragFolderId) state.testsOpenFolderId = fid;
+                    persistTestFolders();
+                    persistSavedTests();
+                    renderTestsHub();
+                    showToast(`Merged "${srcFld.name}" into "${dstFld.name}"!`, 'success');
+                  },
+                  false
+                );
+              } else {
+                moveTestFolderToParent(dragFolderId, fid);
+              }
+            }
           });
         });
 
         listEl.querySelectorAll('[data-tf-report]').forEach((b) => {
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const fld = state.testFolders.find((x) => x.id === b.dataset.tfReport);
-          if (fld) {
-            openReportIssueModal('Other PDF Parsing Issue', {
-              kind: 'test_folder',
-              label: `Test Folder: ${fld.name}`,
-              affectedLabel: fld.name,
-              folderId: fld.id
-            });
-          }
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const fld = state.testFolders.find((x) => x.id === b.dataset.tfReport);
+            if (fld) {
+              openReportIssueModal('Other PDF Parsing Issue', {
+                kind: 'test_folder',
+                label: `Test Folder: ${fld.name}`,
+                affectedLabel: fld.name,
+                folderId: fld.id
+              });
+            }
+          });
         });
-      });
-      listEl.querySelectorAll('[data-tf-rename]').forEach((b) => {
+        listEl.querySelectorAll('[data-tf-rename]').forEach((btn) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             const f = state.testFolders.find((x) => x.id === btn.dataset.tfRename);
@@ -8639,19 +8851,90 @@
           });
         });
 
-        // Bind dragstart on Test bars (if dragging a selected test, moves ALL selected tests together!)
+        // Bind drag-and-drop (move + drag-onto-test to MERGE!) on Test bars
+        let activeDragTestIds = [];
+        const clearTestBarHighlights = () => {
+          listEl.querySelectorAll('[data-test-drag-id]').forEach((c) => c.classList.remove('opacity-50', 'ring-2', 'ring-violet-500', 'bg-violet-50/80'));
+        };
         listEl.querySelectorAll('[data-test-drag-id]').forEach((el) => {
+          const tid = el.dataset.testDragId;
           el.addEventListener('dragstart', (e) => {
-            const tid = el.dataset.testDragId;
             e.dataTransfer.effectAllowed = 'move';
             if (state.testsSelectedIds.has(tid) && state.testsSelectedIds.size > 1) {
-              e.dataTransfer.setData('text/examforge-test-ids-bulk', JSON.stringify(Array.from(state.testsSelectedIds)));
+              activeDragTestIds = Array.from(state.testsSelectedIds);
+              e.dataTransfer.setData('text/examforge-test-ids-bulk', JSON.stringify(activeDragTestIds));
             } else {
+              activeDragTestIds = [tid];
               e.dataTransfer.setData('text/examforge-test-id', tid);
             }
             el.classList.add('opacity-50');
           });
-          el.addEventListener('dragend', () => el.classList.remove('opacity-50'));
+          el.addEventListener('dragend', () => {
+            activeDragTestIds = [];
+            clearTestBarHighlights();
+          });
+          el.addEventListener('dragover', (e) => {
+            if (!activeDragTestIds.length || activeDragTestIds.includes(tid)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = 'move';
+            listEl.querySelectorAll('[data-test-drag-id]').forEach((c) => {
+              if (c !== el) c.classList.remove('ring-2', 'ring-violet-500', 'bg-violet-50/80');
+            });
+            el.classList.add('ring-2', 'ring-violet-500', 'bg-violet-50/80');
+          });
+          el.addEventListener('drop', (e) => {
+            const bulkIdsRaw = e.dataTransfer.getData('text/examforge-test-ids-bulk');
+            const singleId = e.dataTransfer.getData('text/examforge-test-id');
+            let srcIds = [];
+            if (bulkIdsRaw) { try { srcIds = JSON.parse(bulkIdsRaw); } catch {} }
+            else if (singleId) srcIds = [singleId];
+            else srcIds = [...activeDragTestIds];
+            srcIds = srcIds.filter((id) => id && id !== tid);
+            activeDragTestIds = [];
+            clearTestBarHighlights();
+            if (!srcIds.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const dstTest = state.savedTests.find((t) => t.id === tid);
+            const srcTests = srcIds.map((id) => state.savedTests.find((t) => t.id === id)).filter(Boolean);
+            if (!dstTest || !srcTests.length) return;
+            const addedQIds = [];
+            const seenQ = new Set(dstTest.questionIds || []);
+            for (const st of srcTests) {
+              for (const qid of (st.questionIds || [])) {
+                if (!seenQ.has(qid)) {
+                  seenQ.add(qid);
+                  addedQIds.push(qid);
+                }
+              }
+            }
+            const srcLabel = srcTests.length === 1 ? `"${srcTests[0].title}"` : `${srcTests.length} selected tests`;
+            openModal(
+              `Merge ${srcLabel} into "${dstTest.title}"?`,
+              `Combine ${addedQIds.length} additional question(s) into "${dstTest.title}" (total ${seenQ.size} Qs) and remove ${srcTests.length === 1 ? 'the merged test' : `those ${srcTests.length} tests`}?`,
+              'Merge Tests',
+              async () => {
+                dstTest.questionIds = Array.from(seenQ);
+                dstTest.durationMin = Math.max(10, Math.round(dstTest.questionIds.length * (state.testMinsPerQ || 2.5)));
+                const movedQSet = new Set(addedQIds);
+                for (const q of (state.questions || [])) {
+                  if (movedQSet.has(q.id) || srcIds.includes(q.savedTestId)) {
+                    q.savedTestId = dstTest.id;
+                    await saveQuestionToDB(q);
+                  }
+                }
+                const removeSet = new Set(srcIds);
+                state.savedTests = state.savedTests.filter((t) => !removeSet.has(t.id));
+                state.testsSelectedIds.clear();
+                persistSavedTests();
+                refreshGlobalCountsAndSelects();
+                renderTestsHub();
+                showToast(`Merged into "${dstTest.title}" (${dstTest.questionIds.length} Qs total)!`, 'success');
+              },
+              false
+            );
+          });
         });
       }
       if (window.lucide) lucide.createIcons();
@@ -10079,7 +10362,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.67',
+          appVersion: 'v2.68',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -20080,8 +20363,94 @@ CRITICAL RULES FOR ZERO MISTAKES:
         activeCtxFolder = null;
       };
 
+      // Global smooth edge auto-scroll during ANY drag-and-drop (top & bottom edges of viewport or scrollable panel)
+      let efDragScrollRaf = null;
+      let efDragScrollVel = 0;
+      let efDragScrollTarget = null;
+      const stopEfDragAutoScroll = () => {
+        efDragScrollVel = 0;
+        efDragScrollTarget = null;
+        if (efDragScrollRaf) {
+          cancelAnimationFrame(efDragScrollRaf);
+          efDragScrollRaf = null;
+        }
+      };
+      const tickEfDragAutoScroll = () => {
+        if (!efDragScrollVel) {
+          efDragScrollRaf = null;
+          return;
+        }
+        if (efDragScrollTarget && efDragScrollTarget !== window) {
+          efDragScrollTarget.scrollTop += efDragScrollVel;
+        } else {
+          window.scrollBy(0, efDragScrollVel);
+        }
+        efDragScrollRaf = requestAnimationFrame(tickEfDragAutoScroll);
+      };
+      const findNearestScrollableY = (el) => {
+        let cur = el && el.nodeType === 1 ? el : null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const st = getComputedStyle(cur);
+          if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && cur.scrollHeight > cur.clientHeight + 8) {
+            return cur;
+          }
+          cur = cur.parentElement;
+        }
+        return window;
+      };
+      document.addEventListener('dragover', (e) => {
+        const y = e.clientY;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        const edge = 95;
+        let vel = 0;
+        let target = window;
+        const scroller = findNearestScrollableY(e.target);
+        if (scroller !== window) {
+          const r = scroller.getBoundingClientRect();
+          if (y - r.top < 65 && scroller.scrollTop > 0) {
+            vel = -Math.max(6, Math.round(((65 - (y - r.top)) / 65) * 20));
+            target = scroller;
+          } else if (r.bottom - y < 65 && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight) {
+            vel = Math.max(6, Math.round(((65 - (r.bottom - y)) / 65) * 20));
+            target = scroller;
+          }
+        }
+        if (!vel) {
+          if (y < edge) {
+            vel = -Math.max(7, Math.round(((edge - y) / edge) * 26));
+            target = window;
+          } else if (vh - y < edge) {
+            vel = Math.max(7, Math.round(((edge - (vh - y)) / edge) * 26));
+            target = window;
+          }
+        }
+        efDragScrollVel = vel;
+        efDragScrollTarget = target;
+        if (vel && !efDragScrollRaf) {
+          efDragScrollRaf = requestAnimationFrame(tickEfDragAutoScroll);
+        } else if (!vel && efDragScrollRaf) {
+          stopEfDragAutoScroll();
+        }
+      }, true);
+      document.addEventListener('dragend', stopEfDragAutoScroll, true);
+      document.addEventListener('drop', stopEfDragAutoScroll, true);
+
       // Drag-and-drop moving/merging for Bank & Practice folders ([data-hf-card])
       let hfDragPayload = null;
+      let activeHfDragCard = null;
+      let activeHfDropSec = null;
+      const clearHfDragHighlights = () => {
+        if (activeHfDragCard) {
+          activeHfDragCard.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80');
+          activeHfDragCard = null;
+        }
+        if (activeHfDropSec) {
+          activeHfDropSec.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+          activeHfDropSec = null;
+        }
+        document.querySelectorAll('[data-hf-card]').forEach((el) => el.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80'));
+        document.querySelectorAll('[data-chap-drop-sec]').forEach((el) => el.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
+      };
       document.addEventListener('dragstart', (e) => {
         const card = e.target.closest('[data-hf-card]');
         if (!card) return;
@@ -20097,8 +20466,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
         card.classList.add('opacity-50');
       });
       document.addEventListener('dragend', (e) => {
-        const card = e.target.closest('[data-hf-card]');
-        if (card) card.classList.remove('opacity-50');
+        document.querySelectorAll('[data-hf-card].opacity-50').forEach((c) => c.classList.remove('opacity-50'));
+        clearHfDragHighlights();
         hfDragPayload = null;
       });
       document.addEventListener('dragover', (e) => {
@@ -20107,6 +20476,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
         if (card && card.dataset.hfLevel === hfDragPayload.level) {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'move';
+          if (activeHfDropSec) {
+            activeHfDropSec.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+            activeHfDropSec = null;
+          }
+          if (activeHfDragCard && activeHfDragCard !== card) {
+            activeHfDragCard.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80');
+          }
+          activeHfDragCard = card;
           if (hfDragPayload.level === 'chapter' && card.dataset.hfSubj === hfDragPayload.subj && (card.dataset.hfChap || '') !== hfDragPayload.chap) {
             const rect = card.getBoundingClientRect();
             const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
@@ -20121,29 +20498,40 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
           return;
         }
+        if (activeHfDragCard) {
+          activeHfDragCard.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80');
+          activeHfDragCard = null;
+        }
         if (hfDragPayload.level === 'chapter') {
           const dropSec = e.target.closest('[data-chap-drop-sec]');
           if (dropSec) {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
+            if (activeHfDropSec && activeHfDropSec !== dropSec) {
+              activeHfDropSec.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+            }
+            activeHfDropSec = dropSec;
             dropSec.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+            return;
           }
+        }
+        if (activeHfDropSec) {
+          activeHfDropSec.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+          activeHfDropSec = null;
         }
       });
       document.addEventListener('dragleave', (e) => {
-        const card = e.target.closest('[data-hf-card]');
-        if (card) card.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80');
-        const dropSec = e.target.closest('[data-chap-drop-sec]');
-        if (dropSec && !dropSec.contains(e.relatedTarget)) {
-          dropSec.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40');
+        if (!hfDragPayload) return;
+        if (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight) {
+          clearHfDragHighlights();
         }
       });
       document.addEventListener('drop', async (e) => {
         if (!hfDragPayload) return;
         const srcF = hfDragPayload;
         const card = e.target.closest('[data-hf-card]');
-        document.querySelectorAll('[data-chap-drop-sec]').forEach((el) => el.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50/40'));
-        if (card) card.classList.remove('ring-2', 'ring-blue-500', 'bg-blue-50/70', 'ring-violet-500', 'bg-violet-50/80');
+        clearHfDragHighlights();
+        document.querySelectorAll('[data-hf-card].opacity-50').forEach((c) => c.classList.remove('opacity-50'));
 
         // Chapter drag-and-drop -> center drop merges chapters; edge drop reorders within/across categories
         if (srcF.level === 'chapter') {
@@ -23626,7 +24014,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.67';
+      const CURRENT_APP_VERSION = 'v2.68';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
