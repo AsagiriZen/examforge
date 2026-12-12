@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.63</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.65</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -2866,6 +2866,10 @@
           <h3 class="text-base font-bold text-slate-900">Report PDF Parsing / Crop Issue</h3>
         </div>
         <button type="button" id="report-modal-x" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div id="report-context-banner" class="hidden rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2 text-[11px] text-rose-900 font-medium flex items-center gap-2">
+        <i data-lucide="flag" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+        <span id="report-context-banner-text" class="truncate"></span>
       </div>
       <div class="space-y-3 text-xs">
         <div>
@@ -5317,6 +5321,68 @@
       }
     }
 
+    // ==================== PIPELINE TIMELINE, CONSOLE TELEMETRY & FAST LOOKUP ====================
+    window._efPipelineTimeline = window._efPipelineTimeline || [];
+    window._efConsoleLogs = window._efConsoleLogs || [];
+    if (!window._efConsoleHooked) {
+      window._efConsoleHooked = true;
+      ['warn', 'error', 'info'].forEach((lvl) => {
+        const orig = console[lvl]?.bind(console);
+        console[lvl] = (...args) => {
+          try {
+            const msg = args.map((a) => {
+              if (typeof a === 'string') return a;
+              if (a instanceof Error) return a.stack || a.message || String(a);
+              try { return JSON.stringify(a); } catch { return String(a); }
+            }).join(' ').slice(0, 600);
+            window._efConsoleLogs.push({ ts: Date.now(), timeIso: new Date().toISOString(), level: lvl, msg });
+            if (window._efConsoleLogs.length > 300) window._efConsoleLogs.splice(0, window._efConsoleLogs.length - 300);
+          } catch {}
+          if (orig) orig(...args);
+        };
+      });
+    }
+    window.efPipelineLog = function(pdfName, stage, detail, status = 'info', meta = null) {
+      const entry = {
+        ts: Date.now(),
+        timeIso: new Date().toISOString(),
+        pdf: String(pdfName || state?.docs?.questions?.name || 'Active PDF'),
+        stage: String(stage || 'step'),
+        status: String(status || 'info'),
+        detail: String(detail || ''),
+        meta: meta || undefined
+      };
+      window._efPipelineTimeline.push(entry);
+      if (window._efPipelineTimeline.length > 500) {
+        window._efPipelineTimeline.splice(0, window._efPipelineTimeline.length - 500);
+      }
+      if (status === 'error' || status === 'warn') {
+        window._efConsoleLogs.push({
+          ts: entry.ts,
+          timeIso: entry.timeIso,
+          level: status,
+          msg: `[Pipeline:${entry.pdf}:${entry.stage}] ${entry.detail}`
+        });
+        if (window._efConsoleLogs.length > 300) window._efConsoleLogs.splice(0, window._efConsoleLogs.length - 300);
+      }
+    };
+
+    let _efQMapCache = new Map();
+    let _efQMapSig = '';
+    function getQuestionByIdFast(id) {
+      if (!id) return undefined;
+      const qs = state.questions || [];
+      const sig = `${qs.length}:${qs[0]?.id || ''}:${qs[qs.length - 1]?.id || ''}`;
+      if (sig !== _efQMapSig) {
+        _efQMapCache = new Map();
+        for (let i = 0; i < qs.length; i++) {
+          if (qs[i]?.id) _efQMapCache.set(qs[i].id, qs[i]);
+        }
+        _efQMapSig = sig;
+      }
+      return _efQMapCache.get(id);
+    }
+
     const state = {
       activeTab: 'home',
       questions: [],
@@ -5478,21 +5544,41 @@
     async function initDatabase() {
       await openDB();
       const badgeText = document.getElementById('db-badge-text');
+      let idbSavedTests = null;
+      let idbTestFolders = null;
+      let idbHierFolders = null;
       if (storageMode === 'indexeddb') {
         badgeText.textContent = 'IndexedDB Active';
-        state.questions = await idbGetAll('questions');
-        state.tests = await idbGetAll('tests');
-        const savedCats = await idbGet('meta', 'categories');
+        const [qs, ts, savedCats, savedApiKey, savedModel, flds, mSavedTests, mTestFolders, mHierFolders] = await Promise.all([
+          idbGetAll('questions'),
+          idbGetAll('tests'),
+          idbGet('meta', 'categories'),
+          idbGet('meta', 'gemini_api_key'),
+          idbGet('meta', 'gemini_model'),
+          idbGetAll('folders'),
+          idbGet('meta', 'saved_tests'),
+          idbGet('meta', 'test_folders'),
+          idbGet('meta', 'hier_folders')
+        ]);
+        state.questions = qs || [];
+        state.tests = ts || [];
         if (savedCats?.value) state.categories = savedCats.value;
-        const savedApiKey = await idbGet('meta', 'gemini_api_key');
         if (savedApiKey?.value) {
           document.getElementById('ai-api-key').value = savedApiKey.value;
           document.getElementById('ai-key-saved-badge').classList.remove('hidden');
         }
-        const savedModel = await idbGet('meta', 'gemini_model');
         if (savedModel?.value) state.savedGeminiModel = savedModel.value;
-        state.storedPdfs = await idbGetAll('pdfs');
-        state.folders = await idbGetAll('folders');
+        state.folders = flds || [];
+        idbSavedTests = Array.isArray(mSavedTests?.value) ? mSavedTests.value : null;
+        idbTestFolders = Array.isArray(mTestFolders?.value) ? mTestFolders.value : null;
+        idbHierFolders = Array.isArray(mHierFolders?.value) ? mHierFolders.value : null;
+        // Lazy-load raw PDF blobs in background so 4,700+ Q startup is instant!
+        state.storedPdfs = [];
+        setTimeout(() => {
+          idbGetAll('pdfs').then((pdfs) => {
+            if (Array.isArray(pdfs)) state.storedPdfs = pdfs;
+          }).catch(() => {});
+        }, 1200);
       } else {
         badgeText.textContent = 'Session Memory';
         try {
@@ -5514,18 +5600,18 @@
       }
       mergeDefaultJeeChaptersIntoCategories();
       state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      try {
-        const savedHf = JSON.parse(localStorage.getItem('examforge_hier_folders_v1') || '[]');
-        if (Array.isArray(savedHf)) state.hierFolders = savedHf;
-      } catch { state.hierFolders = []; }
-      try {
-        const savedT = JSON.parse(localStorage.getItem('examforge_saved_tests_v1') || '[]');
-        if (Array.isArray(savedT)) state.savedTests = savedT;
-      } catch { state.savedTests = []; }
-      try {
-        const savedTf = JSON.parse(localStorage.getItem('examforge_test_folders_v1') || '[]');
-        if (Array.isArray(savedTf)) state.testFolders = savedTf;
-      } catch { state.testFolders = []; }
+      let lsHf = [], lsT = [], lsTf = [];
+      try { const p = JSON.parse(localStorage.getItem('examforge_hier_folders_v1') || '[]'); if (Array.isArray(p)) lsHf = p; } catch {}
+      try { const p = JSON.parse(localStorage.getItem('examforge_saved_tests_v1') || '[]'); if (Array.isArray(p)) lsT = p; } catch {}
+      try { const p = JSON.parse(localStorage.getItem('examforge_test_folders_v1') || '[]'); if (Array.isArray(p)) lsTf = p; } catch {}
+      state.hierFolders = (idbHierFolders && idbHierFolders.length >= lsHf.length) ? idbHierFolders : lsHf;
+      state.savedTests = (idbSavedTests && idbSavedTests.length >= lsT.length) ? idbSavedTests : lsT;
+      state.testFolders = (idbTestFolders && idbTestFolders.length >= lsTf.length) ? idbTestFolders : lsTf;
+      if (storageMode === 'indexeddb') {
+        if ((!idbSavedTests || idbSavedTests.length < lsT.length) && lsT.length > 0) idbPut('meta', { key: 'saved_tests', value: state.savedTests }).catch(() => {});
+        if ((!idbTestFolders || idbTestFolders.length < lsTf.length) && lsTf.length > 0) idbPut('meta', { key: 'test_folders', value: state.testFolders }).catch(() => {});
+        if ((!idbHierFolders || idbHierFolders.length < lsHf.length) && lsHf.length > 0) idbPut('meta', { key: 'hier_folders', value: state.hierFolders }).catch(() => {});
+      }
       state.tests.sort((a, b) => b.date - a.date);
 
       try {
@@ -7080,8 +7166,12 @@
     }
 
     function persistSavedTests() {
-      try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(state.savedTests || [])); } catch {}
-      const cnt = (state.savedTests || []).length;
+      const list = state.savedTests || [];
+      if (storageMode === 'indexeddb') {
+        idbPut('meta', { key: 'saved_tests', value: list }).catch(() => {});
+      }
+      try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(list)); } catch {}
+      const cnt = list.length;
       const b1 = document.getElementById('nav-tests-count');
       const b2 = document.getElementById('nav-tests-count-mobile');
       if (b1) b1.textContent = String(cnt);
@@ -7090,9 +7180,14 @@
 
     function getSavedTestQuestions(testObj) {
       if (!testObj) return [];
-      const idSet = new Set(testObj.questionIds || []);
-      const ordered = (testObj.questionIds || []).map((id) => state.questions.find((q) => q.id === id)).filter(Boolean);
+      const qIds = testObj.questionIds || [];
+      const ordered = [];
+      for (let i = 0; i < qIds.length; i++) {
+        const q = getQuestionByIdFast(qIds[i]);
+        if (q) ordered.push(q);
+      }
       if (ordered.length > 0) return ordered;
+      const idSet = new Set(qIds);
       return state.questions.filter((q) => q.savedTestId === testObj.id || idSet.has(q.id));
     }
 
@@ -7290,6 +7385,9 @@
               ${(t.sourcePdfId || qs[0]?.sourcePdfId) ? `<button type="button" data-st-qpdf="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold whitespace-nowrap transition" title="Open Question PDF">Q PDF</button>` : ''}
               ${(t.solutionPdfId || qs[0]?.solutionPdfId) ? `<button type="button" data-st-solpdf="${escapeHtml(t.id)}" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold whitespace-nowrap transition" title="Open Solution PDF">Sol PDF</button>` : ''}
               ${hasAttempt ? `<button type="button" data-st-analytics="${escapeHtml(t.id)}" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition" title="View past attempt analytics &amp; progress">📊 <span class="hidden sm:inline">Analytics </span>(${attempts.length})</button>` : ''}
+              <button type="button" data-st-report="${escapeHtml(t.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in this Test (Send to Dev)">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              </button>
               <button type="button" data-st-del="${escapeHtml(t.id)}" class="ml-auto sm:ml-0 sm:order-last p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Test">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
@@ -7311,6 +7409,22 @@
         if (matching.length > 0) {
           doSwitchTab('cbt');
           showCbtResult(matching[0]);
+        }
+      }));
+      container.querySelectorAll('[data-st-report]').forEach((btn) => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const t = state.savedTests.find((x) => x.id === btn.dataset.stReport);
+        if (t) {
+          openReportIssueModal('Other PDF Parsing Issue', {
+            kind: 'saved_test',
+            label: `Test: ${t.title} (${(t.questionIds || []).length} Qs)`,
+            affectedLabel: t.title,
+            testId: t.id,
+            subject: t.subject || '',
+            topic: t.topic || '',
+            module: t.module || '',
+            sourcePdf: t.sourcePdf || ''
+          });
         }
       }));
       container.querySelectorAll('[data-st-take]').forEach((btn) => btn.addEventListener('click', (e) => {
@@ -7359,7 +7473,9 @@
     }
 
     function persistTestFolders() {
-      try { localStorage.setItem('examforge_test_folders_v1', JSON.stringify(state.testFolders || [])); } catch {}
+      const list = state.testFolders || [];
+      if (storageMode === 'indexeddb') idbPut('meta', { key: 'test_folders', value: list }).catch(() => {});
+      try { localStorage.setItem('examforge_test_folders_v1', JSON.stringify(list)); } catch {}
     }
 
     function compareTestsNaturally(a, b, mode = 'natural_asc') {
@@ -7964,6 +8080,9 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${chTests.length > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400'}">${chTests.length} Test${chTests.length === 1 ? '' : 's'}</span>
+                  <button type="button" data-tests-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)} tests">
+                    <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                  </button>
                   <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
                 </div>
               </div>`;
@@ -7992,6 +8111,19 @@
           </div>` : '';
 
         listEl.innerHTML = `<div class="space-y-5">${subjTestsBanner}${chapSectionsHtml || '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No matching chapters found.</div>'}</div>`;
+        listEl.querySelectorAll('[data-tests-rep-chap]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const ch = btn.dataset.testsRepChap || '';
+            openReportIssueModal('Other PDF Parsing Issue', {
+              kind: 'test_chapter',
+              label: `Tests Chapter: ${openSubj} › ${ch}`,
+              affectedLabel: `${openSubj} › ${ch}`,
+              subject: openSubj,
+              chapter: ch
+            });
+          });
+        });
         listEl.querySelectorAll('[data-tests-open-chap]').forEach((card) => {
           card.addEventListener('click', () => {
             state.testsOpenChapter = card.dataset.testsOpenChap || '';
@@ -8140,6 +8272,9 @@
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-tf-report="${escapeHtml(f.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in this Test Folder (Send to Dev)">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              </button>
               <button type="button" data-tf-rename="${escapeHtml(f.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Rename Folder">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
@@ -8205,7 +8340,21 @@
           });
         });
 
-        listEl.querySelectorAll('[data-tf-rename]').forEach((btn) => {
+        listEl.querySelectorAll('[data-tf-report]').forEach((b) => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const fld = state.testFolders.find((x) => x.id === b.dataset.tfReport);
+          if (fld) {
+            openReportIssueModal('Other PDF Parsing Issue', {
+              kind: 'test_folder',
+              label: `Test Folder: ${fld.name}`,
+              affectedLabel: fld.name,
+              folderId: fld.id
+            });
+          }
+        });
+      });
+      listEl.querySelectorAll('[data-tf-rename]').forEach((b) => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             const f = state.testFolders.find((x) => x.id === btn.dataset.tfRename);
@@ -8286,7 +8435,9 @@
     }
 
     function persistHierFolders() {
-      try { localStorage.setItem('examforge_hier_folders_v1', JSON.stringify(state.hierFolders || [])); } catch {}
+      const list = state.hierFolders || [];
+      if (storageMode === 'indexeddb') idbPut('meta', { key: 'hier_folders', value: list }).catch(() => {});
+      try { localStorage.setItem('examforge_hier_folders_v1', JSON.stringify(list)); } catch {}
     }
 
     function addHierFolderEntry(entry) {
@@ -8726,6 +8877,9 @@
                 + Crop Ans
               </button>
               <button type="button" data-staged-type="${item.qNum}" class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${isParagraphType(item.type) ? 'border-violet-300 bg-violet-50 text-violet-800 font-bold' : 'border-slate-200 bg-white text-slate-700'} hover:bg-slate-100" title="Click to cycle Question Type">${escapeHtml(item.type)}</button>
+              <button type="button" data-staged-report="${item.qNum}" class="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error on this question (Send to Dev)">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              </button>
               <button type="button" data-staged-edit="${item.qNum}" class="p-1 rounded ${item._editBoxOpen ? 'bg-blue-100 text-blue-700 ring-1 ring-blue-300' : 'text-slate-600 hover:text-blue-600 hover:bg-blue-50'}" title="Edit crop box (Expand / Shrink / Re-crop / Form)">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
@@ -8884,7 +9038,9 @@
     }
 
     async function buildMissingAnswerErrorsZip(issueMeta = null, onProgress = null) {
-      if (state.staged.length === 0) return null;
+      const hasTimeline = (window._efPipelineTimeline || []).length > 0;
+      const hasCtx = !!issueMeta?.itemContext;
+      if (state.staged.length === 0 && !hasCtx && !hasTimeline && !issueMeta?.userNote && !(issueMeta?.screenshots?.length)) return null;
       const missing = state.staged.filter((it) => !hasStagedAnswer(it));
       if (!issueMeta && missing.length === 0) return null;
       const targetItems = missing.length > 0 ? missing : state.staged;
@@ -8955,12 +9111,16 @@
         issueReport: issueMeta ? {
           issueType: issueMeta.issueType || 'Question Cropping / Split Error',
           affectedQuestions: issueMeta.affectedQuestions || '',
-          userNote: issueMeta.userNote || ''
+          userNote: issueMeta.userNote || '',
+          itemContext: issueMeta.itemContext || null
         } : {
           issueType: 'Missing or Wrong Answer Key',
           affectedQuestions: '',
-          userNote: ''
+          userNote: '',
+          itemContext: null
         },
+        pipelineTimeline: (window._efPipelineTimeline || []).slice(-350),
+        consoleLogs: (window._efConsoleLogs || []).slice(-250),
         pdfInfo: {
           questionsPdfName: state.docs.questions.name || '',
           questionsPdfPages: state.docs.questions.pageCount || 0,
@@ -9144,87 +9304,87 @@
         const numPages = pdfDoc.numPages || 1;
         const origMB = (rawU8.byteLength / (1024 * 1024)).toFixed(1);
 
-        // Classify each page: scanned (<20 non-page-number chars) vs text (>=20 chars)
-        // Text pages are NEVER JPEG-recompressed so their text layer stays 100% intact!
-        const scannedPages = new Set();
-        for (let p = 1; p <= numPages; p++) {
-          try {
-            const pg = await pdfDoc.getPage(p);
-            const tc = await pg.getTextContent();
-            const txt = tc.items.map((i) => i.str).join(' ')
-              .replace(/\(\s*\d{1,3}\s*\)|\bpage\s*\d+\b/gi, '')
-              .replace(/\s+/g, '')
-              .trim();
-            if (txt.length < 20) scannedPages.add(p);
-          } catch {
-            scannedPages.add(p);
-          }
-          if (p % 6 === 0) await bgYield();
-        }
-
         let bestBytes = rawU8;
         let noteParts = [];
+        let activePageMap = Array.from({ length: numPages }, (_, idx) => idx + 1);
 
-        // Step 1: Hybrid per-page compression (ONLY JPEG-recompresses scanned image pages; copies text pages verbatim)
-        if (scannedPages.size > 0) {
-          try {
-            showToast(`Optimizing ${origMB} MB ${folder} PDF (${scannedPages.size} scanned page${scannedPages.size > 1 ? 's' : ''})...`, 'info');
-            const srcDoc = await window.PDFLib.PDFDocument.load(rawU8, { ignoreEncryption: true });
-            const outDoc = await window.PDFLib.PDFDocument.create();
-            for (let p = 1; p <= numPages; p++) {
-              if (!scannedPages.has(p)) {
-                const [copied] = await outDoc.copyPages(srcDoc, [p - 1]);
-                outDoc.addPage(copied);
-              } else {
-                const srcPage = srcDoc.getPage(p - 1);
-                const { width: ptW, height: ptH } = srcPage.getSize();
-                const pg = await pdfDoc.getPage(p);
-                const vp = pg.getViewport({ scale: 1.35 });
-                const c = document.createElement('canvas');
-                c.width = Math.max(1, Math.round(vp.width));
-                c.height = Math.max(1, Math.round(vp.height));
-                const ctx = c.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, c.width, c.height);
-                await pg.render({ canvasContext: ctx, viewport: vp }).promise;
-                const jpgUrl = c.toDataURL('image/jpeg', 0.68);
-                const jpgBin = atob(jpgUrl.split(',')[1]);
-                const jpgU8 = new Uint8Array(jpgBin.length);
-                for (let k = 0; k < jpgBin.length; k++) jpgU8[k] = jpgBin.charCodeAt(k);
-                const jpgImg = await outDoc.embedJpg(jpgU8);
-                const newPg = outDoc.addPage([ptW, ptH]);
-                newPg.drawImage(jpgImg, { x: 0, y: 0, width: ptW, height: ptH });
-              }
-              if (p % 3 === 0) await bgYield();
-            }
-            const compressed = await outDoc.save({ useObjectStreams: true });
-            if (compressed.byteLength < bestBytes.byteLength) {
-              bestBytes = compressed;
-              noteParts.push(`JPEG-recompressed ${scannedPages.size}/${numPages} scanned page(s) (${origMB}→${(compressed.byteLength / (1024 * 1024)).toFixed(1)} MB; text pages untouched)`);
-            }
-          } catch (err) {
-            console.warn('Hybrid scanned-page PDF compression failed:', err);
-          }
-        }
-
-        // Step 2: If STILL over budget (e.g. huge 200+ page book), slice out affected pages ±2 + Answer Key/Solution pages
-        if (bestBytes.byteLength > budgetBytes) {
+        // Step 1 (Fast): Slice out relevant debug pages FIRST (max 32) so we never JPEG-recompress 200+ unused pages!
+        if (numPages > 6) {
           try {
             const keepPages = await collectRelevantDebugPages(slot, folder);
             if (keepPages.length > 0 && keepPages.length < numPages) {
-              showToast(`Trimming oversized ${folder} PDF to ${keepPages.length} relevant debug pages...`, 'info');
-              const srcDoc = await window.PDFLib.PDFDocument.load(bestBytes, { ignoreEncryption: true });
+              const srcDoc = await window.PDFLib.PDFDocument.load(rawU8, { ignoreEncryption: true });
               const slicedDoc = await window.PDFLib.PDFDocument.create();
               const copiedPages = await slicedDoc.copyPages(srcDoc, keepPages.map((p) => p - 1));
               copiedPages.forEach((pg) => slicedDoc.addPage(pg));
               const slicedBytes = await slicedDoc.save({ useObjectStreams: true });
               if (slicedBytes.byteLength < bestBytes.byteLength) {
                 bestBytes = slicedBytes;
-                noteParts.push(`sliced ${keepPages.length}/${numPages} debug pages [${keepPages.join(',')}] (${(slicedBytes.byteLength / (1024 * 1024)).toFixed(1)} MB)`);
+                activePageMap = keepPages;
+                noteParts.push(`sliced ${keepPages.length}/${numPages} debug pages [${keepPages.join(',')}] (${origMB}→${(slicedBytes.byteLength / (1024 * 1024)).toFixed(1)} MB)`);
               }
             }
           } catch (err) {
-            console.warn('Smart PDF page slicing failed:', err);
+            console.warn('Fast PDF page slicing failed:', err);
+          }
+        }
+
+        // Step 2: Only if the sliced PDF STILL exceeds budgetBytes, JPEG-recompress scanned pages among the kept pages
+        if (bestBytes.byteLength > budgetBytes) {
+          const scannedOrigPages = new Set();
+          for (const p of activePageMap) {
+            try {
+              const pg = await pdfDoc.getPage(p);
+              const tc = await pg.getTextContent();
+              const txt = tc.items.map((i) => i.str).join(' ')
+                .replace(/\(\s*\d{1,3}\s*\)|\bpage\s*\d+\b/gi, '')
+                .replace(/\s+/g, '')
+                .trim();
+              if (txt.length < 20) scannedOrigPages.add(p);
+            } catch {
+              scannedOrigPages.add(p);
+            }
+            if (scannedOrigPages.size % 8 === 0) await bgYield();
+          }
+          if (scannedOrigPages.size > 0) {
+            try {
+              const srcDoc = await window.PDFLib.PDFDocument.load(bestBytes, { ignoreEncryption: true });
+              const outDoc = await window.PDFLib.PDFDocument.create();
+              for (let idx = 0; idx < activePageMap.length; idx++) {
+                const origP = activePageMap[idx];
+                if (!scannedOrigPages.has(origP)) {
+                  const [copied] = await outDoc.copyPages(srcDoc, [idx]);
+                  outDoc.addPage(copied);
+                } else {
+                  const srcPage = srcDoc.getPage(idx);
+                  const { width: ptW, height: ptH } = srcPage.getSize();
+                  const pg = await pdfDoc.getPage(origP);
+                  const vp = pg.getViewport({ scale: 1.25 });
+                  const c = document.createElement('canvas');
+                  c.width = Math.max(1, Math.round(vp.width));
+                  c.height = Math.max(1, Math.round(vp.height));
+                  const ctx = c.getContext('2d');
+                  ctx.fillStyle = '#ffffff';
+                  ctx.fillRect(0, 0, c.width, c.height);
+                  await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+                  const jpgUrl = c.toDataURL('image/jpeg', 0.65);
+                  const jpgBin = atob(jpgUrl.split(',')[1]);
+                  const jpgU8 = new Uint8Array(jpgBin.length);
+                  for (let k = 0; k < jpgBin.length; k++) jpgU8[k] = jpgBin.charCodeAt(k);
+                  const jpgImg = await outDoc.embedJpg(jpgU8);
+                  const newPg = outDoc.addPage([ptW, ptH]);
+                  newPg.drawImage(jpgImg, { x: 0, y: 0, width: ptW, height: ptH });
+                }
+                if (idx % 3 === 0) await bgYield();
+              }
+              const compressed = await outDoc.save({ useObjectStreams: true });
+              if (compressed.byteLength < bestBytes.byteLength) {
+                bestBytes = compressed;
+                noteParts.push(`JPEG-recompressed ${scannedOrigPages.size}/${activePageMap.length} kept scanned page(s) (→${(compressed.byteLength / (1024 * 1024)).toFixed(1)} MB)`);
+              }
+            } catch (err) {
+              console.warn('Hybrid scanned-page PDF compression failed:', err);
+            }
           }
         }
 
@@ -9337,12 +9497,23 @@
         onProgress?.(44, 'Optimizing Solutions PDF...', 'Packing Solutions PDF into report...');
         await attachOptimizedPdf(state.docs.solutions, rawSBytes, 'solutions');
       }
-      // Always refresh errors_report.json with final pdfInfo/notes
-      zipEntries[0] = { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) };
+      // Always refresh errors_report.json with final pdfInfo/notes + human-readable pipeline_timeline.txt
       if (pdfOptimizationNotes.length > 0) {
         report.pdfInfo.pdfOptimizationNotes = pdfOptimizationNotes;
-        zipEntries[0] = { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) };
       }
+      zipEntries[0] = { name: 'errors_report.json', data: enc.encode(JSON.stringify(report, null, 2)) };
+      const tlLines = [
+        `ForgePrep Diagnostic Pipeline & Console Timeline (${report.exportedAt})`,
+        `Issue: ${report.issueReport.issueType} | Affected: ${report.issueReport.affectedQuestions || 'N/A'}`,
+        report.issueReport.itemContext ? `Context: ${JSON.stringify(report.issueReport.itemContext)}` : '',
+        '',
+        '=== PIPELINE TIMELINE ===',
+        ...(report.pipelineTimeline || []).map((e) => `[${e.timeIso}] [${e.status.toUpperCase()}] [${e.pdf}] ${e.stage}: ${e.detail}${e.meta ? ' ' + JSON.stringify(e.meta) : ''}`),
+        '',
+        '=== CONSOLE LOGS (WARN/ERROR/INFO) ===',
+        ...(report.consoleLogs || []).map((c) => `[${c.timeIso}] [${c.level.toUpperCase()}] ${c.msg}`)
+      ].filter((x) => x !== null && x !== undefined);
+      zipEntries.push({ name: 'pipeline_timeline.txt', data: enc.encode(tlLines.join('\n')) });
 
       const safeName = (state.docs.questions.name || 'pdf').replace(/[^a-z0-9]+/gi, '_').slice(0, 32);
       onProgress?.(54, 'Building ZIP archive...', 'Packaging diagnostic JSON, PDF(s) & screenshots...');
@@ -9495,20 +9666,29 @@
       });
     }
 
-    function openReportIssueModal(defaultType = '') {
-      if (state.staged.length === 0) {
-        showToast('Stage or auto-crop a PDF first before reporting an issue.', 'info');
-        return;
-      }
+    window._pendingReportItemContext = null;
+    function openReportIssueModal(defaultType = '', itemContext = null) {
+      window._pendingReportItemContext = itemContext || null;
       const modal = document.getElementById('report-issue-modal');
       const typeSel = document.getElementById('report-issue-type');
       const qsInp = document.getElementById('report-affected-qs');
       const noteInp = document.getElementById('report-user-note');
+      const ctxBanner = document.getElementById('report-context-banner');
+      const ctxText = document.getElementById('report-context-banner-text');
+      if (ctxBanner && ctxText) {
+        if (itemContext?.label) {
+          ctxText.textContent = `Reporting: ${itemContext.label}`;
+          ctxBanner.classList.remove('hidden');
+        } else {
+          ctxText.textContent = '';
+          ctxBanner.classList.add('hidden');
+        }
+      }
       if (typeSel) {
         const missingCount = state.staged.filter((it) => !hasStagedAnswer(it)).length;
         typeSel.value = defaultType || (missingCount > 0 ? 'Missing or Wrong Answer Key' : 'Question Cropping / Split Error');
       }
-      if (qsInp) qsInp.value = '';
+      if (qsInp) qsInp.value = itemContext?.affectedLabel || '';
       if (noteInp) noteInp.value = '';
       clearReportScreenshots();
       const discordWrap = document.getElementById('report-discord-link-wrap');
@@ -9572,7 +9752,8 @@
         issueType: document.getElementById('report-issue-type')?.value || 'Question Cropping / Split Error',
         affectedQuestions: (document.getElementById('report-affected-qs')?.value || '').trim(),
         userNote: (document.getElementById('report-user-note')?.value || '').trim(),
-        screenshots: [...pendingReportScreenshots]
+        screenshots: [...pendingReportScreenshots],
+        itemContext: window._pendingReportItemContext || null
       };
       const sendBtn = document.getElementById('report-modal-send-btn');
       const dlBtn = document.getElementById('report-modal-download-btn');
@@ -9639,7 +9820,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.63',
+          appVersion: 'v2.65',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -9647,7 +9828,9 @@
           totalStaged: bundle.report.pdfInfo.totalStaged,
           missingCount: bundle.missingCount,
           includedPdfs: bundle.includedPdfs,
-          screenshotCount: bundle.screenshotCount
+          screenshotCount: bundle.screenshotCount,
+          itemContext: issueMeta.itemContext || null,
+          pipelineEventsCount: (window._efPipelineTimeline || []).length
         });
         const useMultipart = bundle.blob.size > 4 * 1024 * 1024;
         const callbackUrl = `${window.location.origin}/api/report-error`;
@@ -9769,9 +9952,47 @@
       }
     }
 
-    async function runLocalOcrCompanion(pdfBytes, fileName = 'scanned.pdf') {
+    async function runLocalOcrCompanion(pdfBytes, fileName = 'scanned.pdf', onStatus = null) {
       const { url } = getLocalOcrSettings();
       try {
+        // Prefer v1.3 Async Job API (immune to browser 2-minute idle-socket timeouts!)
+        const startRes = await fetch(`${url}/ocr/start`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/pdf',
+            'X-Filename': encodeURIComponent(fileName || 'scanned.pdf')
+          },
+          body: pdfBytes
+        });
+        if (startRes.status === 202 || startRes.ok) {
+          const sj = await startRes.json();
+          if (sj?.ok && sj.job_id) {
+            const jobId = sj.job_id;
+            const maxWaitMs = 30 * 60 * 1000;
+            const t0 = Date.now();
+            while (Date.now() - t0 < maxWaitMs) {
+              await new Promise((r) => setTimeout(r, 2000));
+              const stRes = await fetch(`${url}/ocr/status/${jobId}`);
+              if (!stRes.ok) return { ok: false, error: `Status check failed (HTTP ${stRes.status})` };
+              const st = await stRes.json();
+              if (st.status === 'running') {
+                if (typeof onStatus === 'function') onStatus(`${st.stage || 'Running OCRmyPDF...'} (${Math.round(st.elapsed_sec || 0)}s)`);
+                continue;
+              }
+              if (st.status === 'error') {
+                return { ok: false, error: st.error || 'Local OCR failed' };
+              }
+              if (st.status === 'done') {
+                const dlRes = await fetch(`${url}/ocr/result/${jobId}`);
+                if (!dlRes.ok) return { ok: false, error: `Download failed (HTTP ${dlRes.status})` };
+                const outBuf = await dlRes.arrayBuffer();
+                return { ok: true, bytes: new Uint8Array(outBuf), durationSec: String(st.duration_sec || '') };
+              }
+            }
+            return { ok: false, error: 'Local OCR timed out (>30 min)' };
+          }
+        }
+        // Fallback for older v1.0-v1.2 companions without /ocr/start
         const res = await fetch(`${url}/ocr`, {
           method: 'POST',
           headers: {
@@ -11974,6 +12195,21 @@
           }
         }
 
+        // Skip module cover / title pages (e.g. "Exercise / Fluid Mechanics (English Medium) / NURTURE COURSE")
+        // where diagram labels like p1, v1, p2, v2 otherwise trigger a false Q1 crop!
+        if (!isSolutionMode && pNum <= 2 && !activeSectionName && !activeTestGroup) {
+          const pageRawStr = allLines.map((l) => l.text).join(' ');
+          const looksLikeModuleCover = /(?:\(\s*English\s+Medium\s*\)|\b(?:NURTURE|ENTHUSIAST|LEADER)\s+COURSE\b|\bJEE\s*\(\s*MAIN\s*\+\s*ADVANCED\s*\)\b)/i.test(pageRawStr)
+            && !/\bEXERCISE\s*(?:#|:|-|\()?\s*(?:O|S|JM|JA|MAINS?|ADV|IIT|[IVX]+|\d+)\b/i.test(pageRawStr);
+          if (looksLikeModuleCover) {
+            const realProseLines = allLines.filter((ln) => ln.text.length >= 28 && !/^(?:Exercise|JEE|NURTURE|ENTHUSIAST|LEADER|English\s+Medium|Physics|Chemistry|Mathematics|Allen)/i.test(ln.text));
+            if (realProseLines.length < 2) {
+              window.efPipelineLog?.(docNameForGroup, 'skip_cover_page', `Skipped module cover/title page p.${pNum}`, 'info', { pageNum: pNum });
+              continue;
+            }
+          }
+        }
+
         const colBounds = numCols === 2 ? [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }] : [{ l: 0.02, r: 0.98 }];
 
         for (const col of colBounds) {
@@ -12036,6 +12272,8 @@
             if (/^\d+\.\d+/.test(lnTxt)) continue;
             // Skip inline enumerated lists inside a paragraph/stem (e.g. "1) Molarity 2) Molality 3) Normality...")
             if (!isSolutionMode && /^1\s*[\)\.]\s+\S+[\s\S]{1,45}\b2\s*[\)\.]\s+\S+[\s\S]{1,45}\b3\s*[\)\.]/.test(lnTxt)) continue;
+            // Reject isolated physics/diagram symbol tokens like "p1", "v1", "p2", "v2" or bare short tokens without punctuation/prose
+            if (!isSolutionMode && (/^[pvPV]\d+\s*$/i.test(lnTxt) || (lnTxt.length < 5 && !/^\d{1,3}\s*[\.\)\:]\s*\S/.test(lnTxt)))) continue;
             const m = lnTxt.match(regex);
             if (m) {
               const qNum = parseInt(m[1] || m[2], 10);
@@ -12384,6 +12622,7 @@
       });
       const items = extracted.questions || [];
       const paragraphs = extracted.paragraphs || [];
+      window.efPipelineLog?.(doc.name || '', 'crop_complete', `Extracted ${items.length} question(s) & ${paragraphs.length} paragraph(s) across ${pages.length} page(s) in ${Math.round(performance.now() - cropT0)}ms`, items.length > 0 ? 'info' : 'warn', { subject: autoMeta.subject, chapter: autoMeta.chapter, module: autoMeta.moduleType });
       if (items.length === 0) { showToast('No matching question numbers found. Try Line Mode or One-Click AI Process.', 'error'); return 0; }
 
       setRightTab('staged');
@@ -12735,6 +12974,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       let gridMatched = 0;
       let solMatched = 0;
       const summaryParts = [];
+      window.efPipelineLog?.(state.docs.solutions?.name || state.docs.questions?.name || '', 'match_start', `Starting answer/solution matching (qDoc=${state.docs.questions?.name || 'none'}, sDoc=${state.docs.solutions?.name || 'none'})`, 'info');
 
       // 1. Check Questions PDF trailing Answer Key pages first (handles "grid at end of Questions PDF + separate Solutions PDF")
       let qAnsPages = [];
@@ -14165,6 +14405,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <button type="button" data-open-folder="${escapeHtml(f.id)}" data-folder-ctx="${mode}" class="py-1.5 px-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
                   Open
                 </button>
+                <button type="button" data-report-folder="${escapeHtml(f.id)}" class="p-1.5 rounded-lg bg-white/15 hover:bg-rose-500/80 text-white/85 hover:text-white transition" title="Report error in this Book (Send to Dev)">
+                  <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
             </div>
           </div>`;
@@ -14188,7 +14431,12 @@ CRITICAL RULES FOR ZERO MISTAKES:
             </div>
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-slate-500">${st.pctSolved}% completed</span>
-              <button type="button" data-prac-folder="${escapeHtml(f.id)}" class="font-semibold text-blue-600 hover:text-blue-800">Practice →</button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-report-folder="${escapeHtml(f.id)}" class="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in this Folder (Send to Dev)">
+                  <i data-lucide="flag" class="w-3 h-3"></i>
+                </button>
+                <button type="button" data-prac-folder="${escapeHtml(f.id)}" class="font-semibold text-blue-600 hover:text-blue-800">Practice →</button>
+              </div>
             </div>
           </div>
         </div>`;
@@ -14292,6 +14540,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="fld-prac-this-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs">Practice (${allQs.length})</button>
             <button type="button" id="fld-new-sub-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">+ Subfolder</button>
+            <button type="button" id="fld-report-this-btn" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="Report error in this Folder (Send to Dev)">
+              <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+            </button>
             <button type="button" id="fld-edit-this-btn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Edit</button>
             <button type="button" id="fld-del-this-btn" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
           </div>
@@ -14319,6 +14570,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       document.getElementById('fld-prac-this-btn').addEventListener('click', () => startPracticeWithList(allQs, `${folder.icon || ''} ${folder.name}`));
       document.getElementById('fld-new-sub-btn').addEventListener('click', () => openFolderModal(null, curId));
+      document.getElementById('fld-report-this-btn')?.addEventListener('click', () => {
+        openReportIssueModal('Other PDF Parsing Issue', {
+          kind: 'book_folder',
+          label: `${folder.isBook ? 'Book' : 'Folder'}: ${folder.name} (${allQs.length} Qs)`,
+          affectedLabel: folder.name,
+          folderId: folder.id,
+          questionCount: allQs.length
+        });
+      });
       document.getElementById('fld-edit-this-btn').addEventListener('click', () => openFolderModal(folder, folder.parentId || ''));
       document.getElementById('fld-del-this-btn').addEventListener('click', () => {
         openModal('Delete Book / Folder?', `Delete "${folder.name}" and any subfolders? Your questions will stay safe in the Question Bank.`, 'Delete', async () => {
@@ -14485,6 +14745,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                         <span class="text-[11px] font-semibold text-slate-600">${st.pctSolved}%</span>
                         <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${accent} rounded-full" style="width:${st.pctSolved}%"></div></div>
                       </div>
+                      <button type="button" data-report-hier="subject" data-rep-subj="${escapeHtml(s)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(s)}">
+                        <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                      </button>
                       <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
                     </div>
                   </div>`;
@@ -14534,6 +14797,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>
           <div class="hier-crumb-actions flex flex-wrap items-center gap-1.5">
             ${addBtnHtml}
+            <button type="button" data-report-hier="hierarchy" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap || '')}" data-rep-mod="${escapeHtml(mod || '')}" data-rep-ex="${escapeHtml(ex || '')}" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="Report error in ${escapeHtml(pracLabel)} (Send to Dev)">
+              <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+            </button>
             ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap">Practice ${escapeHtml(pracLabel)} (${pracCount}) →</button>` : ''}
           </div>
         </div>`;
@@ -14578,6 +14844,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
                   ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">0 Qs</span>` : ''}
                 </div>
+                <button type="button" data-report-hier="chapter" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)}">
+                  <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                </button>
                 <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
               </div>
             </div>`;
@@ -14864,6 +15133,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                           ${isTestOnlyFolder
                             ? `<span class="text-xs font-bold text-indigo-700">${mTs.length} Test${mTs.length > 1 ? 's' : ''}</span>`
                             : `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>`}
+                          <button type="button" data-report-hier="module" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(m)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(m)}">
+                            <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                          </button>
                           <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
                         </div>
                       </div>`;
@@ -14948,6 +15220,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                           <span class="text-xs font-bold text-slate-700">${st.total} Qs</span>
+                          <button type="button" data-report-hier="exercise" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(mod)}" data-rep-ex="${escapeHtml(exName)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(exName)}">
+                            <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                          </button>
                           <span class="text-slate-400 group-hover:text-indigo-600 font-bold text-base transition">›</span>
                         </div>
                       </div>`;
@@ -15033,6 +15308,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
               <button data-action="assign-folder" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-indigo-600 hover:bg-indigo-50 font-semibold" title="Add to Book or Folder">+ Book</button>
               ${(q.sourcePdfId || state.storedPdfs.some((p) => p.role === 'questions')) ? `<button data-action="view-q-pdf" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-50 font-semibold" title="Open Question PDF">Q PDF</button>` : ''}
               ${(q.solutionPdfId || state.storedPdfs.some((p) => p.role === 'solutions')) ? `<button data-action="verify-sol" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-emerald-600 hover:bg-emerald-50 font-semibold" title="Open Solution PDF">Sol PDF</button>` : ''}
+              <button data-action="report" data-id="${escapeHtml(q.id)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error on this question (Send to Dev)">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              </button>
               <button data-action="edit" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-slate-500 hover:bg-slate-100 font-semibold">Edit</button>
               <button data-action="delete" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-rose-600 hover:bg-rose-50 font-semibold">Delete</button>
             </div>
@@ -18631,6 +18909,26 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
           return;
         }
+        const repStagedBtn = e.target.closest('[data-staged-report]');
+        if (repStagedBtn) {
+          const qNum = parseInt(repStagedBtn.dataset.stagedReport, 10);
+          const item = state.staged.find((s) => s.qNum === qNum);
+          if (item) {
+            openReportIssueModal(!hasStagedAnswer(item) ? 'Missing or Wrong Answer Key' : 'Question Cropping / Split Error', {
+              kind: 'staged_question',
+              label: `Staged Q${item.qNum} (${item.sourcePdfName || state.docs.questions.name || 'PDF'}, p.${item.pageNum || 1})`,
+              affectedLabel: `Q${item.qNum} (Orig #${item.origQNum || item.qNum}, p.${item.pageNum || 1})`,
+              qNum: item.qNum,
+              origQNum: item.origQNum,
+              pageNum: item.pageNum,
+              sourcePdfName: item.sourcePdfName || state.docs.questions.name || '',
+              testGroup: item.testGroup || '',
+              section: item.section || '',
+              faultReasons: item.faultReasons || []
+            });
+          }
+          return;
+        }
         const editFormBtn = e.target.closest('[data-staged-edit-form]');
         if (editFormBtn) {
           loadStagedIntoForm(parseInt(editFormBtn.dataset.stagedEditForm, 10));
@@ -20515,6 +20813,41 @@ CRITICAL RULES FOR ZERO MISTAKES:
           renderBank();
           return;
         }
+        const repHierBtn = e.target.closest('[data-report-hier]');
+        if (repHierBtn) {
+          e.stopPropagation();
+          const subj = repHierBtn.dataset.repSubj || '';
+          const chap = repHierBtn.dataset.repChap || '';
+          const mod = repHierBtn.dataset.repMod || '';
+          const ex = repHierBtn.dataset.repEx || '';
+          const label = [subj, chap, mod, ex].filter(Boolean).join(' › ');
+          openReportIssueModal('Other PDF Parsing Issue', {
+            kind: repHierBtn.dataset.reportHier || 'hierarchy_folder',
+            label,
+            affectedLabel: label,
+            subject: subj,
+            chapter: chap,
+            module: mod,
+            exercise: ex
+          });
+          return;
+        }
+        const repFldBtn = e.target.closest('[data-report-folder]');
+        if (repFldBtn) {
+          e.stopPropagation();
+          const f = state.folders.find((x) => x.id === repFldBtn.dataset.reportFolder);
+          if (f) {
+            const qs = getQuestionsInFolder(f.id, true);
+            openReportIssueModal('Other PDF Parsing Issue', {
+              kind: 'book_folder',
+              label: `${f.isBook ? 'Book' : 'Folder'}: ${f.name} (${qs.length} Qs)`,
+              affectedLabel: f.name,
+              folderId: f.id,
+              questionCount: qs.length
+            });
+          }
+          return;
+        }
         const pracFld = e.target.closest('[data-prac-folder]');
         if (pracFld) {
           e.stopPropagation();
@@ -20544,6 +20877,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
           else if (btn.dataset.action === 'assign-folder') openAssignFolderModal(q.id);
           else if (btn.dataset.action === 'view-q-pdf') openQuestionPdfModal(q);
           else if (btn.dataset.action === 'verify-sol') openSolutionPdfModal(q);
+          else if (btn.dataset.action === 'report') {
+            openReportIssueModal('Question Cropping / Split Error', {
+              kind: 'bank_question',
+              label: `${[q.subject, q.topic, q.module, q.exercise].filter(Boolean).join(' › ') || 'Question'} (${q.sourcePdf || 'Manual'}, p.${q.pageNum || 1})`,
+              affectedLabel: `${q.sourcePdf || 'Bank Q'} p.${q.pageNum || 1}`,
+              questionId: q.id,
+              subject: q.subject || '',
+              topic: q.topic || '',
+              module: q.module || '',
+              exercise: q.exercise || '',
+              sourcePdf: q.sourcePdf || '',
+              pageNum: q.pageNum || 1,
+              type: q.type || 'MCQ',
+              correctAnswer: q.correctAnswer || ''
+            });
+          }
           else if (btn.dataset.action === 'edit') loadQuestionIntoForm(q);
           else if (btn.dataset.action === 'delete') {
             openModal('Delete Question?', 'This will permanently remove the question from your local database.', 'Delete', async () => {
@@ -22951,7 +23300,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.63';
+      const CURRENT_APP_VERSION = 'v2.65';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -23385,7 +23734,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           showToast(`Downloaded ${filename}!`);
         };
 
-        const LOCAL_OCR_PY_CONTENT = "#!/usr/bin/env python3\n\"\"\"\nForgePrep Local OCR Companion v1.2\nRuns locally on http://127.0.0.1:8765 so ForgePrep (even when hosted on HTTPS Vercel)\ncan convert image-only / scanned PDFs into fast, searchable text-layer PDFs using\nyour laptop's multi-core CPU via OCRmyPDF + Tesseract (100% offline, zero AI cost).\n\nv1.2:\n- Uses --output-type pdf (faster and avoids strict PDF/A validation failures).\n- Auto-repairs malformed / truncated FlateDecode coaching PDFs by re-rendering pages\n  cleanly via pypdfium2 + img2pdf (already installed with ocrmypdf) if needed.\n\"\"\"\n\nimport io\nimport json\nimport os\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nimport time\nimport urllib.parse\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom pathlib import Path\n\nHOST = os.environ.get(\"FORGEPREP_OCR_HOST\", \"127.0.0.1\")\nPORT = int(os.environ.get(\"FORGEPREP_OCR_PORT\", \"8765\"))\nCPU_JOBS = max(1, min(os.cpu_count() or 2, int(os.environ.get(\"FORGEPREP_OCR_JOBS\", str(max(1, (os.cpu_count() or 2) - 1))))))\nOCR_LANG = os.environ.get(\"FORGEPREP_OCR_LANG\", \"eng\")\n\n# Automatically add standard Windows Tesseract install path if not yet on PATH\nfor _tess_dir in (r\"C:\\Program Files\\Tesseract-OCR\", r\"C:\\Program Files (x86)\\Tesseract-OCR\"):\n    if os.path.isdir(_tess_dir) and _tess_dir.lower() not in os.environ.get(\"PATH\", \"\").lower():\n        os.environ[\"PATH\"] = os.environ.get(\"PATH\", \"\") + os.pathsep + _tess_dir\n\n\ndef _probe_engine():\n    ocrmypdf_bin = shutil.which(\"ocrmypdf\")\n    tesseract_bin = shutil.which(\"tesseract\")\n    py_ocrmypdf = False\n    if not ocrmypdf_bin:\n        try:\n            r = subprocess.run([sys.executable, \"-m\", \"ocrmypdf\", \"--version\"], capture_output=True, text=True, timeout=15)\n            py_ocrmypdf = r.returncode == 0\n        except Exception:\n            py_ocrmypdf = False\n    has_ocr = bool(ocrmypdf_bin or py_ocrmypdf)\n    return {\n        \"ok\": has_ocr and bool(tesseract_bin),\n        \"version\": \"1.2\",\n        \"engine\": \"ocrmypdf\" if has_ocr else \"missing\",\n        \"ocrmypdf\": has_ocr,\n        \"ocrmypdf_cmd\": [ocrmypdf_bin] if ocrmypdf_bin else ([sys.executable, \"-m\", \"ocrmypdf\"] if py_ocrmypdf else []),\n        \"tesseract\": bool(tesseract_bin),\n        \"jobs\": CPU_JOBS,\n        \"lang\": OCR_LANG,\n    }\n\n\nCACHED_ENGINE = None\n\n\ndef detect_engine(force=False):\n    global CACHED_ENGINE\n    if CACHED_ENGINE is None or force:\n        CACHED_ENGINE = _probe_engine()\n    return dict(CACHED_ENGINE)\n\n\ndef _rebuild_clean_pdf_with_pypdfium2(src_pdf: Path, dst_pdf: Path) -> bool:\n    \"\"\"Re-renders a malformed/broken PDF into a clean image PDF via pypdfium2 + img2pdf.\"\"\"\n    try:\n        import img2pdf\n        import pypdfium2 as pdfium\n    except Exception:\n        return False\n    try:\n        doc = pdfium.PdfDocument(str(src_pdf))\n        page_jpegs = []\n        for idx in range(len(doc)):\n            page = doc[idx]\n            bitmap = page.render(scale=2.2)\n            pil_img = bitmap.to_pil().convert(\"RGB\")\n            buf = io.BytesIO()\n            pil_img.save(buf, format=\"JPEG\", quality=88)\n            page_jpegs.append(buf.getvalue())\n            page.close()\n        doc.close()\n        if not page_jpegs:\n            return False\n        dst_pdf.write_bytes(img2pdf.convert(page_jpegs))\n        return True\n    except Exception as exc:\n        print(f\"[OCR] Rebuild fallback error: {exc}\", flush=True)\n        return False\n\n\ndef _run_ocrmypdf_cmd(base_cmd, in_pdf: Path, out_pdf: Path):\n    cmd = base_cmd + [\n        \"--output-type\", \"pdf\",\n        \"--skip-text\",\n        \"--deskew\",\n        \"--rotate-pages\",\n        \"--optimize\", \"0\",\n        \"--jobs\", str(CPU_JOBS),\n        \"-l\", OCR_LANG,\n        str(in_pdf),\n        str(out_pdf),\n    ]\n    return subprocess.run(cmd, capture_output=True, text=True, timeout=900)\n\n\nclass OCRCompanionHandler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def _send_cors_headers(self):\n        origin = self.headers.get(\"Origin\") or \"*\"\n        self.send_header(\"Access-Control-Allow-Origin\", origin)\n        self.send_header(\"Vary\", \"Origin\")\n        self.send_header(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, X-Filename\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Access-Control-Expose-Headers\", \"X-OCR-Duration-Sec, X-OCR-Engine\")\n\n    def _send_json(self, code, payload):\n        body = json.dumps(payload).encode(\"utf-8\")\n        self.send_response(code)\n        self._send_cors_headers()\n        self.send_header(\"Content-Type\", \"application/json; charset=utf-8\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        self.wfile.write(body)\n\n    def do_OPTIONS(self):\n        self.send_response(204)\n        self._send_cors_headers()\n        self.send_header(\"Content-Length\", \"0\")\n        self.end_headers()\n\n    def do_GET(self):\n        if self.path.rstrip(\"/\") in (\"\", \"/health\"):\n            info = detect_engine()\n            info.pop(\"ocrmypdf_cmd\", None)\n            self._send_json(200, info)\n            return\n        self._send_json(404, {\"ok\": False, \"error\": \"Not found\"})\n\n    def do_POST(self):\n        if self.path.rstrip(\"/\") != \"/ocr\":\n            self._send_json(404, {\"ok\": False, \"error\": \"Use POST /ocr with raw PDF bytes\"})\n            return\n\n        info = detect_engine()\n        if not info[\"ok\"]:\n            missing = []\n            if not info[\"ocrmypdf\"]:\n                missing.append(\"ocrmypdf (python -m pip install ocrmypdf)\")\n            if not info[\"tesseract\"]:\n                missing.append(\"Tesseract OCR (winget install UB-Mannheim.TesseractOCR)\")\n            self._send_json(503, {\"ok\": False, \"error\": \"Missing local dependency: \" + \", \".join(missing)})\n            return\n\n        try:\n            content_length = int(self.headers.get(\"Content-Length\", \"0\"))\n        except ValueError:\n            content_length = 0\n        if content_length <= 0:\n            self._send_json(400, {\"ok\": False, \"error\": \"Empty request body \u2014 send raw PDF bytes.\"})\n            return\n\n        pdf_bytes = self.rfile.read(content_length)\n        fname = urllib.parse.unquote(self.headers.get(\"X-Filename\", \"scanned.pdf\"))\n        t0 = time.time()\n        print(f\"[OCR] Received '{fname}' ({len(pdf_bytes) / (1024 * 1024):.2f} MB) \u2014 running OCRmyPDF ({CPU_JOBS} cores)...\", flush=True)\n\n        with tempfile.TemporaryDirectory(prefix=\"forgeprep_ocr_\") as tmpdir:\n            in_pdf = Path(tmpdir) / \"input.pdf\"\n            out_pdf = Path(tmpdir) / \"output.pdf\"\n            in_pdf.write_bytes(pdf_bytes)\n\n            try:\n                proc = _run_ocrmypdf_cmd(info[\"ocrmypdf_cmd\"], in_pdf, out_pdf)\n            except subprocess.TimeoutExpired:\n                self._send_json(504, {\"ok\": False, \"error\": \"OCRmyPDF timed out (>15 min).\"})\n                return\n            except Exception as exc:\n                self._send_json(500, {\"ok\": False, \"error\": f\"Failed to launch OCRmyPDF: {exc}\"})\n                return\n\n            # If input PDF has malformed FlateDecode streams, rebuild cleanly via pypdfium2 + img2pdf and retry!\n            if proc.returncode not in (0, 6) or not out_pdf.exists():\n                rebuilt_pdf = Path(tmpdir) / \"rebuilt.pdf\"\n                print(f\"[OCR] Malformed PDF streams in '{fname}' \u2014 auto-repairing via pypdfium2 and retrying...\", flush=True)\n                if _rebuild_clean_pdf_with_pypdfium2(in_pdf, rebuilt_pdf):\n                    if out_pdf.exists():\n                        out_pdf.unlink()\n                    try:\n                        proc = _run_ocrmypdf_cmd(info[\"ocrmypdf_cmd\"], rebuilt_pdf, out_pdf)\n                    except Exception as exc:\n                        self._send_json(500, {\"ok\": False, \"error\": f\"Retry failed: {exc}\"})\n                        return\n\n            if proc.returncode not in (0, 6) or not out_pdf.exists():\n                err_tail = (proc.stderr or proc.stdout or \"Unknown OCRmyPDF error\").strip().splitlines()[-4:]\n                msg = \" | \".join(err_tail)\n                print(f\"[OCR] Failed for '{fname}': {msg}\", flush=True)\n                self._send_json(500, {\"ok\": False, \"error\": msg})\n                return\n\n            out_bytes = out_pdf.read_bytes()\n            elapsed = time.time() - t0\n            print(f\"[OCR] Done '{fname}' in {elapsed:.1f}s ({len(out_bytes) / (1024 * 1024):.2f} MB)\", flush=True)\n\n            self.send_response(200)\n            self._send_cors_headers()\n            self.send_header(\"Content-Type\", \"application/pdf\")\n            self.send_header(\"Content-Length\", str(len(out_bytes)))\n            self.send_header(\"X-OCR-Duration-Sec\", f\"{elapsed:.1f}\")\n            self.send_header(\"X-OCR-Engine\", \"ocrmypdf\")\n            self.end_headers()\n            self.wfile.write(out_bytes)\n\n    def log_message(self, fmt, *args):\n        pass\n\n\ndef main():\n    print(\"Checking OCRmyPDF and Tesseract (one-time startup check)...\", flush=True)\n    info = detect_engine(force=True)\n    print(\"=\" * 62)\n    print(\"  ForgePrep Local OCR Companion v1.2\")\n    print(f\"  Listening on: http://{HOST}:{PORT}\")\n    print(f\"  CPU Workers : {CPU_JOBS} cores | Language: {OCR_LANG}\")\n    print(f\"  OCRmyPDF    : {'OK' if info['ocrmypdf'] else 'NOT FOUND (run: python -m pip install ocrmypdf)'}\")\n    print(f\"  Tesseract   : {'OK' if info['tesseract'] else 'NOT FOUND (run: winget install UB-Mannheim.TesseractOCR)'}\")\n    print(\"=\" * 62)\n    print(\"Keep this window open while processing scanned PDFs in ForgePrep.\")\n    print(\"Press Ctrl+C to stop.\\n\", flush=True)\n\n    server = ThreadingHTTPServer((HOST, PORT), OCRCompanionHandler)\n    try:\n        server.serve_forever()\n    except KeyboardInterrupt:\n        print(\"\\nStopped ForgePrep Local OCR Companion.\")\n        server.server_close()\n\n\nif __name__ == \"__main__\":\n    main()\n";
+        const LOCAL_OCR_PY_CONTENT = "#!/usr/bin/env python3\n\"\"\"\nForgePrep Local OCR Companion v1.3\nRuns locally on http://127.0.0.1:8765 so ForgePrep (even when hosted on HTTPS Vercel)\ncan convert image-only / scanned PDFs into fast, searchable text-layer PDFs using\nyour laptop's multi-core CPU via OCRmyPDF + Tesseract (100% offline, zero AI cost).\n\nv1.3:\n- Async Job API (/ocr/start, /ocr/status/<id>, /ocr/result/<id>) so large PDFs taking\n  2+ minutes NEVER trigger browser idle-socket timeouts (WinError 10053).\n- Uses --output-type pdf and auto-repairs malformed /FlateDecode PDFs via pypdfium2 + img2pdf.\n\"\"\"\n\nimport io\nimport json\nimport os\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nimport threading\nimport time\nimport urllib.parse\nimport uuid\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom pathlib import Path\n\nHOST = os.environ.get(\"FORGEPREP_OCR_HOST\", \"127.0.0.1\")\nPORT = int(os.environ.get(\"FORGEPREP_OCR_PORT\", \"8765\"))\nCPU_JOBS = max(1, min(os.cpu_count() or 2, int(os.environ.get(\"FORGEPREP_OCR_JOBS\", str(max(1, (os.cpu_count() or 2) - 1))))))\nOCR_LANG = os.environ.get(\"FORGEPREP_OCR_LANG\", \"eng\")\n\n# Automatically add standard Windows Tesseract install path if not yet on PATH\nfor _tess_dir in (r\"C:\\Program Files\\Tesseract-OCR\", r\"C:\\Program Files (x86)\\Tesseract-OCR\"):\n    if os.path.isdir(_tess_dir) and _tess_dir.lower() not in os.environ.get(\"PATH\", \"\").lower():\n        os.environ[\"PATH\"] = os.environ.get(\"PATH\", \"\") + os.pathsep + _tess_dir\n\n\ndef _probe_engine():\n    ocrmypdf_bin = shutil.which(\"ocrmypdf\")\n    tesseract_bin = shutil.which(\"tesseract\")\n    py_ocrmypdf = False\n    if not ocrmypdf_bin:\n        try:\n            r = subprocess.run([sys.executable, \"-m\", \"ocrmypdf\", \"--version\"], capture_output=True, text=True, timeout=15)\n            py_ocrmypdf = r.returncode == 0\n        except Exception:\n            py_ocrmypdf = False\n    has_ocr = bool(ocrmypdf_bin or py_ocrmypdf)\n    return {\n        \"ok\": has_ocr and bool(tesseract_bin),\n        \"version\": \"1.3\",\n        \"async_jobs\": True,\n        \"engine\": \"ocrmypdf\" if has_ocr else \"missing\",\n        \"ocrmypdf\": has_ocr,\n        \"ocrmypdf_cmd\": [ocrmypdf_bin] if ocrmypdf_bin else ([sys.executable, \"-m\", \"ocrmypdf\"] if py_ocrmypdf else []),\n        \"tesseract\": bool(tesseract_bin),\n        \"jobs\": CPU_JOBS,\n        \"lang\": OCR_LANG,\n    }\n\n\nCACHED_ENGINE = None\n\n\ndef detect_engine(force=False):\n    global CACHED_ENGINE\n    if CACHED_ENGINE is None or force:\n        CACHED_ENGINE = _probe_engine()\n    return dict(CACHED_ENGINE)\n\n\ndef _rebuild_clean_pdf_with_pypdfium2(src_pdf: Path, dst_pdf: Path) -> bool:\n    \"\"\"Re-renders a malformed/broken PDF into a clean image PDF via pypdfium2 + img2pdf.\"\"\"\n    try:\n        import img2pdf\n        import pypdfium2 as pdfium\n    except Exception:\n        return False\n    try:\n        doc = pdfium.PdfDocument(str(src_pdf))\n        page_jpegs = []\n        for idx in range(len(doc)):\n            page = doc[idx]\n            bitmap = page.render(scale=2.2)\n            pil_img = bitmap.to_pil().convert(\"RGB\")\n            buf = io.BytesIO()\n            pil_img.save(buf, format=\"JPEG\", quality=88)\n            page_jpegs.append(buf.getvalue())\n            page.close()\n        doc.close()\n        if not page_jpegs:\n            return False\n        dst_pdf.write_bytes(img2pdf.convert(page_jpegs))\n        return True\n    except Exception as exc:\n        print(f\"[OCR] Rebuild fallback error: {exc}\", flush=True)\n        return False\n\n\ndef _run_ocrmypdf_cmd(base_cmd, in_pdf: Path, out_pdf: Path):\n    cmd = base_cmd + [\n        \"--output-type\", \"pdf\",\n        \"--skip-text\",\n        \"--deskew\",\n        \"--rotate-pages\",\n        \"--optimize\", \"0\",\n        \"--jobs\", str(CPU_JOBS),\n        \"-l\", OCR_LANG,\n        str(in_pdf),\n        str(out_pdf),\n    ]\n    return subprocess.run(cmd, capture_output=True, text=True, timeout=1800)\n\n\ndef _process_pdf_bytes(pdf_bytes: bytes, fname: str, info: dict, status_cb=None):\n    t0 = time.time()\n    print(f\"[OCR] Received '{fname}' ({len(pdf_bytes) / (1024 * 1024):.2f} MB) \u2014 running OCRmyPDF ({CPU_JOBS} cores)...\", flush=True)\n    with tempfile.TemporaryDirectory(prefix=\"forgeprep_ocr_\") as tmpdir:\n        in_pdf = Path(tmpdir) / \"input.pdf\"\n        out_pdf = Path(tmpdir) / \"output.pdf\"\n        in_pdf.write_bytes(pdf_bytes)\n\n        if status_cb:\n            status_cb(f\"Running OCRmyPDF ({CPU_JOBS} cores)...\")\n        proc = _run_ocrmypdf_cmd(info[\"ocrmypdf_cmd\"], in_pdf, out_pdf)\n\n        if proc.returncode not in (0, 6) or not out_pdf.exists():\n            rebuilt_pdf = Path(tmpdir) / \"rebuilt.pdf\"\n            print(f\"[OCR] Malformed PDF streams in '{fname}' \u2014 auto-repairing via pypdfium2 and retrying...\", flush=True)\n            if status_cb:\n                status_cb(\"Auto-repairing malformed PDF streams & running OCR...\")\n            if _rebuild_clean_pdf_with_pypdfium2(in_pdf, rebuilt_pdf):\n                if out_pdf.exists():\n                    out_pdf.unlink()\n                proc = _run_ocrmypdf_cmd(info[\"ocrmypdf_cmd\"], rebuilt_pdf, out_pdf)\n\n        if proc.returncode not in (0, 6) or not out_pdf.exists():\n            err_tail = (proc.stderr or proc.stdout or \"Unknown OCRmyPDF error\").strip().splitlines()[-4:]\n            msg = \" | \".join(err_tail)\n            print(f\"[OCR] Failed for '{fname}': {msg}\", flush=True)\n            return None, 0.0, msg\n\n        out_bytes = out_pdf.read_bytes()\n        elapsed = time.time() - t0\n        print(f\"[OCR] Done '{fname}' in {elapsed:.1f}s ({len(out_bytes) / (1024 * 1024):.2f} MB)\", flush=True)\n        return out_bytes, elapsed, \"\"\n\n\n# In-memory async job store (cleaned up after retrieval or 20 min TTL)\nJOBS_LOCK = threading.Lock()\nJOBS = {}\nOCR_SEMAPHORE = threading.Semaphore(1)  # Serialize heavy multi-core OCR jobs so CPU doesn't thrash\n\n\ndef _cleanup_old_jobs():\n    now = time.time()\n    with JOBS_LOCK:\n        stale = [jid for jid, j in JOBS.items() if now - j.get(\"updated_at\", now) > 1200]\n        for jid in stale:\n            JOBS.pop(jid, None)\n\n\ndef _run_async_job(job_id: str, pdf_bytes: bytes, fname: str, info: dict):\n    def set_stage(msg):\n        with JOBS_LOCK:\n            if job_id in JOBS:\n                JOBS[job_id][\"stage\"] = msg\n                JOBS[job_id][\"updated_at\"] = time.time()\n\n    try:\n        with OCR_SEMAPHORE:\n            out_bytes, elapsed, err = _process_pdf_bytes(pdf_bytes, fname, info, status_cb=set_stage)\n        with JOBS_LOCK:\n            if job_id in JOBS:\n                if out_bytes is not None:\n                    JOBS[job_id][\"status\"] = \"done\"\n                    JOBS[job_id][\"result_bytes\"] = out_bytes\n                    JOBS[job_id][\"duration_sec\"] = round(elapsed, 1)\n                    JOBS[job_id][\"stage\"] = f\"Done in {elapsed:.1f}s\"\n                else:\n                    JOBS[job_id][\"status\"] = \"error\"\n                    JOBS[job_id][\"error\"] = err or \"OCRmyPDF failed\"\n                JOBS[job_id][\"updated_at\"] = time.time()\n    except Exception as exc:\n        with JOBS_LOCK:\n            if job_id in JOBS:\n                JOBS[job_id][\"status\"] = \"error\"\n                JOBS[job_id][\"error\"] = str(exc)\n                JOBS[job_id][\"updated_at\"] = time.time()\n\n\nclass OCRCompanionHandler(BaseHTTPRequestHandler):\n    protocol_version = \"HTTP/1.1\"\n\n    def _send_cors_headers(self):\n        origin = self.headers.get(\"Origin\") or \"*\"\n        self.send_header(\"Access-Control-Allow-Origin\", origin)\n        self.send_header(\"Vary\", \"Origin\")\n        self.send_header(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, X-Filename\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Access-Control-Expose-Headers\", \"X-OCR-Duration-Sec, X-OCR-Engine\")\n\n    def _send_json(self, code, payload):\n        body = json.dumps(payload).encode(\"utf-8\")\n        try:\n            self.send_response(code)\n            self._send_cors_headers()\n            self.send_header(\"Content-Type\", \"application/json; charset=utf-8\")\n            self.send_header(\"Content-Length\", str(len(body)))\n            self.end_headers()\n            self.wfile.write(body)\n        except (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):\n            pass\n\n    def _send_pdf(self, pdf_bytes: bytes, elapsed: float):\n        try:\n            self.send_response(200)\n            self._send_cors_headers()\n            self.send_header(\"Content-Type\", \"application/pdf\")\n            self.send_header(\"Content-Length\", str(len(pdf_bytes)))\n            self.send_header(\"X-OCR-Duration-Sec\", f\"{elapsed:.1f}\")\n            self.send_header(\"X-OCR-Engine\", \"ocrmypdf\")\n            self.end_headers()\n            self.wfile.write(pdf_bytes)\n        except (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):\n            print(\"[OCR] Client disconnected before PDF transfer finished.\", flush=True)\n\n    def do_OPTIONS(self):\n        try:\n            self.send_response(204)\n            self._send_cors_headers()\n            self.send_header(\"Content-Length\", \"0\")\n            self.end_headers()\n        except (ConnectionAbortedError, BrokenPipeError, ConnectionResetError):\n            pass\n\n    def do_GET(self):\n        path = self.path.rstrip(\"/\")\n        if path in (\"\", \"/health\"):\n            info = detect_engine()\n            info.pop(\"ocrmypdf_cmd\", None)\n            self._send_json(200, info)\n            return\n\n        if path.startswith(\"/ocr/status/\"):\n            job_id = path.split(\"/ocr/status/\", 1)[1]\n            with JOBS_LOCK:\n                j = JOBS.get(job_id)\n                if not j:\n                    self._send_json(404, {\"ok\": False, \"error\": \"Job not found\"})\n                    return\n                elapsed = round(time.time() - j[\"started_at\"], 1)\n                self._send_json(200, {\n                    \"ok\": True,\n                    \"job_id\": job_id,\n                    \"status\": j[\"status\"],\n                    \"stage\": j.get(\"stage\", \"\"),\n                    \"elapsed_sec\": elapsed,\n                    \"duration_sec\": j.get(\"duration_sec\", 0),\n                    \"error\": j.get(\"error\", \"\"),\n                })\n            return\n\n        if path.startswith(\"/ocr/result/\"):\n            job_id = path.split(\"/ocr/result/\", 1)[1]\n            with JOBS_LOCK:\n                j = JOBS.get(job_id)\n                if not j or j.get(\"status\") != \"done\" or not j.get(\"result_bytes\"):\n                    self._send_json(404, {\"ok\": False, \"error\": \"Result not ready or expired\"})\n                    return\n                out_bytes = j[\"result_bytes\"]\n                dur = j.get(\"duration_sec\", 0.0)\n                JOBS.pop(job_id, None)\n            self._send_pdf(out_bytes, dur)\n            return\n\n        self._send_json(404, {\"ok\": False, \"error\": \"Not found\"})\n\n    def do_POST(self):\n        path = self.path.rstrip(\"/\")\n        if path not in (\"/ocr\", \"/ocr/start\"):\n            self._send_json(404, {\"ok\": False, \"error\": \"Use POST /ocr/start or POST /ocr\"})\n            return\n\n        info = detect_engine()\n        if not info[\"ok\"]:\n            missing = []\n            if not info[\"ocrmypdf\"]:\n                missing.append(\"ocrmypdf (python -m pip install ocrmypdf)\")\n            if not info[\"tesseract\"]:\n                missing.append(\"Tesseract OCR (winget install UB-Mannheim.TesseractOCR)\")\n            self._send_json(503, {\"ok\": False, \"error\": \"Missing local dependency: \" + \", \".join(missing)})\n            return\n\n        try:\n            content_length = int(self.headers.get(\"Content-Length\", \"0\"))\n        except ValueError:\n            content_length = 0\n        if content_length <= 0:\n            self._send_json(400, {\"ok\": False, \"error\": \"Empty request body \u2014 send raw PDF bytes.\"})\n            return\n\n        pdf_bytes = self.rfile.read(content_length)\n        fname = urllib.parse.unquote(self.headers.get(\"X-Filename\", \"scanned.pdf\"))\n\n        if path == \"/ocr/start\":\n            _cleanup_old_jobs()\n            job_id = uuid.uuid4().hex[:12]\n            now = time.time()\n            with JOBS_LOCK:\n                JOBS[job_id] = {\n                    \"status\": \"running\",\n                    \"stage\": f\"Queued for OCRmyPDF ({CPU_JOBS} cores)...\",\n                    \"started_at\": now,\n                    \"updated_at\": now,\n                    \"result_bytes\": None,\n                    \"duration_sec\": 0.0,\n                    \"error\": \"\",\n                }\n            t = threading.Thread(target=_run_async_job, args=(job_id, pdf_bytes, fname, info), daemon=True)\n            t.start()\n            self._send_json(202, {\"ok\": True, \"job_id\": job_id})\n            return\n\n        # Legacy synchronous POST /ocr\n        with OCR_SEMAPHORE:\n            out_bytes, elapsed, err = _process_pdf_bytes(pdf_bytes, fname, info)\n        if out_bytes is None:\n            self._send_json(500, {\"ok\": False, \"error\": err or \"OCRmyPDF failed\"})\n            return\n        self._send_pdf(out_bytes, elapsed)\n\n    def log_message(self, fmt, *args):\n        pass\n\n\ndef main():\n    print(\"Checking OCRmyPDF and Tesseract (one-time startup check)...\", flush=True)\n    info = detect_engine(force=True)\n    print(\"=\" * 62)\n    print(\"  ForgePrep Local OCR Companion v1.3 (Async Timeout-Free)\")\n    print(f\"  Listening on: http://{HOST}:{PORT}\")\n    print(f\"  CPU Workers : {CPU_JOBS} cores | Language: {OCR_LANG}\")\n    print(f\"  OCRmyPDF    : {'OK' if info['ocrmypdf'] else 'NOT FOUND (run: python -m pip install ocrmypdf)'}\")\n    print(f\"  Tesseract   : {'OK' if info['tesseract'] else 'NOT FOUND (run: winget install UB-Mannheim.TesseractOCR)'}\")\n    print(\"=\" * 62)\n    print(\"Keep this window open while processing scanned PDFs in ForgePrep.\")\n    print(\"Press Ctrl+C to stop.\\n\", flush=True)\n\n    server = ThreadingHTTPServer((HOST, PORT), OCRCompanionHandler)\n    try:\n        server.serve_forever()\n    except KeyboardInterrupt:\n        print(\"\\nStopped ForgePrep Local OCR Companion.\")\n        server.server_close()\n\n\nif __name__ == \"__main__\":\n    main()\n";
         const LOCAL_OCR_BAT_CONTENT = "@echo off\ntitle ForgePrep Local OCR Companion\necho ============================================================\necho   ForgePrep Local OCR Companion Launcher\necho ============================================================\necho.\n\nwhere python >nul 2>nul\nif errorlevel 1 (\n  echo [ERROR] Python 3 was not found in PATH.\n  echo Install Python 3 from https://www.python.org/downloads/ and check \"Add Python to PATH\".\n  pause\n  exit /b 1\n)\n\npython -m ocrmypdf --version >nul 2>nul\nif errorlevel 1 (\n  echo [INFO] OCRmyPDF not found. Installing via pip...\n  python -m pip install --upgrade ocrmypdf\n  if errorlevel 1 (\n    echo [ERROR] Could not install ocrmypdf automatically. Run: pip install ocrmypdf\n    pause\n    exit /b 1\n  )\n)\n\nwhere tesseract >nul 2>nul\nif errorlevel 1 (\n  if exist \"C:\\Program Files\\Tesseract-OCR\\tesseract.exe\" (\n    set \"PATH=%PATH%;C:\\Program Files\\Tesseract-OCR\"\n  ) else (\n    echo [WARN] Tesseract OCR was not found in PATH.\n    echo Run in PowerShell: winget install UB-Mannheim.TesseractOCR\n    echo Then reopen this script.\n    echo.\n  )\n)\n\npython \"%~dp0forgeprep_ocr_companion.py\"\npause\n";
         document.getElementById('guide-dl-py-btn')?.addEventListener('click', () => triggerTextDownload('forgeprep_ocr_companion.py', LOCAL_OCR_PY_CONTENT));
         document.getElementById('guide-dl-bat-btn')?.addEventListener('click', () => triggerTextDownload('start_ocr_companion.bat', LOCAL_OCR_BAT_CONTENT));
@@ -24198,7 +24547,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (addedPdfs > 0) state.storedPdfs = await idbGetAll('pdfs');
         }
 
-        const existingMap = new Map(state.questions.map((q) => [q.id, q]));
+        const existingMap = opts?.existingMap instanceof Map ? opts.existingMap : new Map(state.questions.map((q) => [q.id, q]));
         for (const inc of (parsed.questions || [])) {
           if (!inc || !inc.id || (!inc.text && !inc.imageDataUrl)) continue;
           const cur = existingMap.get(inc.id);
@@ -24260,10 +24609,50 @@ CRITICAL RULES FOR ZERO MISTAKES:
         return { addedQ, updatedQ, addedTests, addedPdfs };
       }
 
-      const STREAM_CHUNK_SIZE = 32 * 1024; // 32KB safe WebRTC chunk
-      const MAX_BUFFERED_BYTES = 256 * 1024; // 256KB backpressure ceiling
+      const STREAM_CHUNK_SIZE = 16 * 1024; // 16KB universal WebRTC SCTP safe chunk
+      const MAX_BUFFERED_BYTES = 128 * 1024; // 128KB backpressure ceiling
       const BATCH_MAX_QS = 4; // Commit every 4 Qs straight to IndexedDB so mobile RAM stays tiny (<10 MB)
       const BATCH_MAX_CHARS = 1200 * 1024; // ~1.2 MB max JSON string per micro-batch
+
+      async function sendP2PControl(conn, obj) {
+        const json = JSON.stringify(obj);
+        if (json.length <= 20000) {
+          conn.send(obj);
+          return;
+        }
+        const msgId = `ctrl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const total = Math.ceil(json.length / STREAM_CHUNK_SIZE);
+        for (let i = 0; i < total; i++) {
+          if (!conn.open) throw new Error('Connection closed while sending manifest');
+          await waitForDataChannelDrain(conn);
+          conn.send({ type: 'ctrl_chunk', msgId, idx: i, total, data: json.slice(i * STREAM_CHUNK_SIZE, (i + 1) * STREAM_CHUNK_SIZE) });
+          if (i % 6 === 0) await bgYield();
+        }
+      }
+
+      function createCtrlChunkHandler(onFullMessage) {
+        const pendingCtrl = new Map();
+        return async (rawMsg) => {
+          if (rawMsg && rawMsg.type === 'ctrl_chunk') {
+            let entry = pendingCtrl.get(rawMsg.msgId);
+            if (!entry) {
+              entry = { parts: new Array(rawMsg.total), received: 0, total: rawMsg.total };
+              pendingCtrl.set(rawMsg.msgId, entry);
+            }
+            if (entry.parts[rawMsg.idx] === undefined) {
+              entry.parts[rawMsg.idx] = rawMsg.data;
+              entry.received++;
+            }
+            if (entry.received >= entry.total) {
+              pendingCtrl.delete(rawMsg.msgId);
+              const full = JSON.parse(entry.parts.join(''));
+              await onFullMessage(full);
+            }
+            return;
+          }
+          await onFullMessage(rawMsg);
+        };
+      }
 
       function buildLocalManifest(includePdfs = false) {
         const q = {};
@@ -24393,6 +24782,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       function createStreamReceiverState() {
         return {
           curBatch: null,
+          existingMap: new Map(state.questions.map((q) => [q.id, q])),
           stats: { addedQ: 0, updatedQ: 0, addedTests: 0, addedPdfs: 0 }
         };
       }
@@ -24428,7 +24818,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
           const parsed = JSON.parse(b.parts.join(''));
           b.parts = null; // Free chunk strings immediately
-          const st = await mergeIncomingSnapshot(parsed, { skipRefresh: true });
+          const st = await mergeIncomingSnapshot(parsed, { skipRefresh: true, existingMap: rxState.existingMap });
           rxState.stats.addedQ += st.addedQ;
           rxState.stats.updatedQ += st.updatedQ;
           rxState.stats.addedTests += st.addedTests;
@@ -24659,7 +25049,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
           pendingAcks.set(batchIdx, () => { clearTimeout(t); res(); });
         });
 
-        conn.on('data', async (msg) => {
+        conn.on('close', () => {
+          for (const rej of pendingAcks.values()) { try { rej(new Error('Connection closed')); } catch {} }
+          pendingAcks.clear();
+        });
+        conn.on('error', () => {
+          for (const rej of pendingAcks.values()) { try { rej(new Error('Connection error')); } catch {} }
+          pendingAcks.clear();
+        });
+        const onConnMsg = createCtrlChunkHandler(async (msg) => {
           if (!msg || typeof msg !== 'object') return;
 
           // 1. Pairing handshake
@@ -24696,7 +25094,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             }
             remoteManifest = msg.manifest || { q: {}, t: [], p: [] };
             syncIncludePdfs = !!msg.includePdfs || !!document.getElementById('p2p-include-pdfs')?.checked;
-            conn.send({ type: 'sync_manifest_v2', name: self.name, manifest: buildLocalManifest(syncIncludePdfs) });
+            await sendP2PControl(conn, { type: 'sync_manifest_v2', name: self.name, manifest: buildLocalManifest(syncIncludePdfs) });
             setProgressUI(true, `Syncing with ${authedPeer.name}...`, 8, 'Exchanged manifest — receiving only new/updated items...');
             return;
           }
@@ -24741,6 +25139,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             }
           }
         });
+        conn.on('data', onConnMsg);
       }
 
       async function pairWithCode(rawCode) {
@@ -24879,7 +25278,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           });
 
           const waitAck = (batchIdx) => new Promise((res, rej) => {
-            const t = setTimeout(() => { pendingAcks.delete(batchIdx); rej(new Error('Other device stopped responding')); }, 25000);
+            const t = setTimeout(() => { pendingAcks.delete(batchIdx); rej(new Error('Other device stopped responding')); }, 45000);
             pendingAcks.set(batchIdx, () => { clearTimeout(t); res(); });
           });
 
@@ -24917,19 +25316,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
             finish(false);
           }, 18000);
 
-          conn.on('open', () => {
-            conn.send({
-              type: 'sync_hello_v2',
-              peerId: self.peerId,
-              name: self.name,
-              targetSecret: dev.secret,
-              senderSecret: self.secret,
-              includePdfs,
-              manifest: buildLocalManifest(includePdfs)
-            });
+          conn.on('open', async () => {
+            try {
+              await sendP2PControl(conn, {
+                type: 'sync_hello_v2',
+                peerId: self.peerId,
+                name: self.name,
+                targetSecret: dev.secret,
+                senderSecret: self.secret,
+                includePdfs,
+                manifest: buildLocalManifest(includePdfs)
+              });
+            } catch (err) {
+              setProgressUI(false);
+              showToast('Sync handshake failed: ' + err.message, 'error');
+              finish(false);
+            }
           });
 
-          conn.on('data', async (msg) => {
+          const onSyncData = createCtrlChunkHandler(async (msg) => {
             if (!msg || typeof msg !== 'object') return;
             if (msg.type === 'auth_error') {
               setProgressUI(false);
@@ -24981,6 +25386,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               finish(true);
             }
           });
+          conn.on('data', onSyncData);
 
           conn.on('close', () => {
             if (!done) {
@@ -25336,11 +25742,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       async function detectIfPdfNeedsLocalOcr(pdfDoc) {
         if (!pdfDoc || !pdfDoc.numPages) return false;
         const totalPages = pdfDoc.numPages;
-        const samplePages = [];
-        const step = Math.max(1, Math.floor(totalPages / 8));
-        for (let p = 1; p <= totalPages && samplePages.length < 8; p += step) samplePages.push(p);
-        if (!samplePages.includes(totalPages) && samplePages.length < 8) samplePages.push(totalPages);
-        for (const pNum of samplePages) {
+        for (let pNum = 1; pNum <= totalPages; pNum++) {
           try {
             const page = await pdfDoc.getPage(pNum);
             const tc = await page.getTextContent();
@@ -25353,6 +25755,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           } catch {
             return true;
           }
+          if (pNum % 16 === 0) await bgYield();
         }
         return false;
       }
@@ -26053,6 +26456,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             renderQueueList();
             setQueueProgress(true, `Processing ${doneCount + 1}/${totalCount}: ${item.name}`, (doneCount / totalCount) * 100, 'Loading PDF into memory...');
 
+            window.efPipelineLog?.(item.name, 'batch_item_start', `Processing ${doneCount + 1}/${totalCount} (${item.sizeMb || '?'} MB)`, 'info', { soln: item.solnName || '' });
             try {
               state.batchSourceFiles.set(item.name, {
                 qFile: item.file,
@@ -26070,9 +26474,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   setQueueProgress(true, `Local OCR ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.12) / totalCount) * 100, 'Sending scanned PDF to Local OCR Companion...');
                   item.statusLabel = 'Local OCR...';
                   renderQueueList();
-                  const ocrRes = await runLocalOcrCompanion(u8, item.name);
+                  const ocrRes = await runLocalOcrCompanion(u8, item.name, (msg) => setQueueProgress(true, `Local OCR ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + 0.16) / totalCount) * 100, msg));
                   if (ocrRes.ok && ocrRes.bytes?.length) {
                     localOcrUsedCount++;
+                    window.efPipelineLog?.(item.name, 'local_ocr_q', `Local OCR succeeded (${(ocrRes.bytes.length / (1024 * 1024)).toFixed(2)} MB)`, 'info');
                     window._efSkipBrowserOcrForCurrentDoc = true;
                     await loadPdfBytesIntoSlot(ocrRes.bytes, item.name, 'questions');
                   } else if (isScannedImageOnly) {
@@ -26110,11 +26515,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
                     const solnHasScanned = await detectIfPdfNeedsLocalOcr(state.docs.solutions.pdfDoc);
                     if (solnHasScanned && await ensureLocalOcrReady()) {
                       setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.05) / totalCount) * 100, `Local OCR on ${sf.name}...`);
-                      const sOcr = await runLocalOcrCompanion(solU8, sf.name);
+                      const sOcr = await runLocalOcrCompanion(solU8, sf.name, (msg) => setQueueProgress(true, `Local OCR Soln ${si + 1}/${pairedSolns.length} (${doneCount + 1}/${totalCount})`, ((doneCount + frac - 0.04) / totalCount) * 100, `${sf.name}: ${msg}`));
                       if (sOcr.ok && sOcr.bytes?.length) {
                         localOcrUsedCount++;
+                        window.efPipelineLog?.(sf.name, 'local_ocr_soln', `Local OCR on solution PDF succeeded`, 'info');
                         window._efSkipBrowserOcrForCurrentDoc = true;
                         await loadPdfBytesIntoSlot(sOcr.bytes, sf.name, 'solutions');
+                      } else {
+                        window.efPipelineLog?.(sf.name, 'local_ocr_soln_fail', `Local OCR on solution PDF failed: ${sOcr.error || 'unknown'}`, 'warn');
                       }
                     }
                     await runAutoOfflineSolutionMatch({ closeModal: false, quietIfNone: true });
@@ -26128,6 +26536,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 subject: item.manualSubject || '',
                 chapter: item.manualChapter || ''
               });
+              window.efPipelineLog?.(item.name, 'batch_item_done', `Saved=${res.savedCount}, Faults=${res.skippedCount}, Dupes=${res.duplicateCount || 0}, Tests=${res.testsCreated || 0}`, res.skippedCount > 0 ? 'warn' : 'info');
               const dupCnt = res.duplicateCount || 0;
               totalDuplicatesSkipped += dupCnt;
               const dupTag = dupCnt > 0 ? ` • ${dupCnt} dupe${dupCnt === 1 ? '' : 's'} skipped` : '';
@@ -26150,6 +26559,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               item.status = 'error';
               item.statusLabel = 'Failed';
               item.note = err?.message || 'Error';
+              window.efPipelineLog?.(item.name, 'batch_item_error', err?.message || String(err), 'error');
             } finally {
               await releaseCurrentPdfMemory();
             }
