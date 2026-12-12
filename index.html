@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.65</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.67</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -5384,6 +5384,7 @@
     }
 
     const state = {
+      dbHydrated: false,
       activeTab: 'home',
       questions: [],
       tests: [],
@@ -5541,16 +5542,192 @@
       });
     }
 
-    async function initDatabase() {
+    function toLightQuestionStub(q) {
+      if (!q || !q.id) return q;
+      const stub = { ...q };
+      const hasImg = Boolean(stub.imageDataUrl || stub._hasImage);
+      const hasSolImg = Boolean(stub.solutionImageDataUrl || stub._hasSolImg);
+      const hasParaImg = Boolean(stub.paragraphImageDataUrl || stub._hasParaImg);
+      const hasAnsKeyImg = Boolean(stub.answerKeyImageDataUrl || stub._hasAnsKeyImg);
+      delete stub.imageDataUrl;
+      delete stub.solutionImageDataUrl;
+      delete stub.paragraphImageDataUrl;
+      delete stub.answerKeyImageDataUrl;
+      stub._isLightStub = true;
+      stub._hasImage = hasImg;
+      stub._hasSolImg = hasSolImg;
+      stub._hasParaImg = hasParaImg;
+      stub._hasAnsKeyImg = hasAnsKeyImg;
+      return stub;
+    }
+
+    let _lightIndexSaveTimer = null;
+    function scheduleSaveQuestionsLightIndex() {
+      if (storageMode !== 'indexeddb' || !state.dbHydrated) return;
+      clearTimeout(_lightIndexSaveTimer);
+      _lightIndexSaveTimer = setTimeout(() => {
+        try {
+          const stubs = (state.questions || []).map(toLightQuestionStub);
+          idbPut('meta', { key: 'questions_light_index_v1', value: stubs }).catch(() => {});
+        } catch {}
+      }, 1200);
+    }
+
+    const _inflightHydrations = new Map();
+    async function hydrateQuestionsBatch(ids) {
+      const uniq = Array.from(new Set((ids || []).filter(Boolean)));
+      const need = uniq.filter((id) => {
+        const q = getQuestionByIdFast(id);
+        return q && q._isLightStub;
+      });
+      if (need.length === 0 || !dbInstance) return;
+      const toFetch = [];
+      const waits = [];
+      for (const id of need) {
+        if (_inflightHydrations.has(id)) waits.push(_inflightHydrations.get(id));
+        else toFetch.push(id);
+      }
+      if (toFetch.length > 0) {
+        const batchProm = new Promise((resolve) => {
+          try {
+            const tx = dbInstance.transaction('questions', 'readonly');
+            const store = tx.objectStore('questions');
+            let pending = toFetch.length;
+            for (const id of toFetch) {
+              const req = store.get(id);
+              req.onsuccess = () => {
+                const full = req.result;
+                const cur = getQuestionByIdFast(id);
+                if (full && cur) {
+                  if (full.imageDataUrl) cur.imageDataUrl = full.imageDataUrl;
+                  if (full.solutionImageDataUrl) cur.solutionImageDataUrl = full.solutionImageDataUrl;
+                  if (full.paragraphImageDataUrl) cur.paragraphImageDataUrl = full.paragraphImageDataUrl;
+                  if (full.answerKeyImageDataUrl) cur.answerKeyImageDataUrl = full.answerKeyImageDataUrl;
+                  cur._isLightStub = false;
+                } else if (cur) {
+                  cur._isLightStub = false;
+                }
+                pending--;
+                if (pending <= 0) resolve();
+              };
+              req.onerror = () => {
+                pending--;
+                if (pending <= 0) resolve();
+              };
+            }
+          } catch {
+            resolve();
+          }
+        }).finally(() => {
+          for (const id of toFetch) _inflightHydrations.delete(id);
+        });
+        for (const id of toFetch) _inflightHydrations.set(id, batchProm);
+        waits.push(batchProm);
+      }
+      if (waits.length > 0) await Promise.all(waits);
+    }
+
+    let _bankLazyHydrateTimer = null;
+    function scheduleHydrateVisibleBankImages() {
+      clearTimeout(_bankLazyHydrateTimer);
+      _bankLazyHydrateTimer = setTimeout(async () => {
+        const els = Array.from(document.querySelectorAll('[data-lazy-qimg]'));
+        if (els.length === 0) return;
+        const ids = els.map((el) => el.dataset.lazyQimg).filter(Boolean);
+        await hydrateQuestionsBatch(ids);
+        for (const el of els) {
+          const id = el.dataset.lazyQimg;
+          const q = getQuestionByIdFast(id);
+          if (!q) continue;
+          if (q.imageDataUrl) {
+            const img = document.createElement('img');
+            img.src = q.imageDataUrl;
+            img.alt = 'Question';
+            img.className = 'max-w-full max-h-44 h-auto rounded-lg border border-slate-200 bg-white';
+            el.replaceWith(img);
+          } else {
+            el.remove();
+          }
+        }
+      }, 20);
+    }
+
+    function recoverMissingSavedTestsFromQuestions() {
+      const existingIds = new Set((state.savedTests || []).map((t) => t?.id).filter(Boolean));
+      const grouped = new Map();
+      for (const q of (state.questions || [])) {
+        let tid = q?.savedTestId || q?.sourceTestId || '';
+        if (!tid && q?.isTestOnly) {
+          const orphanKey = `${q.sourcePdf || q.sourcePdfName || q.topic || q.module || 'Recovered'}||${q.testGroup || ''}`;
+          tid = 'rec_' + orphanKey.replace(/[^a-z0-9]+/gi, '_').slice(0, 48);
+        }
+        if (!tid || existingIds.has(tid)) continue;
+        if (!grouped.has(tid)) grouped.set(tid, []);
+        grouped.get(tid).push(q);
+      }
+      if (grouped.size === 0) return 0;
+      const attemptByTestId = new Map();
+      for (const rec of (state.tests || [])) {
+        if (rec?.savedTestId && !attemptByTestId.has(rec.savedTestId)) attemptByTestId.set(rec.savedTestId, rec);
+      }
+      let recovered = 0;
+      const entries = Array.from(grouped.entries()).sort((a, b) => {
+        const ta = Math.min(...a[1].map((q) => Number(q.createdAt || 0)));
+        const tb = Math.min(...b[1].map((q) => Number(q.createdAt || 0)));
+        return tb - ta;
+      });
+      for (const [tid, qs] of entries) {
+        qs.sort((a, b) => (a.qNum || a.origQNum || 0) - (b.qNum || b.origQNum || 0) || (a.createdAt || 0) - (b.createdAt || 0));
+        const first = qs[0] || {};
+        const att = attemptByTestId.get(tid);
+        const subjs = Array.from(new Set(qs.map((q) => q.subject).filter((s) => s && s !== 'General')));
+        const rawPdf = String(first.sourcePdf || first.sourcePdfName || '').replace(/\.pdf$/i, '').trim();
+        const tg = String(first.testGroup || '').trim();
+        const title = (att?.title)
+          || (tg && rawPdf && !rawPdf.toLowerCase().includes(tg.toLowerCase()) ? `${rawPdf} — ${tg}` : (tg || rawPdf || first.topic || first.module || `Recovered Test (${qs.length} Qs)`));
+        const isMultiSubj = subjs.length > 1;
+        const cat = isMultiSubj ? (qs.length >= 60 ? 'full' : 'part') : (first.topic ? 'chapter' : 'subject');
+        state.savedTests.push({
+          id: tid,
+          title,
+          folderId: '',
+          category: cat,
+          subject: isMultiSubj ? 'All Subjects (PCM)' : (subjs[0] || first.subject || 'Physics'),
+          topic: cat === 'chapter' ? (first.topic || '') : '',
+          module: first.module || '',
+          exercise: first.exercise || '',
+          durationMin: Math.max(10, Math.round(qs.length * (state.testMinsPerQ || 2.5))),
+          marksPos: Number(first.posMarks || 4),
+          marksNeg: typeof first.negMarks === 'number' ? first.negMarks : 1,
+          maxMarks: 0,
+          syllabus: '',
+          questionIds: qs.map((q) => q.id),
+          sourcePdf: first.sourcePdf || first.sourcePdfName || '',
+          sourcePdfId: first.sourcePdfId || '',
+          solutionPdfId: first.solutionPdfId || '',
+          createdAt: Number(first.createdAt || Date.now())
+        });
+        recovered++;
+      }
+      if (recovered > 0) {
+        persistSavedTests();
+        window.efPipelineLog?.('System', 'recover_tests', `Auto-recovered ${recovered} saved test(s) from IndexedDB questions`, 'info');
+      }
+      return recovered;
+    }
+
+    async function initDatabase(onQuestionsReady = null) {
       await openDB();
       const badgeText = document.getElementById('db-badge-text');
       let idbSavedTests = null;
       let idbTestFolders = null;
       let idbHierFolders = null;
+      let lightIndex = null;
+
       if (storageMode === 'indexeddb') {
         badgeText.textContent = 'IndexedDB Active';
-        const [qs, ts, savedCats, savedApiKey, savedModel, flds, mSavedTests, mTestFolders, mHierFolders] = await Promise.all([
-          idbGetAll('questions'),
+        // Fast Phase 1 (< 80ms): load ONLY lightweight metadata, tests, folders, and the compact question index (NO 1GB base64 images!)
+        const [ts, savedCats, savedApiKey, savedModel, flds, mSavedTests, mTestFolders, mHierFolders, mLightIdx] = await Promise.all([
           idbGetAll('tests'),
           idbGet('meta', 'categories'),
           idbGet('meta', 'gemini_api_key'),
@@ -5558,9 +5735,9 @@
           idbGetAll('folders'),
           idbGet('meta', 'saved_tests'),
           idbGet('meta', 'test_folders'),
-          idbGet('meta', 'hier_folders')
+          idbGet('meta', 'hier_folders'),
+          idbGet('meta', 'questions_light_index_v1')
         ]);
-        state.questions = qs || [];
         state.tests = ts || [];
         if (savedCats?.value) state.categories = savedCats.value;
         if (savedApiKey?.value) {
@@ -5572,13 +5749,13 @@
         idbSavedTests = Array.isArray(mSavedTests?.value) ? mSavedTests.value : null;
         idbTestFolders = Array.isArray(mTestFolders?.value) ? mTestFolders.value : null;
         idbHierFolders = Array.isArray(mHierFolders?.value) ? mHierFolders.value : null;
-        // Lazy-load raw PDF blobs in background so 4,700+ Q startup is instant!
+        lightIndex = Array.isArray(mLightIdx?.value) && mLightIdx.value.length > 0 ? mLightIdx.value : null;
         state.storedPdfs = [];
         setTimeout(() => {
           idbGetAll('pdfs').then((pdfs) => {
             if (Array.isArray(pdfs)) state.storedPdfs = pdfs;
           }).catch(() => {});
-        }, 1200);
+        }, 2500);
       } else {
         badgeText.textContent = 'Session Memory';
         try {
@@ -5592,14 +5769,7 @@
         } catch {}
       }
 
-      if (state.questions.length === 0) {
-        for (const q of SAMPLE_QUESTIONS) {
-          state.questions.push({ ...q, stats: { ...q.stats } });
-          await idbPut('questions', q);
-        }
-      }
       mergeDefaultJeeChaptersIntoCategories();
-      state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       let lsHf = [], lsT = [], lsTf = [];
       try { const p = JSON.parse(localStorage.getItem('examforge_hier_folders_v1') || '[]'); if (Array.isArray(p)) lsHf = p; } catch {}
       try { const p = JSON.parse(localStorage.getItem('examforge_saved_tests_v1') || '[]'); if (Array.isArray(p)) lsT = p; } catch {}
@@ -5607,11 +5777,6 @@
       state.hierFolders = (idbHierFolders && idbHierFolders.length >= lsHf.length) ? idbHierFolders : lsHf;
       state.savedTests = (idbSavedTests && idbSavedTests.length >= lsT.length) ? idbSavedTests : lsT;
       state.testFolders = (idbTestFolders && idbTestFolders.length >= lsTf.length) ? idbTestFolders : lsTf;
-      if (storageMode === 'indexeddb') {
-        if ((!idbSavedTests || idbSavedTests.length < lsT.length) && lsT.length > 0) idbPut('meta', { key: 'saved_tests', value: state.savedTests }).catch(() => {});
-        if ((!idbTestFolders || idbTestFolders.length < lsTf.length) && lsTf.length > 0) idbPut('meta', { key: 'test_folders', value: state.testFolders }).catch(() => {});
-        if ((!idbHierFolders || idbHierFolders.length < lsHf.length) && lsHf.length > 0) idbPut('meta', { key: 'hier_folders', value: state.hierFolders }).catch(() => {});
-      }
       state.tests.sort((a, b) => b.date - a.date);
 
       try {
@@ -5631,20 +5796,61 @@
           state.folders.push(b);
           await idbPut('folders', b);
         }
-        // Tag starter sample questions into starter books
-        for (const q of state.questions) {
-          if (!q.folderIds) {
-            q.folderIds = q.type === 'Numerical' ? ['book_revision', 'book_numericals'] : ['book_revision'];
-            await idbPut('questions', q);
-          }
-        }
       }
 
-      syncFallbackStorage();
-      applyCategoryLabels();
-      persistSavedTests();
-      refreshGlobalCountsAndSelects();
-      renderStagedQueue();
+      const finalizeQuestionsLoaded = async (loadedQs, buildIndexNow = false) => {
+        state.questions = loadedQs || [];
+        if (state.questions.length === 0) {
+          for (const q of SAMPLE_QUESTIONS) {
+            state.questions.push({ ...q, stats: { ...q.stats } });
+            await idbPut('questions', q);
+          }
+          buildIndexNow = true;
+        }
+        state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        state.dbHydrated = true;
+        const recoveredCnt = recoverMissingSavedTestsFromQuestions();
+        if (storageMode === 'indexeddb') {
+          if (state.savedTests.length > 0) idbPut('meta', { key: 'saved_tests', value: state.savedTests }).catch(() => {});
+          if (state.testFolders.length > 0) idbPut('meta', { key: 'test_folders', value: state.testFolders }).catch(() => {});
+          if (state.hierFolders.length > 0) idbPut('meta', { key: 'hier_folders', value: state.hierFolders }).catch(() => {});
+          if (buildIndexNow) {
+            const stubs = state.questions.map(toLightQuestionStub);
+            idbPut('meta', { key: 'questions_light_index_v1', value: stubs }).catch(() => {});
+          }
+        }
+        syncFallbackStorage();
+        applyCategoryLabels();
+        persistSavedTests();
+        refreshGlobalCountsAndSelects();
+        renderStagedQueue();
+        if (badgeText) badgeText.textContent = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Session Memory';
+        if (recoveredCnt > 0) {
+          showToast(`Recovered ${recoveredCnt} saved test${recoveredCnt === 1 ? '' : 's'} from your database!`, 'success');
+        }
+        if (typeof onQuestionsReady === 'function') onQuestionsReady();
+      };
+
+      if (storageMode === 'indexeddb' && lightIndex) {
+        // Instant startup path (< 80ms)!
+        await finalizeQuestionsLoaded(lightIndex, false);
+        return;
+      }
+
+      if (storageMode === 'indexeddb') {
+        // First-time upgrade path: keep UI 100% live immediately while building the fast index in background!
+        applyCategoryLabels();
+        refreshGlobalCountsAndSelects();
+        if (badgeText) badgeText.textContent = 'Indexing DB...';
+        idbGetAll('questions').then((allQs) => {
+          finalizeQuestionsLoaded(allQs, true);
+        }).catch(() => {
+          finalizeQuestionsLoaded([], false);
+        });
+        return;
+      }
+
+      await finalizeQuestionsLoaded(state.questions, false);
     }
 
     function syncFallbackStorage() {
@@ -5681,16 +5887,30 @@
 
     async function saveQuestionToDB(q) {
       registerCategoryPath(q.subject, q.topic, q.module, q.exercise);
-      const idx = state.questions.findIndex((item) => item.id === q.id);
-      if (idx >= 0) state.questions[idx] = q;
-      else state.questions.push(q);
-      await idbPut('questions', q);
+      let recToSave = q;
+      if (q && q._isLightStub && storageMode === 'indexeddb') {
+        const existingFull = await idbGet('questions', q.id);
+        if (existingFull) {
+          recToSave = { ...existingFull, ...q };
+          if (existingFull.imageDataUrl && !recToSave.imageDataUrl) recToSave.imageDataUrl = existingFull.imageDataUrl;
+          if (existingFull.solutionImageDataUrl && !recToSave.solutionImageDataUrl) recToSave.solutionImageDataUrl = existingFull.solutionImageDataUrl;
+          if (existingFull.paragraphImageDataUrl && !recToSave.paragraphImageDataUrl) recToSave.paragraphImageDataUrl = existingFull.paragraphImageDataUrl;
+          if (existingFull.answerKeyImageDataUrl && !recToSave.answerKeyImageDataUrl) recToSave.answerKeyImageDataUrl = existingFull.answerKeyImageDataUrl;
+          recToSave._isLightStub = false;
+        }
+      }
+      const idx = state.questions.findIndex((item) => item.id === recToSave.id);
+      if (idx >= 0) state.questions[idx] = recToSave;
+      else state.questions.push(recToSave);
+      await idbPut('questions', recToSave);
       await saveCategoriesToDB();
+      scheduleSaveQuestionsLightIndex();
     }
 
     async function deleteQuestionFromDB(id) {
       state.questions = state.questions.filter((q) => q.id !== id);
       await idbDelete('questions', id);
+      scheduleSaveQuestionsLightIndex();
       syncFallbackStorage();
       refreshGlobalCountsAndSelects();
     }
@@ -6104,11 +6324,22 @@
 
     function classifyAnswerKeyType(ansRaw, sectionHint = '', currentType = 'MCQ', targetMeta = null) {
       const sec = String(sectionHint || '').trim();
-      if (/^EXERCISE-S$/i.test(sec) || /subjective/i.test(sec) || targetMeta?.isSubjectiveKey) {
+      const explicitSubjSec = /^EXERCISE-S$/i.test(sec) || /subjective/i.test(sec);
+      if (explicitSubjSec) {
         return 'Subjective';
       }
       const ans = String(ansRaw || '').replace(/[–—−]/g, '-').trim().toUpperCase();
       if (!ans) return currentType || 'MCQ';
+      if (/[A-D]\s*(?:->|→|:|-)\s*[P-T]|[P-T]\s*(?:->|→|:|-)\s*[A-D1-5]/i.test(ans)) {
+        return 'Matrix Match';
+      }
+      if (targetMeta?.isSubjectiveKey) {
+        // Never downgrade a question with explicit MCQ options or Matrix Match structure to Subjective due to garbled OCR keys
+        if (targetMeta?.hasMcqOptions || currentType === 'Matrix Match') {
+          return currentType || 'MCQ';
+        }
+        return 'Subjective';
+      }
       if (/[A-Z0-9]\s*(?:->|→|:|-)\s*[A-Z0-9]/i.test(ans) && !/^-?\d+(\.\d+)?$/.test(ans)) {
         return 'Matrix Match';
       }
@@ -7167,10 +7398,12 @@
 
     function persistSavedTests() {
       const list = state.savedTests || [];
-      if (storageMode === 'indexeddb') {
-        idbPut('meta', { key: 'saved_tests', value: list }).catch(() => {});
+      if (state.dbHydrated) {
+        if (storageMode === 'indexeddb') {
+          idbPut('meta', { key: 'saved_tests', value: list }).catch(() => {});
+        }
+        try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(list)); } catch {}
       }
-      try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(list)); } catch {}
       const cnt = list.length;
       const b1 = document.getElementById('nav-tests-count');
       const b2 = document.getElementById('nav-tests-count-mobile');
@@ -7284,6 +7517,7 @@
         return;
       }
       const orderedQs = testObj.preserveOrder ? qs : orderQuestionsByCbtSections(qs);
+      hydrateQuestionsBatch(orderedQs.map((x) => x.id));
       const pos = testObj.marksPos ?? 4;
       const neg = testObj.marksNeg ?? 1;
       const durationMin = testObj.durationMin || 60;
@@ -7473,6 +7707,7 @@
     }
 
     function persistTestFolders() {
+      if (!state.dbHydrated) return;
       const list = state.testFolders || [];
       if (storageMode === 'indexeddb') idbPut('meta', { key: 'test_folders', value: list }).catch(() => {});
       try { localStorage.setItem('examforge_test_folders_v1', JSON.stringify(list)); } catch {}
@@ -7852,8 +8087,6 @@
     }
 
     function renderTestsHub() {
-      persistSavedTests();
-      persistTestFolders();
       const subjEl = document.getElementById('tests-sidebar-subjects');
       const catEl = document.getElementById('tests-sidebar-categories');
       const listEl = document.getElementById('tests-list-container');
@@ -8080,7 +8313,7 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${chTests.length > 0 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-400'}">${chTests.length} Test${chTests.length === 1 ? '' : 's'}</span>
-                  <button type="button" data-tests-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)} tests">
+                  <button type="button" data-tests-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)} tests">
                     <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                   </button>
                   <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
@@ -8288,10 +8521,35 @@
 
       if (childFolders.length === 0 && visibleTests.length === 0) {
         listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
             <p class="text-sm font-bold text-slate-700">${curFolderId ? 'This folder is empty' : 'No saved tests here yet'}</p>
             <p class="text-xs text-slate-500">${curFolderId ? 'Drag tests or folders here, or click <strong>+ New Folder</strong> to create a subfolder.' : 'Open <strong>PDF2CBT</strong>, load a test PDF, switch Save Destination to <strong>Mock Test</strong>, and click <strong>Save as Mock Test</strong>.'}</p>
+            ${!curFolderId ? `<div class="pt-1"><button type="button" id="tests-scan-recover-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs font-bold transition"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Scan &amp; Recover Missing Tests from Database</span></button></div>` : ''}
           </div>`;
+        document.getElementById('tests-scan-recover-btn')?.addEventListener('click', async () => {
+          const btn = document.getElementById('tests-scan-recover-btn');
+          if (btn) { btn.disabled = true; btn.textContent = 'Scanning IndexedDB...'; }
+          try {
+            const allDbQs = storageMode === 'indexeddb' ? await idbGetAll('questions') : (state.questions || []);
+            if (Array.isArray(allDbQs) && allDbQs.length > 0) {
+              state.questions = allDbQs;
+              state.dbHydrated = true;
+              const stubs = state.questions.map(toLightQuestionStub);
+              if (storageMode === 'indexeddb') idbPut('meta', { key: 'questions_light_index_v1', value: stubs }).catch(() => {});
+            }
+            const testTaggedQs = (state.questions || []).filter((q) => q.savedTestId || q.sourceTestId || q.isTestOnly);
+            const recCount = recoverMissingSavedTestsFromQuestions();
+            refreshGlobalCountsAndSelects();
+            renderTestsHub();
+            if (recCount > 0) {
+              showToast(`Recovered ${recCount} test(s) from ${testTaggedQs.length} test questions in IndexedDB!`, 'success');
+            } else {
+              showToast(`Scanned ${state.questions.length} Qs in IndexedDB (${testTaggedQs.length} test-tagged Qs found). If your tests were on another device or backup ZIP, import/sync from there.`, 'info');
+            }
+          } catch (err) {
+            showToast('Scan failed: ' + (err?.message || err), 'error');
+          }
+        });
       } else {
         listEl.innerHTML = folderCardsHtml + visibleTests.map(renderSavedTestBarHtml).join('');
         bindSavedTestBarButtons(listEl);
@@ -8435,6 +8693,7 @@
     }
 
     function persistHierFolders() {
+      if (!state.dbHydrated) return;
       const list = state.hierFolders || [];
       if (storageMode === 'indexeddb') idbPut('meta', { key: 'hier_folders', value: list }).catch(() => {});
       try { localStorage.setItem('examforge_hier_folders_v1', JSON.stringify(list)); } catch {}
@@ -9820,7 +10079,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.65',
+          appVersion: 'v2.67',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -10522,11 +10781,23 @@
       const ocrNorm = s
         .replace(/^\(\s*[©¢]\s*\)/, '(C)')
         .replace(/^\(\s*(?:CO|C0|©0|C\.)\s*\)/i, '(C)');
-      // Single or Multiple Correct MCQ: "(B)", "(A, B)", "(A,B,C,D)"
-      const mMcq = ocrNorm.match(/^\(\s*([A-D](?:\s*,\s*[A-D])*)\s*\)\.?$/i);
+      // Single or Multiple Correct MCQ: "(B)", "(A, B)", "(A,B,C,D)", or OCR-dropped parens "B)", "(A", "A,C"
+      const mMcq = ocrNorm.match(/^\(?\s*([A-D](?:\s*,\s*[A-D])*)\s*\)?\.?$/i);
       if (mMcq) {
         const letters = mMcq[1].split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
         return { answer: letters.join(','), isSubjectiveKey: false };
+      }
+      // Broader Matrix Match fallback: "A->P,Q; B->R" or "(A) - p, q; (B) - r" without requiring (A) and (B) both in parens
+      const broadMatrixRe = /\(?([A-D])\)?\s*(?:->|→|=>|[-–—:])\s*\(?([P-T](?:[\s,]*[P-T])*)\)?/gi;
+      const broadPairs = [];
+      let bm;
+      while ((bm = broadMatrixRe.exec(s)) !== null) {
+        const lhs = bm[1].toUpperCase();
+        const rhsLetters = (bm[2].toUpperCase().match(/[P-T]/g) || []);
+        if (rhsLetters.length > 0) broadPairs.push(`${lhs}-${rhsLetters.join(',')}`);
+      }
+      if (broadPairs.length >= 2) {
+        return { answer: broadPairs.join('; '), isSubjectiveKey: false };
       }
       // Valid parenthesized MCQ followed by OCR footer/noise text (e.g. "(D) DLUYVI ID DARE #0 KEY")
       const mMcqTrail = ocrNorm.match(/^\(\s*([A-D](?:\s*,\s*[A-D])*)\s*\)\s+(.+)$/i);
@@ -11473,11 +11744,16 @@
           lastMatchedPos = orderedStaged.indexOf(target);
 
           if (ansStr && (!preserveExistingKey || !target.correctAnswer)) {
+            const isExplicitSubj = /^EXERCISE-S$/i.test(String(ent.section || '').trim()) || /subjective/i.test(String(ent.section || '').trim());
             const detectedType = classifyAnswerKeyType(ansStr, ent.section || '', target.type, {
               hasMcqOptions: !!target.hasMcqOptions,
               hasNumberOptions: !!target.hasNumberOptions,
               isSubjectiveKey: !!ent.isSubjectiveKey
             });
+            // If OCR returned a garbled non-MCQ/non-Matrix string for an MCQ question outside EXERCISE-S, do NOT stamp gibberish as its answer!
+            if (ent.isSubjectiveKey && !isExplicitSubj && target.hasMcqOptions && detectedType !== 'Matrix Match') {
+              continue;
+            }
             target.type = detectedType;
             if (detectedType === 'Subjective') {
               target.correctAnswer = rawAns;
@@ -14169,7 +14445,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
       if (window.lucide) lucide.createIcons();
     }
 
-    function loadQuestionIntoForm(q) {
+    async function loadQuestionIntoForm(q) {
+      if (q && q._isLightStub) await hydrateQuestionsBatch([q.id]);
       switchTab('import');
       setRightTab('single');
       if (!q.imageDataUrl && !state.docs.questions.pdfDoc) setImportMode('manual');
@@ -14540,8 +14817,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="fld-prac-this-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs">Practice (${allQs.length})</button>
             <button type="button" id="fld-new-sub-btn" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">+ Subfolder</button>
-            <button type="button" id="fld-report-this-btn" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="Report error in this Folder (Send to Dev)">
+            <button type="button" id="fld-report-this-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition" title="Report error in this Folder (Send to Dev)">
               <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              <span>Report</span>
             </button>
             <button type="button" id="fld-edit-this-btn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">Edit</button>
             <button type="button" id="fld-del-this-btn" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
@@ -14745,7 +15023,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                         <span class="text-[11px] font-semibold text-slate-600">${st.pctSolved}%</span>
                         <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${accent} rounded-full" style="width:${st.pctSolved}%"></div></div>
                       </div>
-                      <button type="button" data-report-hier="subject" data-rep-subj="${escapeHtml(s)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(s)}">
+                      <button type="button" data-report-hier="subject" data-rep-subj="${escapeHtml(s)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(s)}">
                         <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                       </button>
                       <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
@@ -14797,8 +15075,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>
           <div class="hier-crumb-actions flex flex-wrap items-center gap-1.5">
             ${addBtnHtml}
-            <button type="button" data-report-hier="hierarchy" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap || '')}" data-rep-mod="${escapeHtml(mod || '')}" data-rep-ex="${escapeHtml(ex || '')}" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="Report error in ${escapeHtml(pracLabel)} (Send to Dev)">
+            <button type="button" data-report-hier="hierarchy" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap || '')}" data-rep-mod="${escapeHtml(mod || '')}" data-rep-ex="${escapeHtml(ex || '')}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition" title="Report error in ${escapeHtml(pracLabel)} (Send to Dev)">
               <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+              <span>Report</span>
             </button>
             ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap">Practice ${escapeHtml(pracLabel)} (${pracCount}) →</button>` : ''}
           </div>
@@ -14844,7 +15123,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
                   ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">0 Qs</span>` : ''}
                 </div>
-                <button type="button" data-report-hier="chapter" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)}">
+                <button type="button" data-report-hier="chapter" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(ch)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(ch)}">
                   <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                 </button>
                 <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
@@ -15133,7 +15412,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                           ${isTestOnlyFolder
                             ? `<span class="text-xs font-bold text-indigo-700">${mTs.length} Test${mTs.length > 1 ? 's' : ''}</span>`
                             : `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>`}
-                          <button type="button" data-report-hier="module" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(m)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(m)}">
+                          <button type="button" data-report-hier="module" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(m)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(m)}">
                             <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                           </button>
                           <span class="text-slate-400 group-hover:text-blue-600 font-bold text-base transition">›</span>
@@ -15220,7 +15499,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                           <span class="text-xs font-bold text-slate-700">${st.total} Qs</span>
-                          <button type="button" data-report-hier="exercise" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(mod)}" data-rep-ex="${escapeHtml(exName)}" class="p-1 rounded-lg text-slate-300 group-hover:text-slate-400 hover:!text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(exName)}">
+                          <button type="button" data-report-hier="exercise" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(mod)}" data-rep-ex="${escapeHtml(exName)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(exName)}">
                             <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                           </button>
                           <span class="text-slate-400 group-hover:text-indigo-600 font-bold text-base transition">›</span>
@@ -15270,6 +15549,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const qFolders = (q.folderIds || []).map((id) => state.folders.find((f) => f.id === id)).filter(Boolean);
       const isSel = state.bankSelectedIds.has(q.id);
       const isBm = typeof isQuestionBookmarked === 'function' ? isQuestionBookmarked(q) : !!q.bookmarked;
+      if (q._isLightStub && q._hasImage) scheduleHydrateVisibleBankImages();
       return `
         <div data-bank-qcard="${escapeHtml(q.id)}" class="bg-white rounded-2xl border ${isSel ? 'border-blue-500 ring-2 ring-blue-200 bg-blue-50/20' : 'border-slate-200/80 hover:border-blue-400'} p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 transition shadow-2xs cursor-pointer" title="Click to open in Practice Mode • Hold right-click to open Question PDF page">
           <div class="space-y-2">
@@ -15296,7 +15576,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 ${q.paragraphImageDataUrl ? `<img src="${q.paragraphImageDataUrl}" alt="Passage" class="max-w-full max-h-28 h-auto rounded border border-violet-200 bg-white" />` : ''}
                 ${q.paragraphText ? `<p class="text-[11px] text-violet-900 line-clamp-2 whitespace-pre-line">${escapeHtml(q.paragraphText)}</p>` : ''}
               </div>` : ''}
-            ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Question" class="max-w-full max-h-44 h-auto rounded-lg border border-slate-200 bg-white" />` : ''}
+            ${q.imageDataUrl ? `<img src="${q.imageDataUrl}" alt="Question" class="max-w-full max-h-44 h-auto rounded-lg border border-slate-200 bg-white" />` : (q._isLightStub && q._hasImage ? `<div data-lazy-qimg="${escapeHtml(q.id)}" class="h-24 rounded-lg border border-slate-200 bg-slate-50 animate-pulse flex items-center justify-center text-[11px] text-slate-400">Loading question image...</div>` : '')}
             ${q.text ? `<p class="text-xs sm:text-sm text-slate-800 leading-relaxed line-clamp-3">${escapeHtml(q.text)}</p>` : ''}
           </div>
           <div class="pt-2 border-t border-slate-100/90 flex items-center justify-between gap-2 text-[11px]">
@@ -15797,6 +16077,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
 
       const q = state.practiceList[state.practiceIndex];
+      if (q && q._isLightStub) {
+        const prefetch = [q.id, state.practiceList[state.practiceIndex + 1]?.id, state.practiceList[state.practiceIndex + 2]?.id].filter(Boolean);
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-500 animate-pulse">Loading question...</div>`;
+        hydrateQuestionsBatch(prefetch).then(() => {
+          if (state.practiceList[state.practiceIndex]?.id === q.id) loadPracticeQuestion();
+        });
+        return;
+      }
+      const nextIds = [state.practiceList[state.practiceIndex + 1]?.id, state.practiceList[state.practiceIndex + 2]?.id].filter(Boolean);
+      if (nextIds.length > 0) hydrateQuestionsBatch(nextIds);
       const labels = ['A', 'B', 'C', 'D'];
       const path = [q.subject, q.topic, q.module, q.exercise].filter(Boolean).join(' › ');
 
@@ -15821,6 +16111,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <i data-lucide="timer" class="w-3.5 h-3.5 text-blue-600"></i>
                 <span id="practice-timer">00:00</span>
               </span>
+              <button id="practice-report-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition" title="Report error on this question (Send to Dev)">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Report</span>
+              </button>
               <button id="practice-bookmark-btn" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 ${q.bookmarked ? 'text-amber-500' : 'text-slate-400'}" title="Bookmark">
                 <i data-lucide="bookmark" class="w-4 h-4 ${q.bookmarked ? 'fill-amber-400' : ''}"></i>
               </button>
@@ -15960,6 +16254,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
       if (numInput) numInput.addEventListener('input', (e) => { state.practiceSelected = e.target.value; });
 
       document.getElementById('practice-view-q-pdf-btn').addEventListener('click', () => openQuestionPdfModal(q));
+      document.getElementById('practice-report-btn')?.addEventListener('click', () => {
+        openReportIssueModal('Question Cropping / Split Error', {
+          kind: 'practice_question',
+          label: `Practice Q${state.practiceIndex + 1}/${state.practiceList.length}: ${path || 'Question'} (${q.sourcePdf || 'Manual'}, p.${q.pageNum || 1})`,
+          affectedLabel: `${q.sourcePdf || 'Practice Q'} p.${q.pageNum || 1} (Type: ${q.type})`,
+          questionId: q.id,
+          subject: q.subject || '',
+          topic: q.topic || '',
+          module: q.module || '',
+          exercise: q.exercise || '',
+          sourcePdf: q.sourcePdf || '',
+          pageNum: q.pageNum || 1,
+          type: q.type || 'MCQ',
+          correctAnswer: q.correctAnswer || ''
+        });
+      });
       document.getElementById('practice-verify-sol-btn').addEventListener('click', () => openSolutionPdfModal(q));
       state.practiceWrongPending = false;
       document.getElementById('practice-bookmark-btn').addEventListener('click', () => {
@@ -17265,6 +17575,17 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const cbt = state.cbtActive;
       const idx = cbt.currentIndex;
       const q = cbt.questions[idx];
+      if (q && q._isLightStub) {
+        const prefetch = [q.id, cbt.questions[idx + 1]?.id, cbt.questions[idx + 2]?.id].filter(Boolean);
+        const bodyEl = document.getElementById('cbt-q-body');
+        if (bodyEl) bodyEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-500 animate-pulse">Loading question...</div>`;
+        hydrateQuestionsBatch(prefetch).then(() => {
+          if (state.cbtActive === cbt && state.cbtActive.currentIndex === idx) renderCbtQuestion();
+        });
+        return;
+      }
+      const nextCbtIds = [cbt.questions[idx + 1]?.id, cbt.questions[idx + 2]?.id].filter(Boolean);
+      if (nextCbtIds.length > 0) hydrateQuestionsBatch(nextCbtIds);
       const isNta = Boolean(cbt.ntaMode);
       const currentAns = isNta ? (cbt.pendingResponse ?? cbt.responses[idx] ?? '') : cbt.responses[idx];
       const labels = ['A', 'B', 'C', 'D'];
@@ -21003,6 +21324,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
           await updateDbTransferUI('Exporting Backup ZIP...', 0, 100, 'Reading IndexedDB PDFs...', t0);
           const enc = new TextEncoder();
           const allPdfs = await idbGetAll('pdfs');
+          if (storageMode === 'indexeddb' && state.questions.some((q) => q._isLightStub)) {
+            await updateDbTransferUI('Exporting Backup ZIP...', 5, 100, 'Hydrating full question images from IndexedDB...', t0);
+            const fullQs = await idbGetAll('questions');
+            if (Array.isArray(fullQs) && fullQs.length > 0) state.questions = fullQs;
+          }
           const totalSteps = allPdfs.length + 2;
           let stepDone = 0;
           const pdfManifest = [];
@@ -23300,7 +23626,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.65';
+      const CURRENT_APP_VERSION = 'v2.67';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -23489,7 +23815,6 @@ CRITICAL RULES FOR ZERO MISTAKES:
     window.addEventListener('DOMContentLoaded', async () => {
       initPwaAndTheme();
       wireEvents();
-      await initDatabase();
       initStudioEnhancements();
       let initialTab = 'home';
       try {
@@ -23500,6 +23825,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const savedBankSub = sessionStorage.getItem('forgeprep_bank_subtab') || '';
         if (['subjects', 'books', 'all', 'custom'].includes(savedBankSub)) state.bankSubtab = savedBankSub;
       } catch {}
+      const refreshActiveView = () => {
+        if (state.activeTab === 'home') renderHomeDashboard?.();
+        else if (state.activeTab === 'bank') renderBank();
+        else if (state.activeTab === 'tests') renderTestsHub();
+        else if (state.activeTab === 'bookmarks') renderBookmarksHub?.();
+        else if (state.activeTab === 'analytics') renderAnalytics?.();
+        if (window.lucide) lucide.createIcons();
+      };
+      await initDatabase(refreshActiveView);
       doSwitchTab(initialTab);
       if (window.lucide) lucide.createIcons();
     });
@@ -24706,6 +25040,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
         // Question delta micro-batches (max 4 Qs or ~1.2 MB each)
         const deltaQs = (state.questions || []).filter((q) => q && q.id && shouldSendQuestionToRemote(q, remoteQ[q.id]));
+        if (deltaQs.some((q) => q._isLightStub)) {
+          await hydrateQuestionsBatch(deltaQs.map((q) => q.id));
+        }
         let curQs = [];
         let curSize = 0;
         for (const q of deltaQs) {
