@@ -883,7 +883,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.74</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v2.75</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -3030,7 +3030,7 @@
           <input id="bq-autosave-clean-toggle" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
           <div class="min-w-0">
             <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; load faults into PDF2CBT at end</p>
-            <p class="text-[10px] text-slate-500 leading-snug">Saves all error-free questions per PDF immediately, moves to the next PDF, and loads faulty questions into the normal Staged Crops panel at the end (with full Export Errors / Report to Dev support).</p>
+            <p class="text-[10px] text-slate-500 leading-snug">Practice Bank: saves error-free questions immediately and queues faults. Mock Tests: only saves a test when 100% of its questions have answer keys (incomplete tests are held in Staged Crops). All batch question data is retained for Report Issue until Reset.</p>
           </div>
         </label>
 
@@ -9312,7 +9312,8 @@
       document.getElementById('staged-count-badge').textContent = totalStaged;
       document.getElementById('save-all-staged-btn').disabled = totalStaged === 0;
       document.getElementById('clear-staged-btn').classList.toggle('hidden', totalStaged === 0);
-      document.getElementById('staged-open-report-btn')?.classList.toggle('hidden', totalStaged === 0);
+      const hasBatchArchive = Array.isArray(state.batchReportArchive) && state.batchReportArchive.length > 0;
+      document.getElementById('staged-open-report-btn')?.classList.toggle('hidden', totalStaged === 0 && !hasBatchArchive);
 
       const missBtn = document.getElementById('staged-filter-missing-btn');
       const missCntEl = document.getElementById('staged-missing-count');
@@ -9637,10 +9638,12 @@
     async function buildMissingAnswerErrorsZip(issueMeta = null, onProgress = null) {
       const hasTimeline = (window._efPipelineTimeline || []).length > 0;
       const hasCtx = !!issueMeta?.itemContext;
-      if (state.staged.length === 0 && !hasCtx && !hasTimeline && !issueMeta?.userNote && !(issueMeta?.screenshots?.length)) return null;
+      const batchArchive = Array.isArray(state.batchReportArchive) ? state.batchReportArchive : [];
+      const hasBatchArchive = batchArchive.length > 0;
+      if (state.staged.length === 0 && !hasBatchArchive && !hasCtx && !hasTimeline && !issueMeta?.userNote && !(issueMeta?.screenshots?.length)) return null;
       const missing = state.staged.filter((it) => !hasStagedAnswer(it));
-      if (!issueMeta && missing.length === 0) return null;
-      const targetItems = missing.length > 0 ? missing : state.staged;
+      if (!issueMeta && missing.length === 0 && !hasBatchArchive) return null;
+      const targetItems = missing.length > 0 ? missing : (state.staged.length > 0 ? state.staged : batchArchive);
       const qDoc = state.docs.questions.pdfDoc;
       const sDoc = state.docs.solutions.pdfDoc;
 
@@ -9782,6 +9785,26 @@
           return map;
         })(),
         groupSummaries,
+        batchAllQuestionsCount: batchArchive.length,
+        batchAllQuestionsArchive: batchArchive.map((b) => ({
+          qNum: b.qNum,
+          origQNum: b.origQNum,
+          type: b.type,
+          section: b.section || '',
+          testGroup: b.testGroup || '',
+          subject: b.subject || '',
+          topic: b.topic || '',
+          pageNum: b.pageNum || 1,
+          solutionPageNum: b.solutionPageNum || 0,
+          correctAnswer: b.correctAnswer || '',
+          hasAnswer: Boolean(b.hasAnswer),
+          savedToDb: Boolean(b.savedToDb),
+          destMode: b.destMode || '',
+          faultReasons: b.faultReasons || [],
+          cropRect: b.cropRect || null,
+          sourcePdfName: b.sourcePdfName || '',
+          sourceSolnPdfName: b.sourceSolnPdfName || ''
+        })),
         questionPageTexts,
         answerKeyPageTexts
       };
@@ -10417,7 +10440,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v2.74',
+          appVersion: 'v2.75',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12867,6 +12890,22 @@
       return { mode: 'gap', blocks };
     }
 
+    function isHindiDominantText(str) {
+      const s = String(str || '');
+      const dev = (s.match(/[\u0900-\u097F]/g) || []).length;
+      if (dev < 6) return false;
+      const lat = (s.match(/[A-Za-z]/g) || []).length;
+      return dev >= 18 || dev >= lat * 0.45;
+    }
+
+    function isHindiLineText(str) {
+      const s = String(str || '');
+      const dev = (s.match(/[\u0900-\u097F]/g) || []).length;
+      if (dev < 4) return false;
+      const lat = (s.match(/[A-Za-z]/g) || []).length;
+      return dev >= 10 || dev >= lat * 0.45;
+    }
+
     async function runPatternExtractionOnDoc(pdfDoc, pageList, regexStr, numCols, topMarginPct, bottomMarginPct, withMeta = false, isSolutionMode = false, extraOpts = {}) {
       return runWithBackgroundKeepAlive(isSolutionMode ? 'Cropping Solutions' : 'Processing PDF', async () => {
         return await _runPatternExtractionOnDocImpl(pdfDoc, pageList, regexStr, numCols, topMarginPct, bottomMarginPct, withMeta, isSolutionMode, extraOpts);
@@ -13073,6 +13112,20 @@
           }
         }
 
+        // Skip General Instructions / Exam Cover pages (p.1-3) so numbered instructions (1., 2., 3. ...) are NEVER cropped as questions!
+        if (!isSolutionMode && pNum <= 3) {
+          const pageRawStr = allLines.map((l) => l.text).join(' ');
+          const topHdrStr = allLines.slice(0, 12).map((l) => l.text).join(' ');
+          const mcqOptLinesOnPage = allLines.filter((ln) => /(?:^|\s)\([A-D1-4]\)\s*\S/.test(String(ln.text || ''))).length;
+          const hasExplicitInstrBanner = /\b(?:GENERAL\s+INSTRUCTIONS?|INSTRUCTIONS?\s+(?:FOR|TO)\s+(?:THE\s+)?CANDIDATES?|READ\s+(?:THE\s+)?INSTRUCTIONS?\s+CAREFULLY|IMPORTANT\s+INSTRUCTIONS?|EXAMINATION\s+INSTRUCTIONS?|TEST\s+BOOKLET\s+INSTRUCTIONS?|SCHEME\s+OF\s+EXAMINATION|MARKING\s+SCHEME\s+AND\s+INSTRUCTIONS?)\b|सामान्य\s*निर्देश|महत्वपूर्ण\s*निर्देश/i.test(pageRawStr);
+          const hasSoftInstrBanner = /\bINSTRUCTIONS?\b/i.test(topHdrStr)
+            && /\b(?:DURATION|MAXIMUM\s+MARKS|MARKING\s+SCHEME|NEGATIVE\s+MARKING|ROUGH\s+WORK|OMR|TEST\s+PAPER\s+CONTAINS|QUESTION\s+PAPER\s+CONTAINS|TOTAL\s+MARKS)\b/i.test(pageRawStr);
+          if ((hasExplicitInstrBanner || hasSoftInstrBanner) && mcqOptLinesOnPage < 2) {
+            window.efPipelineLog?.(docNameForGroup, 'skip_instruction_page', `Skipped General Instructions page p.${pNum}`, 'info', { pageNum: pNum });
+            continue;
+          }
+        }
+
         // Skip module cover / title pages (e.g. "Exercise / Fluid Mechanics (English Medium) / NURTURE COURSE")
         // where diagram labels like p1, v1, p2, v2 otherwise trigger a false Q1 crop!
         if (!isSolutionMode && pNum <= 2 && !activeSectionName && !activeTestGroup) {
@@ -13088,7 +13141,28 @@
           }
         }
 
-        const colBounds = numCols === 2 ? [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }] : [{ l: 0.02, r: 0.98 }];
+        // Bilingual English + Hindi filter (English-only recognition):
+        // 1) Skip pure Hindi-only pages completely.
+        // 2) Auto-detect side-by-side 2-column English|Hindi pages even when Columns=1, and crop ONLY the English column!
+        let colBounds = numCols === 2 ? [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }] : [{ l: 0.02, r: 0.98 }];
+        if (!isSolutionMode) {
+          const bodyItems = pageAllItems.filter((it) => it.y >= effectiveTopLimit && it.y <= effectiveBottomLimit);
+          const fullBodyText = bodyItems.map((it) => it.str).join(' ');
+          const fullBodyLatin = (fullBodyText.match(/[A-Za-z]/g) || []).length;
+          if (isHindiDominantText(fullBodyText) && fullBodyLatin < 140) {
+            window.efPipelineLog?.(docNameForGroup, 'skip_hindi_page', `Skipped Hindi-only page p.${pNum}`, 'info', { pageNum: pNum });
+            continue;
+          }
+          const leftHalfText = bodyItems.filter((it) => it.x < pageW * 0.49).map((it) => it.str).join(' ');
+          const rightHalfText = bodyItems.filter((it) => it.x >= pageW * 0.49).map((it) => it.str).join(' ');
+          const leftIsHindi = isHindiDominantText(leftHalfText);
+          const rightIsHindi = isHindiDominantText(rightHalfText);
+          if (rightIsHindi && !leftIsHindi && (leftHalfText.match(/[A-Za-z]/g) || []).length >= 30) {
+            colBounds = [{ l: 0.02, r: 0.495 }];
+          } else if (leftIsHindi && !rightIsHindi && (rightHalfText.match(/[A-Za-z]/g) || []).length >= 30) {
+            colBounds = [{ l: 0.505, r: 0.98 }];
+          }
+        }
 
         for (const col of colBounds) {
           const colLeftPx = col.l * pageW, colRightPx = col.r * pageW;
@@ -13104,6 +13178,10 @@
           for (const ln of lines) {
             ln.items.sort((a, b) => a.x - b.x);
             ln.text = ln.items.map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim();
+          }
+          if (!isSolutionMode && lines.length > 0 && isHindiDominantText(lines.map((l) => l.text).join(' '))) {
+            const colLatin = (lines.map((l) => l.text).join(' ').match(/[A-Za-z]/g) || []).length;
+            if (colLatin < 140) continue;
           }
 
           // Detect structural breaks (Section headers & Paragraph headers) and track active section per line
@@ -13145,6 +13223,10 @@
             const firstItem = lines[i].items[0];
             if (firstItem && firstItem.x > maxStartX) continue;
             const lnTxt = lines[i].text;
+            if (!isSolutionMode) {
+              const preview2 = lnTxt + ' ' + (lines[i + 1]?.text || '');
+              if (isHindiLineText(lnTxt) || isHindiDominantText(preview2)) continue;
+            }
             if (paraHeaderRegex.test(lnTxt) || sectionBreakRegex.test(lnTxt)) continue;
             if (isSolutionMode && /^(?:Ans(?:wer)?\.?|Sol(?:ution)?\.?)\s+(?!\d+\s*(?:\.(?!\d)|[\)\:]))/i.test(lnTxt)) continue;
             if (/^\d+\.\d+/.test(lnTxt)) continue;
@@ -13429,12 +13511,23 @@
               rawYBottom = Math.max(cur.yTop + 24, breakBeforeNext.yTop + 3);
             }
 
-            const blockLines = lines.slice(cur.lineIdx, endLineIdx).filter((l) => l.minY < rawYBottom - 2);
+            let blockLines = lines.slice(cur.lineIdx, endLineIdx).filter((l) => l.minY < rawYBottom - 2);
+            if (!isSolutionMode && blockLines.length >= 2) {
+              const firstHindiIdx = blockLines.findIndex((bl, bi) => bi >= 1 && isHindiLineText(bl.text));
+              if (firstHindiIdx >= 1) {
+                const hindiTopY = blockLines[firstHindiIdx].minY - 4;
+                if (hindiTopY > cur.yTop + 20) {
+                  rawYBottom = Math.min(rawYBottom, hindiTopY);
+                  blockLines = blockLines.slice(0, firstHindiIdx);
+                }
+              }
+            }
+            const blockText = blockLines.map((l) => l.text).join('\n');
+            if (!isSolutionMode && isHindiDominantText(blockText)) continue;
             const lastTextY = blockLines.length > 0 ? Math.min(rawYBottom, blockLines[blockLines.length - 1].y + 10) : cur.yTop + 28;
             const trimmedYBot = trimRegionBottomPx(offCanvas, colLeftPx, colRightPx, cur.yTop, rawYBottom, lastTextY, skipLeftPct);
             const safePadPx = isSolutionMode ? 12 : 8;
             const yBottom = Math.min(rawYBottom, trimmedYBot + safePadPx);
-            const blockText = blockLines.map((l) => l.text).join('\n');
 
             let detectedKey = '';
             const parenAnsMatch = blockText.match(/(?:Ans(?:wer)?\.?|Correct\s*(?:Option|Answer)?)\s*[:\-\.]?\s*\(\s*((?:\b(?:to|or)\b|[A-DP-T0-9\.\-,>\-\s→])+?)\s*\)/i);
@@ -19459,6 +19552,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
       // Reset PDF2CBT button
       document.getElementById('reset-cropper-btn').addEventListener('click', () => {
         state.staged = [];
+        state.batchReportArchive = [];
+        if (state.batchSourceFiles instanceof Map) state.batchSourceFiles.clear();
+        if (Array.isArray(window._efPipelineTimeline)) window._efPipelineTimeline.length = 0;
         clearSolutionsPdfSlot();
         document.getElementById('crop-next-qnum').value = '1';
         ['batch-cat-0', 'batch-cat-1', 'batch-cat-2', 'batch-cat-3'].forEach((id) => {
@@ -24371,7 +24467,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v2.74';
+      const CURRENT_APP_VERSION = 'v2.75';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -27612,10 +27708,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
 
       async function saveStagedDirectlyFromQueue(destMode, catMode, pdfName, solnName, autoSaveCleanMode = false, chapterOverride = null, syllabusAttachment = null, batchFolderName = '') {
         const allItems = [...state.staged];
+        if (!Array.isArray(state.batchReportArchive)) state.batchReportArchive = [];
         const cleanItems = allItems.filter((it) => getStagedQuestionFaults(it).length === 0);
         const faultItems = allItems.filter((it) => getStagedQuestionFaults(it).length > 0);
-        const answered = autoSaveCleanMode ? cleanItems : allItems.filter(hasStagedAnswer);
-        const unanswered = autoSaveCleanMode ? faultItems : allItems.filter((it) => !hasStagedAnswer(it));
+        const answered = (destMode === 'bank' && autoSaveCleanMode) ? cleanItems : allItems.filter(hasStagedAnswer);
+        const unanswered = (destMode === 'bank' && autoSaveCleanMode) ? faultItems : allItems.filter((it) => !hasStagedAnswer(it));
 
         const rec = detectRecommendedTestCategory(pdfName, '', allItems);
         const testCat = catMode === 'auto' ? rec.testCat : catMode;
@@ -27719,19 +27816,46 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const baseTs = Date.now();
         const bqDupIndex = buildQuestionDuplicateIndex(state.questions);
 
+        const archiveBatchItems = (items, wasSaved) => {
+          for (const it of (items || [])) {
+            state.batchReportArchive.push({
+              qNum: it.qNum,
+              origQNum: it.origQNum || it.qNum,
+              type: it.type || 'MCQ',
+              section: it.section || '',
+              testGroup: it.testGroup || '',
+              subject: it.subject || subjVal || 'Physics',
+              topic: it.topic || chapVal || '',
+              pageNum: it.pageNum || 1,
+              solutionPageNum: it.solutionPageNum || 0,
+              correctAnswer: it.correctAnswer || '',
+              hasAnswer: hasStagedAnswer(it),
+              savedToDb: Boolean(wasSaved),
+              destMode,
+              faultReasons: getStagedQuestionFaults(it),
+              cropRect: it.cropRect || (it.overlays?.[0] ? { l: it.overlays[0].l, r: it.overlays[0].r, t: it.overlays[0].t, b: it.overlays[0].b } : null),
+              sourcePdfName: pdfName,
+              sourceSolnPdfName: solnName || ''
+            });
+          }
+        };
+
         if (destMode === 'bank') {
           for (let i = 0; i < answered.length; i++) {
             const it = answered[i];
             if (bqDupIndex.isDuplicate(it, pdfName)) {
               duplicateCount++;
+              archiveBatchItems([it], false);
               continue;
             }
             const qid = 'q_' + (baseTs + i) + '_' + it.qNum + '_' + Math.random().toString(36).slice(2, 5);
             const recObj = buildRec(it, qid, '', i);
             await saveQuestionToDB(recObj);
             bqDupIndex.remember(recObj, pdfName);
+            archiveBatchItems([it], true);
             savedCount++;
           }
+          archiveBatchItems(unanswered, false);
           collectFaults(unanswered, '', '');
           return { savedCount, skippedCount: unanswered.length, answeredCount: answered.length, totalCropped: allItems.length, duplicateCount, testsCreated: 0 };
         }
@@ -27751,17 +27875,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
           persistTestFolders();
         }
 
+        // Strict Mock Test Gate: NEVER save a Mock Test unless 100% of its questions have answer keys!
         if (groups.length >= 2) {
           for (let gi = 0; gi < groups.length; gi++) {
             const grp = groups[gi];
-            const grpClean = autoSaveCleanMode ? grp.items.filter((x) => getStagedQuestionFaults(x).length === 0) : grp.items;
-            const grpFaults = autoSaveCleanMode ? grp.items.filter((x) => getStagedQuestionFaults(x).length > 0) : grp.items.filter((x) => !hasStagedAnswer(x));
-            if (!autoSaveCleanMode && !grp.items.every(hasStagedAnswer)) {
-              if (grpFaults.length > 0) collectFaults(grpFaults, '', fld.id);
+            const grpMissing = grp.items.filter((x) => !hasStagedAnswer(x));
+            if (grp.items.length === 0 || grpMissing.length > 0) {
+              archiveBatchItems(grp.items, false);
+              if (grpMissing.length > 0) collectFaults(grp.items, '', fld.id);
               continue;
             }
             const grpTestId = 'st_' + (baseTs + gi) + '_' + Math.random().toString(36).slice(2, 6);
-            const objItems = grpClean.filter((x) => x.type !== 'Subjective');
+            const objItems = grp.items.filter((x) => x.type !== 'Subjective');
             const qIds = [];
             for (let qi = 0; qi < objItems.length; qi++) {
               const qid = 'q_' + (baseTs + savedCount) + '_' + objItems[qi].qNum + '_' + Math.random().toString(36).slice(2, 5);
@@ -27769,7 +27894,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               await saveQuestionToDB(buildRec(objItems[qi], qid, grpTestId, savedCount));
               savedCount++;
             }
-            if (qIds.length > 0 || (autoSaveCleanMode && grpFaults.length > 0)) {
+            archiveBatchItems(grp.items, true);
+            if (qIds.length > 0) {
               state.savedTests.unshift({
                 id: grpTestId,
                 title: grp.name,
@@ -27787,9 +27913,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
               });
               testsCreated++;
             }
-            if (grpFaults.length > 0) collectFaults(grpFaults, grpTestId, fld.id);
           }
-        } else if (autoSaveCleanMode || unanswered.length === 0) {
+        } else if (allItems.length > 0 && unanswered.length === 0) {
           const testId = 'st_' + baseTs + '_' + Math.random().toString(36).slice(2, 6);
           const objItems = answered.filter((x) => x.type !== 'Subjective');
           const qIds = [];
@@ -27799,7 +27924,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
             await saveQuestionToDB(buildRec(objItems[qi], qid, testId, savedCount));
             savedCount++;
           }
-          if (qIds.length > 0 || (autoSaveCleanMode && unanswered.length > 0)) {
+          archiveBatchItems(allItems, true);
+          if (qIds.length > 0) {
             state.savedTests.unshift({
               id: testId,
               title: cleanTestTitle,
@@ -27819,10 +27945,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
             });
             testsCreated++;
           }
-          if (unanswered.length > 0) collectFaults(unanswered, testId, fld.id);
-        } else if (unanswered.length > 0) {
-          // Even when autoSaveCleanMode is OFF and a test was skipped for missing keys, still queue its faults for Staged Crops!
-          collectFaults(unanswered, '', fld.id);
+        } else if (allItems.length > 0) {
+          // Incomplete Mock Test: do NOT save until 100% of questions have answer keys — hold all its questions in Staged Crops!
+          archiveBatchItems(allItems, false);
+          collectFaults(allItems, '', fld.id);
         }
         persistSavedTests();
         return { savedCount, skippedCount: unanswered.length, answeredCount: answered.length, totalCropped: allItems.length, duplicateCount, testsCreated };
@@ -27966,11 +28092,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
               totalDuplicatesSkipped += dupCnt;
               const dupTag = dupCnt > 0 ? ` • ${dupCnt} dupe${dupCnt === 1 ? '' : 's'} skipped` : '';
               if (autoSaveCleanMode) {
-                item.status = res.skippedCount > 0 ? ((res.savedCount > 0 || dupCnt > 0) ? 'partial' : 'error') : 'done';
-                item.statusLabel = res.skippedCount > 0
-                  ? `Saved ${res.savedCount} (${res.skippedCount} fault${res.skippedCount === 1 ? '' : 's'})${dupTag}`
-                  : (res.savedCount === 0 && dupCnt > 0 ? `All ${dupCnt} dupes skipped ✓` : `Saved ${res.savedCount} Qs ✓${dupTag}`);
-                item.note = res.skippedCount > 0 ? 'Faults queued for Staged Crops' : (res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : (dupCnt > 0 && res.savedCount === 0 ? 'Already in Bank' : 'Added to Bank'));
+                const isHeldMockTest = destMode === 'test' && res.savedCount === 0 && res.skippedCount > 0;
+                item.status = isHeldMockTest ? 'partial' : (res.skippedCount > 0 ? ((res.savedCount > 0 || dupCnt > 0) ? 'partial' : 'error') : 'done');
+                item.statusLabel = isHeldMockTest
+                  ? `Held: ${res.answeredCount || 0}/${res.totalCropped || 0} keyed (${res.skippedCount} missing)`
+                  : (res.skippedCount > 0
+                      ? `Saved ${res.savedCount} (${res.skippedCount} fault${res.skippedCount === 1 ? '' : 's'})${dupTag}`
+                      : (res.savedCount === 0 && dupCnt > 0 ? `All ${dupCnt} dupes skipped ✓` : `Saved ${res.savedCount} Qs ✓${dupTag}`));
+                item.note = isHeldMockTest
+                  ? 'Not saved — fix missing keys in Staged Crops'
+                  : (res.skippedCount > 0 ? 'Faults queued for Staged Crops' : (res.testsCreated > 0 ? `${res.testsCreated} test(s) added` : (dupCnt > 0 && res.savedCount === 0 ? 'Already in Bank' : 'Added to Bank')));
               } else {
                 item.status = (res.savedCount > 0 || dupCnt > 0) ? (res.skippedCount > 0 ? 'partial' : 'done') : 'error';
                 item.statusLabel = (res.savedCount === 0 && dupCnt > 0 && res.skippedCount === 0)
