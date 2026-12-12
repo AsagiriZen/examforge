@@ -1076,7 +1076,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.0.6</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.0.7</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -10118,10 +10118,14 @@
         });
       });
       listEl.querySelectorAll('[data-staged-pdf-filter]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.stagedFilterPdf = btn.dataset.stagedPdfFilter || '';
+        btn.addEventListener('click', async () => {
+          const pn = btn.dataset.stagedPdfFilter || '';
+          state.stagedFilterPdf = pn;
           state.stagedPage = 1;
           renderStagedQueue();
+          if (pn && state.docs?.questions?.name !== pn && typeof window._efLoadBatchPdfIntoViewer === 'function' && state.batchSourceFiles?.has(pn)) {
+            await window._efLoadBatchPdfIntoViewer(pn);
+          }
         });
       });
       listEl.querySelectorAll('[data-staged-load-pdf]').forEach((btn) => {
@@ -10975,7 +10979,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.0.6',
+          appVersion: 'v3.0.7',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -22229,6 +22233,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
           const qNum = parseInt(stagedCard.dataset.stagedCard, 10);
           const item = state.staged.find((s) => s.qNum === qNum);
           const targetPage = item?.pageNum || 1;
+          if (item && item.sourcePdfName && state.docs.questions.name !== item.sourcePdfName && typeof window._efLoadBatchPdfIntoViewer === 'function' && state.batchSourceFiles?.has(item.sourcePdfName)) {
+            showToast(`Loading "${item.sourcePdfName}" to jump to Q${item.qNum}...`, 'info');
+            await window._efLoadBatchPdfIntoViewer(item.sourcePdfName);
+          }
           if (item && state.docs.questions.pdfDoc) {
             if (state.activeDocKey !== 'questions') {
               await switchActiveDoc('questions');
@@ -25309,7 +25317,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.0.6';
+      const CURRENT_APP_VERSION = 'v3.0.7';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -28073,8 +28081,12 @@ CRITICAL RULES FOR ZERO MISTAKES:
         setRightTab('staged');
         renderStagedQueue();
         if (window.lucide) lucide.createIcons();
-        const uniquePdfs = new Set(state.staged.map((s) => s.sourcePdfName).filter(Boolean)).size;
-        showToast(`Loaded ${state.staged.length} faulty Q(s) from ${uniquePdfs} PDF(s) into Staged Crops — fix them or click Export All Errors ZIP!`, 'info');
+        const uniquePdfs = Array.from(new Set(state.staged.map((s) => s.sourcePdfName).filter(Boolean)));
+        const firstAvailablePdf = uniquePdfs.find((pn) => state.batchSourceFiles?.has(pn));
+        if (firstAvailablePdf && typeof window._efLoadBatchPdfIntoViewer === 'function') {
+          window._efLoadBatchPdfIntoViewer(firstAvailablePdf);
+        }
+        showToast(`Loaded ${state.staged.length} faulty Q(s) from ${uniquePdfs.length} PDF(s) into Staged Crops — click any PDF pill or hold any question to inspect its PDF!`, 'info');
       }
 
       window._efLoadBatchPdfIntoViewer = async (pdfName) => {
@@ -28901,6 +28913,24 @@ CRITICAL RULES FOR ZERO MISTAKES:
                   }
                 }
               }
+              // Auto-fix leftover errors with AI Scan & Repair when checked in Batch Queue (while PDF is still loaded!)
+              const bqAiRepairOn = Boolean(document.getElementById('bq-ai-repair-toggle')?.checked);
+              const bqApiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
+              if (bqAiRepairOn && bqApiKey && typeof window.auditStagedIssues === 'function' && typeof window.runSurgicalAiRepair === 'function') {
+                try {
+                  const bqAudit = window.auditStagedIssues();
+                  if (bqAudit && bqAudit.totalIssues > 0) {
+                    item.statusLabel = `AI Repairing (${bqAudit.totalIssues} issue${bqAudit.totalIssues === 1 ? '' : 's'})...`;
+                    renderQueueList();
+                    setQueueProgress(true, `Processing ${doneCount + 1} of ${totalCount}: ${item.name}`, pct, `AI Scan & Repair fixing ${bqAudit.totalIssues} leftover issue(s)...`);
+                    await window.runSurgicalAiRepair(bqAudit);
+                    await bgYield();
+                  }
+                } catch (aiRepErr) {
+                  window.logAiDebug?.('batch_ai_repair_err', `Batch AI repair failed on ${item.name}`, aiRepErr?.message || String(aiRepErr));
+                }
+              }
+
               let itemSylAtt = null;
               const sylSrc = item.sylFile ? { file: item.sylFile, name: item.sylName || item.sylFile.name, mimeType: item.sylMimeType || item.sylFile.type || 'application/pdf' } : globalSyllabusFile;
               if (sylSrc?.file && destMode === 'test') {
@@ -29832,7 +29862,7 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
       };
 
       window.runSurgicalAiRepair = async function runSurgicalAiRepair(audit) {
-        const apiKey = (document.getElementById('ai-api-key')?.value || '').trim();
+        const apiKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
         if (!apiKey) {
           showToast('Add a free Gemini API key in Settings or AI Scan & Repair first.', 'info');
           document.getElementById('open-ai-extract-btn')?.click();
@@ -29849,14 +29879,17 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
           repaired += audit.gapPages.length;
         }
 
-        // B. Repair missing answer keys from Solutions PDF (or Q-image fallback)
-        if (audit.missingKeyItems.length > 0 && state.docs?.solutions?.pdfDoc) {
+        // B. Repair missing answer keys from Solutions PDF OR trailing Answer Key pages of Questions PDF
+        const keyDocSlot = state.docs?.solutions?.pdfDoc ? state.docs.solutions : (state.docs?.questions?.pdfDoc ? state.docs.questions : null);
+        if (audit.missingKeyItems.length > 0 && keyDocSlot) {
           showToast(`AI Repair: reading answer keys for ${audit.missingKeyItems.length} question(s)...`, 'info');
-          const sSlot = state.docs.solutions;
-          const totalS = sSlot.pageCount || 1;
-          const targetPages = totalS <= 6 ? Array.from({ length: totalS }, (_, k) => k + 1) : [1, 2, totalS - 1, totalS].filter((p, idx, arr) => p >= 1 && p <= totalS && arr.indexOf(p) === idx);
+          const totalP = keyDocSlot.pageCount || 1;
+          const isSolSlot = keyDocSlot === state.docs.solutions;
+          const targetPages = isSolSlot
+            ? (totalP <= 8 ? Array.from({ length: totalP }, (_, k) => k + 1) : [1, 2, totalP - 2, totalP - 1, totalP].filter((p, idx, arr) => p >= 1 && p <= totalP && arr.indexOf(p) === idx))
+            : Array.from({ length: Math.min(6, totalP) }, (_, k) => Math.max(1, totalP - Math.min(6, totalP) + 1 + k));
           try {
-            const matched = await runAiSolutionExtraction(sSlot, targetPages, apiKey, state._lastHealthyGeminiModel || model);
+            const matched = await runAiSolutionExtraction(keyDocSlot, targetPages, apiKey, state._lastHealthyGeminiModel || model);
             repaired += matched;
             audit.missingKeyItems.forEach((it) => {
               it._auditCode = String(it.correctAnswer || '').trim() ? 'ai_repaired' : 'ai_failed';
@@ -29864,6 +29897,7 @@ ${hasSyllabus ? `6. Pick the single best matching "chapter" name strictly from: 
             renderStagedQueue();
           } catch (e) {
             console.warn('Surgical AI key repair failed:', e);
+            window.logAiDebug?.('surgical_ai_key_err', 'Surgical AI key repair failed', e?.message || String(e));
           }
         }
         window.persistErrorArchiveToIdb();
