@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T00:00:00Z",
+  "updatedAt": "2026-12-14T18:16:15.726Z",
   "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
   "profiles": [
     {
@@ -137,6 +137,36 @@
         "supportsNumericalRanges": true,
         "skipWatermarkPatterns": [
           "ALLEN\\s+CAREER\\s+INSTITUTE"
+        ]
+      }
+    },
+    {
+      "id": "vector-3d-matrix-match-custom",
+      "name": "Vector 3D Matrix Match Custom Profile",
+      "match": {
+        "filenamePatterns": [
+          "vector.*3d",
+          "gr.*vector",
+          "cleaned\\.pdf"
+        ],
+        "textPatterns": [
+          "Matrix",
+          "Column-I",
+          "Column-II"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.08,
+        "footerCropRatio": 0.08,
+        "questionAnchorPattern": "^(Q\\.?\\d+|\\d+\\.)",
+        "maxStartXRatio": 0.35,
+        "answerKeyMode": "universal_fallback",
+        "supportsAsteriskMultiCorrect": true,
+        "supportsNumericalRanges": false,
+        "skipWatermarkPatterns": [
+          "CONFIDENTIAL",
+          "RACE"
         ]
       }
     }
