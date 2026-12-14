@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T19:02:53.559Z",
+  "updatedAt": "2026-12-14T19:05:49.910Z",
   "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
   "profiles": [
     {
@@ -188,16 +188,15 @@
       },
       "layout": {
         "columns": 1,
-        "headerCropRatio": 0.1,
+        "headerCropRatio": 0.12,
         "footerCropRatio": 0.08,
-        "questionAnchorPattern": "Q\\s*\\d+\\.",
+        "questionAnchorPattern": "Q\\d+\\.",
         "maxStartXRatio": 0.35,
         "answerKeyMode": "standard_table",
         "supportsAsteriskMultiCorrect": false,
-        "supportsNumericalRanges": true,
+        "supportsNumericalRanges": false,
         "skipWatermarkPatterns": [
-          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F",
-          "Keep\\s*practising\\s*on\\s*the\\s*ExamGOAL\\s*app"
+          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F"
         ]
       }
     }
