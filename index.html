@@ -1050,14 +1050,17 @@
 
     /* v3.2 Eye-Saver Night Mode for white PDF crops */
     html.fp-eye-saver-crops img.fp-crop-img,
-    html.fp-eye-saver-crops #practice-q-img,
-    html.fp-eye-saver-crops #practice-para-img,
-    html.fp-eye-saver-crops #practice-sol-img,
-    html.fp-eye-saver-crops #cbt-q-img,
-    html.fp-eye-saver-crops #cbt-para-img,
+    html.fp-eye-saver-crops #practice-container img,
+    html.fp-eye-saver-crops #cbt-q-body img,
+    html.fp-eye-saver-crops #cbt-result-view img,
     html.fp-eye-saver-crops #res-review-list img,
-    html.fp-eye-saver-crops #staged-queue-list img {
-      filter: invert(0.90) hue-rotate(180deg) contrast(0.95);
+    html.fp-eye-saver-crops #staged-queue-list img,
+    html.fp-eye-saver-crops #view-bank img,
+    html.fp-eye-saver-crops #view-bookmarks img,
+    html.fp-eye-saver-crops img[data-lightbox-src],
+    html.fp-eye-saver-crops #lightbox-img {
+      filter: invert(0.90) hue-rotate(180deg) contrast(0.95) !important;
+      background-color: #ffffff !important;
       border-radius: 10px;
       transition: filter 0.2s ease;
     }
