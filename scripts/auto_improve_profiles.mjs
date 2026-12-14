@@ -81,7 +81,7 @@ async function fetchReportJsonFromZip(zipUrl) {
 
   const tmpZip = path.join(os.tmpdir(), `fp_report_${Date.now()}.zip`);
   try {
-    const resp = await fetch(zipUrl);
+    const resp = await fetch(zipUrl, { signal: AbortSignal.timeout(30000) });
     if (!resp.ok) return null;
     const buf = Buffer.from(await resp.arrayBuffer());
     if (buf.length > 48 * 1024 * 1024) return null;
@@ -113,19 +113,26 @@ async function fetchReportJsonFromZip(zipUrl) {
 }
 
 async function discoverCandidateModels() {
-  const defaults = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  const defaults = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
+    'gemini-3.0-flash',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite'
+  ];
   try {
     const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-      headers: { 'x-goog-api-key': GEMINI_API_KEY }
+      headers: { 'x-goog-api-key': GEMINI_API_KEY },
+      signal: AbortSignal.timeout(15000)
     });
     if (!resp.ok) return defaults;
     const data = await resp.json();
     const live = (data.models || [])
       .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
       .map((m) => String(m.name || '').replace(/^models\//, ''))
-      .filter((name) => /gemini.*flash/i.test(name) && !/image|tts|audio|live|thinking/i.test(name));
+      .filter((name) => /gemini.*flash/i.test(name) && !/image|tts|audio|live|thinking|exp/i.test(name));
     if (!live.length) return defaults;
-    // Prefer 2.5-flash / 2.5-flash-lite first, then any live flash models
+    // Prefer newest Flash models (3.5-flash-lite, 3.5-flash, etc.) first, then any live flash models
     const ordered = [...new Set([...defaults.filter((d) => live.includes(d)), ...live])];
     return ordered.slice(0, 6);
   } catch {
@@ -138,23 +145,29 @@ async function callGeminiWithFallback(requestBody) {
   let lastErr = 'No Gemini models succeeded';
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': GEMINI_API_KEY
-      },
-      body: JSON.stringify(requestBody)
-    });
-    if (resp.ok) {
-      console.log(`Gemini call succeeded using model: ${model}`);
-      return await resp.json();
-    }
-    const errText = (await resp.text()).slice(0, 240);
-    lastErr = `Model ${model} -> HTTP ${resp.status}: ${errText}`;
-    console.warn(lastErr);
-    if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503) {
-      throw new Error(lastErr);
+    try {
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': GEMINI_API_KEY
+        },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(35000)
+      });
+      if (resp.ok) {
+        console.log(`Gemini call succeeded using model: ${model}`);
+        return await resp.json();
+      }
+      const errText = (await resp.text()).slice(0, 240);
+      lastErr = `Model ${model} -> HTTP ${resp.status}: ${errText}`;
+      console.warn(lastErr);
+      if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503) {
+        throw new Error(lastErr);
+      }
+    } catch (err) {
+      lastErr = `Model ${model} -> ${err?.message || err}`;
+      console.warn(lastErr);
     }
   }
   throw new Error(lastErr);
