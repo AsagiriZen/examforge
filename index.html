@@ -1113,7 +1113,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.2.0</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.2.9</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -9958,8 +9958,22 @@
           let moved = 0;
           state.savedTests.forEach((t) => {
             if (!idSet.has(t.id)) return;
-            if (meta.category) t.category = meta.category;
-            if (meta.subject) t.subject = meta.subject;
+            if (targetNav.startsWith('subj:')) {
+              t.subject = meta.subject;
+              const hasChap = Boolean((t.topic || '').trim());
+              // Keep as Subject Test if no chapter topic exists (prevents vanishing from chapter grid!)
+              t.category = hasChap ? 'chapter' : 'subject';
+              if (hasChap) {
+                const st = loadSubjectSectionsStore();
+                if (st.deletedChapters[`${meta.subject}::${t.topic}`]) {
+                  delete st.deletedChapters[`${meta.subject}::${t.topic}`];
+                  saveSubjectSectionsStore(st);
+                }
+              }
+            } else {
+              if (meta.category) t.category = meta.category;
+              if (meta.subject) t.subject = meta.subject;
+            }
             t.folderId = '';
             moved++;
           });
@@ -10068,7 +10082,18 @@
         ]));
         const sections = getSubjectChapterSections(openSubj, extraChaps);
         const accent = getBarAccentClass(openSubj, 'chapter');
-        const subjOnlyTests = subjAllTests.filter((t) => t.category === 'subject');
+        const _chapStore = loadSubjectSectionsStore();
+        const subjOnlyTests = subjAllTests.filter((t) => {
+          if (t.category === 'subject') return true;
+          const tp = (t.topic || '').trim();
+          if (!tp || _chapStore.deletedChapters[`${openSubj}::${tp}`]) {
+            // Auto-recover orphaned tests that previously lost their chapter
+            t.category = 'subject';
+            t.topic = '';
+            return true;
+          }
+          return false;
+        });
         const testsBulkSt = getBulkChapState('tests', openSubj);
         const testsVisibleChaps = [];
         const testsEmptyChaps = [];
@@ -10997,6 +11022,20 @@
           });
           persistHierFolders();
           if (level === 'chapter') {
+            let movedTests = 0;
+            (state.savedTests || []).forEach((t) => {
+              if ((t.subject || '') === subj && (t.topic || '') === chap) {
+                t.topic = '';
+                t.category = 'subject';
+                t.folderId = '';
+                movedTests++;
+              }
+            });
+            if (movedTests > 0) persistSavedTests();
+            const beforeTf = (state.testFolders || []).length;
+            state.testFolders = (state.testFolders || []).filter((f) => !((f.scope || '') === `subj:${subj}` && (f.chapter || '') === chap));
+            if (state.testFolders.length !== beforeTf) persistTestFolders();
+            if (state.testsOpenChapter === chap) state.testsOpenChapter = '';
             removeChapterFromStore(subj, chap);
             await saveCategoriesToDB();
           } else if (level === 'module' && state.categories?.tree?.[subj]?.[chap] && mod in state.categories.tree[subj][chap]) {
@@ -11015,6 +11054,7 @@
           refreshGlobalCountsAndSelects();
           renderBank();
           renderPracticeHub();
+          if (typeof renderTestsHub === 'function') renderTestsHub();
           showToast(`Deleted "${currentName}". ${matchingQs.length} question(s) moved up to "${parentName}".`);
         },
         true
@@ -11398,9 +11438,22 @@
             if (guessP >= 1 && guessP <= sDoc.numPages) sPagesToDump.add(guessP);
           }
         }
+        if (sPagesToDump.size === 0) {
+          for (let sp = 1; sp <= Math.min(6, sDoc.numPages); sp++) sPagesToDump.add(sp);
+        }
         const sortedSP = Array.from(sPagesToDump).sort((a, b) => a - b).slice(0, 40);
         for (const sp of sortedSP) {
           answerKeyPageTexts[`p${sp}`] = await extractRawPageText(sDoc, sp);
+        }
+      } else if (qDoc) {
+        // Embedded Answer Key pages inside single-file Question+Key PDFs
+        let embeddedDumped = 0;
+        for (let qp = 1; qp <= qDoc.numPages && embeddedDumped < 4; qp++) {
+          const rawTxt = await extractRawPageText(qDoc, qp);
+          if (/\bANSWER\s*KEYS?\b/i.test(rawTxt)) {
+            answerKeyPageTexts[`q_p${qp}`] = rawTxt;
+            embeddedDumped++;
+          }
         }
       }
 
@@ -12180,7 +12233,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.2.0',
+          appVersion: 'v3.2.9',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12265,9 +12318,9 @@
       if (!raw) return '';
       const str = String(raw).trim();
       // Recognize concise canonical exercise codes directly (e.g. "O-1", "O-2", "S", "S-1", "JM", "JA", "JEE-MAIN", "JEE-ADVANCED")
-      const shortCode = str.match(/^(?:EXERCISE\s*(?:#|:|-|\()?\s*)?(O(?:[-\s]*(?:\d+|[IVX]+))?|S(?:[-\s]*(?:\d+|[IVX]+))?|E[-\s]*(?:\d+|[IVX]+)|L[-\s]*(?:\d+|[IVX]+)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCED)?)\)?$/i);
+      const shortCode = str.match(/^(?:(?:EXERCISE\s*(?:#|:|-|\()?\s*)(O|S)\b|(?:EXERCISE\s*(?:#|:|-|\()?\s*)?(O[-\s]*(?:\d+|[IVX]+)|S[-\s]*(?:\d+|[IVX]+)|E[-\s]*(?:\d+|[IVX]+)|L[-\s]*(?:\d+|[IVX]+)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCED)?))\)?$/i);
       if (shortCode) {
-        let tag = shortCode[1].toUpperCase().replace(/\s+/g, '');
+        let tag = (shortCode[1] || shortCode[2] || '').toUpperCase().replace(/\s+/g, '');
         if (/^(?:J(?:EE)?-?)?MAINS?$/.test(tag) || tag === 'JM') return 'EXERCISE-JM';
         if (/^(?:J(?:EE)?-?)?ADV(?:ANCED)?$/.test(tag) || tag === 'JA') return 'EXERCISE-JA';
         let dash = tag.replace(/^([OSEL]|JM|JA)(\d+|[IVX]+)$/, '$1-$2');
@@ -12891,7 +12944,7 @@
 
     function normalizeTestGroupLabel(prefix, numStr) {
       let cleanPrefix = String(prefix || '').replace(/\s+/g, ' ').trim().toUpperCase();
-      if (cleanPrefix === 'GUIDED REVISION') cleanPrefix = 'GRP';
+      if (cleanPrefix === 'GUIDED REVISION' || cleanPrefix === 'GR') cleanPrefix = 'GRP';
       const digits = String(numStr || '').replace(/[^\d]/g, '');
       if (!digits) return '';
       const padded = digits.length === 1 ? `0${digits}` : digits;
@@ -12928,7 +12981,7 @@
       // Pass 1: Explicit top-priority test banners (RACE #, DPP #, GRP #, GUIDED REVISION #, PART/FULL/MAJOR/MINOR/UNIT/MOCK TEST #, PHY./R #)
       for (const ln of edgeLines) {
         const t = ln.text || '';
-        const prioM = t.match(/\b(RACE|DPP|GRP|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST)\s*(?:#|No\.?|[-–—:])?\s*(\d{1,3})\b/i);
+        const prioM = t.match(/\b(RACE|DPP|GRP|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST)\s*(?:#|No\.?|[-–—:])?\s*(\d{1,3})\b/i) || t.match(/\b(GR)\s*(?:#|No\.?|[-–—:])\s*(\d{1,3})\b/i);
         if (prioM) return normalizeTestGroupLabel(prioM[1], prioM[2]);
         const prioTopicM = t.match(/\b(RACE|DPP|GRP)(?:\b|_)[^\n#]{0,45}#\s*(\d{1,3})\b/i);
         if (prioTopicM) return normalizeTestGroupLabel(prioTopicM[1], prioTopicM[2]);
@@ -13183,6 +13236,7 @@
       let activePooledRaceGroup = '';
       let activePooledRaceLastQ = 0;
       for (const pNum of pageList) {
+        const entriesBeforeThisPage = entries.length;
         pageLoopIdx++;
         if (onProgress) onProgress(pageLoopIdx, pageList.length, false);
         const page = await pdfDoc.getPage(pNum);
@@ -13466,7 +13520,7 @@
         // Fast-path B: Pooled Multi-Race / Inline Numbered Answer Keys (supports multiple "RACE # XX" / "RACE-XX" blocks per page,
         // cross-page continuations like Chem RACE #13/#20 and Maths RACE #15 PART-II, and asterisk-prefixed "*4. (B)" keys!)
         if (!hasQueGridRow && !hasNamedSectionOnPage && !inExerciseSection) {
-          const raceHdrLineRe = /^\s*(RACE|DPP|GRP)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b/i;
+          const raceHdrLineRe = /^\s*(?:ANSWER[\s\-]*KEY\s+)?(RACE|DPP|GRP|GUIDED\s+REVISION|GR)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b/i;
           const headerSkipRe = /(?:ANSWER[\s\-]*KEY|JEE\s*\(Main|NURTURE\s*COURSE|ENTHUSIAST|LEADER\s*COURSE|ALLEN\b|CAREER\s*INSTITUTE|Regular\s*Analysis|HSILGNE|^(?:PHYSICS|CHEMISTRY|MATHEMATICS|MATHS)$|^(?:E-\d+\/ADI|ADI\/E-\d+))/i;
           const footerSkipRe = /^(?:node06\\|\$\/\/\(|®|E$|\d{1,3}E$|PHY\.?\s*\/\s*R\s*#|Join-\s*https?:\/\/|E-\d+\/ADI|ADI\/E-\d+)/i;
 
@@ -13514,7 +13568,7 @@
               }
               for (let k = 0; k < segMarkers.length; k++) {
                 const endPos = k + 1 < segMarkers.length ? segMarkers[k + 1].start : segText.length;
-                const rawVal = segText.slice(segMarkers[k].end, endPos).trim();
+                const rawVal = segText.slice(segMarkers[k].end, endPos).replace(/\s*(?:ANSWER[\s\-]*KEY|ENTHUSIAST|LEADER\s+COURSE|NURTURE\s+COURSE|SCORE[\s\-]*ADVANCED|ALLEN\s+CAREER)[\s\S]*$/i, '').trim();
                 const parsed = normalizeInlineAnswerValue(rawVal);
                 if (parsed.answer) {
                   entries.push({
@@ -13576,7 +13630,7 @@
           if (seqMarkers.length >= 2) {
             for (let k = 0; k < seqMarkers.length; k++) {
               const endPos = k + 1 < seqMarkers.length ? seqMarkers[k + 1].start : bodyText.length;
-              const rawVal = bodyText.slice(seqMarkers[k].end, endPos).trim();
+              const rawVal = bodyText.slice(seqMarkers[k].end, endPos).replace(/\s*(?:ANSWER[\s\-]*KEY|GUIDED\s+REVISION|ENTHUSIAST|LEADER\s+COURSE|NURTURE\s+COURSE|SCORE[\s\-]*ADVANCED|ALLEN\s+CAREER)[\s\S]*$/i, '').trim();
               const parsed = normalizeInlineAnswerValue(rawVal);
               if (parsed.answer) {
                 entries.push({
@@ -14136,6 +14190,87 @@
             }
           }
         }
+
+        // Universal Offline Answer Key Fallback: runs ONLY when none of the specialized grid/RACE/PW parsers
+        // extracted entries on this page. Catches multi-column vertical key tables ("1  A  26  C", "1  3  26  2")
+        // and inline numbered key pairs ("1. (A)", "Q1: B", "1 - 42", "1 -> (C)", "1) BONUS").
+        if (entries.length === entriesBeforeThisPage && rows.length > 0) {
+          const fallbackEntries = [];
+          const seenFallbackQ = new Set();
+          const addFallback = (qNum, rawAns, partSubj, secName) => {
+            if (!Number.isInteger(qNum) || qNum < 1 || qNum > 300) return;
+            const cleaned = cleanAnsCell(rawAns);
+            if (!cleaned) return;
+            const keySig = `${partSubj || ''}||${secName || ''}||${qNum}`;
+            if (seenFallbackQ.has(keySig)) return;
+            seenFallbackQ.add(keySig);
+            fallbackEntries.push({
+              sectionIdx: currentSectionIdx,
+              section: secName || currentSectionName,
+              partSubject: partSubj || currentPartSubject,
+              sectionPos: nextPartSecPos(partSubj || currentPartSubject, secName || currentSectionName),
+              testGroup: activeBookChapter || pageTestGroup || '',
+              qNum,
+              answer: cleaned,
+              isSubjectiveKey: false,
+              solutionPageNum: pNum
+            });
+          };
+
+          // Pass 1: Explicit inline key pairs ("Q1: A", "1. (B)", "1) (3)", "1 - A,C", "1 -> 42.5", "1. BONUS")
+          let fbPartSubj = currentPartSubject;
+          let fbSecName = currentSectionName;
+          const explicitPairRe = /(?:^|\s)(?:Q\.?\s*)?(\d{1,3})\s*(?:(?:->|[\.\)\:\-–—>→])\s*(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)\s*\)|(?:->|[\.\)\:\-–—>→])\s+(?:Ans\.?\s*)?([A-D](?:\s*,\s*[A-D])*|BONUS|DROP)(?=\s|$)|(?:->|[:\-–—>→])\s*(-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$))/gi;
+          for (const r of rows) {
+            const rt = String(r.text || '').trim();
+            if (!rt) continue;
+            const ps = detectPartSubjectFromLine(rt);
+            if (ps) { fbPartSubj = ps; continue; }
+            const sn = normalizeSectionName(rt);
+            if (sn && rt.length <= 70) { fbSecName = sn; continue; }
+            let em;
+            explicitPairRe.lastIndex = 0;
+            while ((em = explicitPairRe.exec(rt)) !== null) {
+              const qn = parseInt(em[1], 10);
+              const av = em[2] || em[3] || em[4] || '';
+              if (av) addFallback(qn, av, fbPartSubj, fbSecName);
+            }
+          }
+
+          // Pass 2: Multi-column vertical table pairs (adjacent items on same row: [qNum] [ansTok])
+          if (fallbackEntries.length < 3) {
+            fallbackEntries.length = 0;
+            seenFallbackQ.clear();
+            const isVerticalAnsTok = (s) => /^(?:\(?\s*[A-D](?:\s*,\s*[A-D])*\s*\)?|\(\s*[1-4]\s*\)|[1-4]|-?\d+(?:\.\d+)?|BONUS|DROP|ALL)$/i.test(s);
+            let vPartSubj = currentPartSubject;
+            let vSecName = currentSectionName;
+            for (const r of rows) {
+              const rt = String(r.text || '').trim();
+              if (!rt) continue;
+              const ps = detectPartSubjectFromLine(rt);
+              if (ps) { vPartSubj = ps; continue; }
+              const sn = normalizeSectionName(rt);
+              if (sn && rt.length <= 70) { vSecName = sn; continue; }
+              const rIts = r.items.filter((it) => String(it.str || '').trim().length > 0);
+              for (let k = 0; k < rIts.length - 1; k++) {
+                const qTok = rIts[k].str.trim().replace(/^Q\.?\s*/i, '').replace(/[\.\)\:]$/, '');
+                if (!/^\d{1,3}$/.test(qTok)) continue;
+                const nextIt = rIts[k + 1];
+                const dx = nextIt.x - (rIts[k].x + (rIts[k].w || 0));
+                if (dx < -4 || dx > vp.width * 0.22) continue;
+                const aTok = nextIt.str.trim();
+                if (!isVerticalAnsTok(aTok)) continue;
+                const strippedA = aTok.replace(/^[\(\s]+|[\)\s]+$/g, '');
+                addFallback(parseInt(qTok, 10), strippedA, vPartSubj, vSecName);
+                k++; // consume paired answer token
+              }
+            }
+          }
+
+          if (fallbackEntries.length >= 4) {
+            entries.push(...fallbackEntries);
+          }
+        }
       }
       return entries;
       } finally {
@@ -14231,9 +14366,16 @@
             const keysAreGlobalLocalMismatch = (minKeyInSec > 1 && firstOrigQ === 1) || poolResetsOrigQ;
 
             if (keysAreGlobalLocalMismatch) {
-              // Keys use global numbering (e.g. Q.5..10) while questions restart locally at 1..6:
-              // Match strictly by global s.qNum or sectionPos — NEVER let origQNum=5/6 steal Q.5/Q.6!
-              target = candPool.find((s) => !usedQNums.has(s.qNum) && s.qNum === ent.qNum) || null;
+              // Keys use global numbering (e.g. Q.46..50) while questions restart locally at origQNum=1..5:
+              // Compute exact local question number (ent.qNum - minKeyInSec + 1) FIRST so any skipped question
+              // in an earlier section NEVER shifts or drops answer keys in later sections!
+              const localKeyQ = (minKeyInSec > 1 && firstOrigQ === 1) ? (ent.qNum - minKeyInSec + 1) : -1;
+              if (localKeyQ >= 1) {
+                target = candPool.find((s) => !usedQNums.has(s.qNum) && (s.origQNum || s.qNum) === localKeyQ) || null;
+              }
+              if (!target) {
+                target = candPool.find((s) => !usedQNums.has(s.qNum) && s.qNum === ent.qNum) || null;
+              }
               if (!target && typeof ent.sectionPos === 'number' && ent.sectionPos >= 0 && ent.sectionPos < candPool.length) {
                 const posCand = candPool[ent.sectionPos];
                 if (posCand && !usedQNums.has(posCand.qNum)) target = posCand;
@@ -14952,7 +15094,7 @@
 
       const sectionBreakRegex = /(?:\bEXERCISE\s*(?:#|:|-|\()?\s*(?:J(?:EE)?[\s-]*MAINS?|MAINS?|IIT[\s-]*QUESTIONS?|J(?:EE)?[\s-]*ADV(?:ANCED)?|ADV(?:ANCED)?|JM|JA|O|S|[IVX]+|\d+)\)?|\b(?:SECTION|PART)\s*[-–—:\s]*(?:[IVX]+|\d+)(?:\s*\([ivx]+\))?(?:\s*[:\(]|$)|\bMaximum\s+Marks\s*:|\b(?:Linked\s+Comprehension|Multiple\s+Correct\s+Answer|Single\s+Correct\s+Answer|Integer\s+Type|Numerical\s+Value\s+Type|Matrix\s+Match\s+Type|Subjective\s+Type|Comprehension\s+Type)\b|^This\s+section\s+contains\b)/i;
       const paraHeaderRegex = /(?:^(?:Paragraph|Passage|Comprehension|Question\s+Stem|Common\s+(?:Content|Context|Data|Information|Passage))\b|\b(?:Paragraph|Passage|Comprehension|Question\s+Stem|Stem|Common\s+(?:Content|Context|Data|Information|Passage))\s+(?:for|based\s+on)\s+Q)/i;
-      const answerKeyHeaderRegex = /(?:^(?:ANSWER[\s\-–—]*KEY|ANSWERS(?:\s+KEY)?|KEY\s*TO\s*(?:QUESTIONS|EXERCISES?)|HINTS?\s*(?:&|AND)\s*SOLUTIONS?|HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?)\b|\bANSWER[\s\-–—]*KEY\s*$|^SOLUTIONS?\s*[:\-–—]?$)/i;
+      const answerKeyHeaderRegex = /(?:^(?:(?:OFFICIAL|FINAL|PROVISIONAL|TENTATIVE)\s+)?(?:ANSWER[\s\-–—]*KEY|ANSWERS(?:\s+KEY)?|KEY\s*(?:TO\s*(?:QUESTIONS|EXERCISES?)|(?:&|AND)\s*SOLUTIONS?)|HINTS?\s*(?:&|AND)\s*(?:SOLUTIONS?|ANSWERS?)|HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?)\b|\bANSWER[\s\-–—]*KEY\s*$|^SOLUTIONS?\s*[:\-–—]?$)/i;
       let activeSectionName = '';
       let activePartSubject = '';
       let activeTestGroup = '';
@@ -14966,6 +15108,43 @@
       let visualSeqQNum = 1;
       let visualTestGroupIdx = 0;
       const docNameForGroup = String(extraOpts.docName || state.docs.questions?.name || '');
+      // Declarative JSON Profile Auto-Match (profiles.json — offline-first, zero eval)
+      let activeLayoutProfile = null;
+      let profileAnchorRegex = null;
+      let profileWatermarkRes = [];
+      let profileMaxStartXRatio = 0.28;
+      if (!isSolutionMode && typeof window.matchForgePrepProfile === 'function' && (window.FORGEPREP_PROFILES || []).length > 0) {
+        try {
+          let sampleTxt = '';
+          const probePages = pageList.slice(0, 3);
+          for (const pp of probePages) {
+            const pObj = await pdfDoc.getPage(pp);
+            const tc = await pObj.getTextContent();
+            sampleTxt += ' ' + tc.items.map((it) => it.str || '').join(' ').slice(0, 1200);
+          }
+          activeLayoutProfile = window.matchForgePrepProfile(docNameForGroup, sampleTxt);
+          if (activeLayoutProfile && activeLayoutProfile.layout) {
+            const lay = activeLayoutProfile.layout;
+            if (lay.columns === 2 && numCols === 1) autoDetectedTwoColEnglish = true;
+            if (typeof lay.headerCropRatio === 'number' && lay.headerCropRatio > 0 && lay.headerCropRatio < 0.25 && topMarginPct <= 6) {
+              topMarginPct = Math.round(lay.headerCropRatio * 100);
+            }
+            if (typeof lay.footerCropRatio === 'number' && lay.footerCropRatio > 0 && lay.footerCropRatio < 0.25 && bottomMarginPct <= 6) {
+              bottomMarginPct = Math.round(lay.footerCropRatio * 100);
+            }
+            if (typeof lay.questionAnchorPattern === 'string' && lay.questionAnchorPattern.trim()) {
+              try { profileAnchorRegex = new RegExp(lay.questionAnchorPattern, 'i'); } catch {}
+            }
+            if (typeof lay.maxStartXRatio === 'number' && lay.maxStartXRatio >= 0.20 && lay.maxStartXRatio <= 0.48) {
+              profileMaxStartXRatio = lay.maxStartXRatio;
+            }
+            if (Array.isArray(lay.skipWatermarkPatterns)) {
+              profileWatermarkRes = lay.skipWatermarkPatterns.map((p) => { try { return new RegExp(p, 'i'); } catch { return null; } }).filter(Boolean);
+            }
+            window.efPipelineLog?.(docNameForGroup, 'profile_matched', `Applied offline JSON profile: ${activeLayoutProfile.id} (${activeLayoutProfile.name})`, 'info', { profileId: activeLayoutProfile.id });
+          }
+        } catch {}
+      }
       const visualGroupPrefix = /race/i.test(docNameForGroup) ? 'RACE #' : (/grp|guided[\s_-]*revision/i.test(docNameForGroup) ? 'GRP #' : (/dpp/i.test(docNameForGroup) ? 'DPP #' : (/sheet/i.test(docNameForGroup) ? 'Sheet #' : 'Test #')));
       const onProgress = typeof extraOpts.onProgress === 'function' ? extraOpts.onProgress : null;
       let pageLoopIdx = 0;
@@ -15284,11 +15463,12 @@
 
           // Detect numbered question starts
           const matches = [];
-          const maxStartX = colLeftPx + (colRightPx - colLeftPx) * 0.28;
+          const maxStartX = colLeftPx + (colRightPx - colLeftPx) * profileMaxStartXRatio;
           for (let i = 0; i < lines.length; i++) {
             const firstItem = lines[i].items[0];
             if (firstItem && firstItem.x > maxStartX) continue;
             const lnTxt = lines[i].text;
+            if (profileWatermarkRes.length > 0 && profileWatermarkRes.some((wre) => wre.test(lnTxt)) && lnTxt.length < 90) continue;
             if (!isSolutionMode) {
               const preview2 = lnTxt + ' ' + (lines[i + 1]?.text || '');
               if (isHindiLineText(lnTxt) || isHindiDominantText(preview2)) continue;
@@ -15300,7 +15480,7 @@
             if (!isSolutionMode && /^1\s*[\)\.]\s+\S+[\s\S]{1,45}\b2\s*[\)\.]\s+\S+[\s\S]{1,45}\b3\s*[\)\.]/.test(lnTxt)) continue;
             // Reject isolated physics/diagram symbol tokens like "p1", "v1", "p2", "v2" or bare short tokens without punctuation/prose
             if (!isSolutionMode && (/^[pvPV]\d+\s*$/i.test(lnTxt) || (lnTxt.length < 5 && !/^\d{1,3}\s*[\.\)\:]/.test(lnTxt)))) continue;
-            const m = lnTxt.match(regex);
+            const m = lnTxt.match(regex) || (profileAnchorRegex ? lnTxt.match(profileAnchorRegex) : null);
             if (m) {
               const qNum = parseInt(m[1] || m[2], 10);
               if (!Number.isNaN(qNum) && qNum > 0) {
@@ -15362,6 +15542,71 @@
             }
             matches.length = 0;
             cleanMatches.forEach((cm) => matches.push(cm));
+
+            // Offline Deterministic Skipped-Question Gap Recovery Pass:
+            // When consecutive question numbers have a small gap (1..3 missing Qs) inside this column or right before the first Q on this column,
+            // scan ONLY the exact geometric line window for that exact missing integer with relaxed X/punctuation tolerance.
+            const recoveredMatches = [];
+            const colWRec = colRightPx - colLeftPx;
+            const relaxedMaxStartX = colLeftPx + colWRec * 0.46;
+            const tryRecoverGap = (startQ, endQ, lineStart, lineEnd, secHint, partHint) => {
+              const gapCount = endQ - startQ - 1;
+              if (gapCount < 1 || gapCount > 3 || lineEnd <= lineStart) return;
+              let cursorLine = lineStart;
+              for (let targetQ = startQ + 1; targetQ < endQ; targetQ++) {
+                if (seenQNumsInTestGroup.has(targetQ)) continue;
+                const exactQRe = new RegExp(`^\\s*(?:Q\\.?\\s*)?(?:\\(\\s*${targetQ}\\s*\\)|${targetQ}\\s*(?:[\\.\\)\\:\\-]|(?=\\s+[A-Z\\(\\[])))`, 'i');
+                for (let li = cursorLine; li < lineEnd; li++) {
+                  const candTxt = lines[li].text;
+                  if (!candTxt || paraHeaderRegex.test(candTxt) || sectionBreakRegex.test(candTxt)) continue;
+                  if (isHindiLineText(candTxt)) continue;
+                  const fIt = lines[li].items[0];
+                  if (fIt && fIt.x > relaxedMaxStartX) continue;
+                  // Guard against MCQ option "(1)", "(2)", "(3)", "(4)" when recovering small Q numbers
+                  if (targetQ <= 4 && new RegExp(`^\\(\\s*${targetQ}\\s*\\)`).test(candTxt)) {
+                    const prevT = li > 0 ? lines[li - 1].text : '';
+                    if (/\([1-4]\)/.test(prevT)) continue;
+                  }
+                  if (exactQRe.test(candTxt)) {
+                    const prevL = li > 0 ? lines[li - 1] : null;
+                    let yTopRec = Math.max(effectiveTopLimit, lines[li].minY - 6);
+                    if (prevL && prevL.y < lines[li].y - 4) yTopRec = Math.max(yTopRec, Math.min(lines[li].minY, prevL.y + 2));
+                    recoveredMatches.push({
+                      qNum: targetQ,
+                      lineIdx: li,
+                      yTop: yTopRec,
+                      startX: fIt ? fIt.x : colLeftPx,
+                      section: lineSectionMap[li] || secHint || activeSectionName,
+                      partSubject: linePartSubjMap[li] || partHint || activePartSubject
+                    });
+                    seenQNumsInTestGroup.add(targetQ);
+                    cursorLine = li + 1;
+                    window.efPipelineLog?.(docNameForGroup, 'gap_recovered', `Recovered skipped Q.${targetQ} on p.${pNum} via offline gap-recovery`, 'info', { pageNum: pNum, qNum: targetQ });
+                    break;
+                  }
+                }
+              }
+            };
+            // Intra-column gaps between adjacent matched questions in the same section
+            for (let mi = 0; mi < matches.length - 1; mi++) {
+              const aM = matches[mi];
+              const bM = matches[mi + 1];
+              if ((aM.section || '') === (bM.section || '') && (aM.partSubject || '') === (bM.partSubject || '') && bM.qNum > aM.qNum + 1) {
+                tryRecoverGap(aM.qNum, bM.qNum, aM.lineIdx + 1, bM.lineIdx, aM.section, aM.partSubject);
+              }
+            }
+            // Cross-column / cross-page leading gap before matches[0]
+            if (matches.length > 0 && results.length > 0) {
+              const prevRes = results[results.length - 1];
+              const firstM = matches[0];
+              if ((prevRes.testGroup || '') === (activeTestGroup || '') && (prevRes.section || '') === (firstM.section || '') && (prevRes.partSubject || '') === (firstM.partSubject || '') && firstM.qNum > prevRes.qNum + 1) {
+                tryRecoverGap(prevRes.qNum, firstM.qNum, 0, firstM.lineIdx, firstM.section, firstM.partSubject);
+              }
+            }
+            if (recoveredMatches.length > 0) {
+              matches.push(...recoveredMatches);
+              matches.sort((a, b) => a.lineIdx - b.lineIdx);
+            }
           }
 
           // Scanned / Image-Only / Watermark-Only PDF Fallback (Zero API Key):
@@ -27396,7 +27641,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.2.0';
+      const CURRENT_APP_VERSION = 'v3.2.9';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -32716,7 +32961,7 @@ FORMAT RULES:
       // 1. JSON-ONLY DECLARATIVE PROFILES LOADER (Strict Schema, Zero Eval)
       // =====================================================================
       window.FORGEPREP_PROFILES = [];
-      const ALLOWED_KEY_MODES = new Set(['standard_table', 'pooled_race_blocks', 'lagged_inline_race_box', 'pw_q_paren_key']);
+      const ALLOWED_KEY_MODES = new Set(['standard_table', 'pooled_race_blocks', 'lagged_inline_race_box', 'pw_q_paren_key', 'vertical_column_pairs', 'inline_numbered_parens', 'universal_fallback']);
 
       function isSafeProfileEntry(p) {
         if (!p || typeof p !== 'object') return false;
@@ -32785,7 +33030,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.2.0.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.2.9.', 'info');
         }
       }
 
@@ -33152,7 +33397,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.2.0',
+          appVersion: 'v3.2.9',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
