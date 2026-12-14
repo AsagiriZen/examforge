@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T18:16:15.726Z",
+  "updatedAt": "2026-12-14T19:02:53.559Z",
   "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
   "profiles": [
     {
@@ -167,6 +167,37 @@
         "skipWatermarkPatterns": [
           "CONFIDENTIAL",
           "RACE"
+        ]
+      }
+    },
+    {
+      "id": "examgoal-pyq-single-col-standard-key",
+      "name": "ExamGOAL PYQ PDF with Standard Answer Key Table",
+      "match": {
+        "filenamePatterns": [
+          "motion.*plane",
+          "previous.*year.*questions",
+          "examgoal",
+          "pyq.*pdf"
+        ],
+        "textPatterns": [
+          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F",
+          "MCQ\\s*\\(Single\\s*Correct\\s*Answer\\)",
+          "Answer\\s*Key\\s*MCQ"
+        ]
+      },
+      "layout": {
+        "columns": 1,
+        "headerCropRatio": 0.1,
+        "footerCropRatio": 0.08,
+        "questionAnchorPattern": "Q\\s*\\d+\\.",
+        "maxStartXRatio": 0.35,
+        "answerKeyMode": "standard_table",
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F",
+          "Keep\\s*practising\\s*on\\s*the\\s*ExamGOAL\\s*app"
         ]
       }
     }
