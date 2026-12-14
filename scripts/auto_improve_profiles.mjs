@@ -3,8 +3,8 @@
  * ForgePrep JSON-Only Auto-Improve Script
  * 1. Downloads the Vercel Blob error report ZIP (SSRF-checked to *.vercel-storage.com).
  * 2. Extracts the diagnostic JSON inside the ZIP (if present) using system unzip.
- * 3. Sends strictly sanitized data to Gemini 2.5 Flash to propose a profiles.json rule
- *    (or returns { skip: true } if no new JSON layout rule is needed).
+ * 3. Queries Gemini (with automatic model discovery & fallback, key passed via x-goog-api-key header)
+ *    to propose a profiles.json rule (or { skip: true } if no new rule is needed).
  * 4. Validates the strict JSON schema (zero JS/code allowed) and writes profiles.json.
  */
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const REPORT_ZIP_URL = (process.env.REPORT_ZIP_URL || '').trim();
 const PDF_NAME = (process.env.PDF_NAME || '').trim();
 const ISSUE_TYPE = (process.env.ISSUE_TYPE || '').trim();
@@ -74,7 +74,6 @@ async function fetchReportJsonFromZip(zipUrl) {
   } catch {
     return null;
   }
-  // Strict SSRF guard: only allow HTTPS Vercel Blob URLs
   if (parsed.protocol !== 'https:' || !/(?:^|\.)vercel-storage\.com$/i.test(parsed.hostname)) {
     console.warn('Skipping ZIP download: URL host is not an allowed Vercel Blob domain.');
     return null;
@@ -113,6 +112,54 @@ async function fetchReportJsonFromZip(zipUrl) {
   }
 }
 
+async function discoverCandidateModels() {
+  const defaults = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+  try {
+    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': GEMINI_API_KEY }
+    });
+    if (!resp.ok) return defaults;
+    const data = await resp.json();
+    const live = (data.models || [])
+      .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((name) => /gemini.*flash/i.test(name) && !/image|tts|audio|live|thinking/i.test(name));
+    if (!live.length) return defaults;
+    // Prefer 2.5-flash / 2.5-flash-lite first, then any live flash models
+    const ordered = [...new Set([...defaults.filter((d) => live.includes(d)), ...live])];
+    return ordered.slice(0, 6);
+  } catch {
+    return defaults;
+  }
+}
+
+async function callGeminiWithFallback(requestBody) {
+  const models = await discoverCandidateModels();
+  let lastErr = 'No Gemini models succeeded';
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': GEMINI_API_KEY
+      },
+      body: JSON.stringify(requestBody)
+    });
+    if (resp.ok) {
+      console.log(`Gemini call succeeded using model: ${model}`);
+      return await resp.json();
+    }
+    const errText = (await resp.text()).slice(0, 240);
+    lastErr = `Model ${model} -> HTTP ${resp.status}: ${errText}`;
+    console.warn(lastErr);
+    if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503) {
+      throw new Error(lastErr);
+    }
+  }
+  throw new Error(lastErr);
+}
+
 async function main() {
   const current = JSON.parse(fs.readFileSync(PROFILES_PATH, 'utf8'));
   const zipReport = await fetchReportJsonFromZip(REPORT_ZIP_URL);
@@ -135,24 +182,15 @@ async function main() {
     zipDiagnostics: zipReport
   };
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-  const resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
-      generationConfig: {
-        temperature: 0.1,
-        responseMimeType: 'application/json'
-      }
-    })
+  const data = await callGeminiWithFallback({
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json'
+    }
   });
 
-  if (!resp.ok) {
-    throw new Error(`Gemini API failed with HTTP ${resp.status}`);
-  }
-  const data = await resp.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
   if (!text) throw new Error('Empty response from Gemini API.');
 
