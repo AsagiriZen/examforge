@@ -4,6 +4,49 @@ const { list, del } = require('@vercel/blob');
 const RETENTION_DAYS = 30;
 const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
 const MAX_TOTAL_BYTES = 750 * 1024 * 1024; // 750 MB safety cap under Vercel Hobby 1 GB limit
+const MAX_UPLOAD_BYTES = 45 * 1024 * 1024; // 45 MB max per error bundle
+
+// Lightweight in-memory per-IP rate limiter (5 uploads/hour per warm serverless instance)
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const RATE_MAX_REQUESTS = 5;
+const ipHits = new Map();
+
+function getClientIp(req) {
+  const xff = req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || '';
+  const first = String(xff).split(',')[0].trim();
+  return first || req.socket?.remoteAddress || 'unknown';
+}
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const prev = (ipHits.get(ip) || []).filter((ts) => (now - ts) < RATE_WINDOW_MS);
+  if (prev.length >= RATE_MAX_REQUESTS) {
+    const oldest = prev[0];
+    const retryAfterSec = Math.max(1, Math.ceil((RATE_WINDOW_MS - (now - oldest)) / 1000));
+    ipHits.set(ip, prev);
+    return { allowed: false, retryAfterSec };
+  }
+  prev.push(now);
+  ipHits.set(ip, prev);
+  if (ipHits.size > 1000) {
+    for (const [k, arr] of ipHits.entries()) {
+      const fresh = arr.filter((ts) => (now - ts) < RATE_WINDOW_MS);
+      if (fresh.length) ipHits.set(k, fresh);
+      else ipHits.delete(k);
+    }
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function sanitizeText(input, maxLen = 300) {
+  return String(input || '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/@(everyone|here)/gi, '@​$1')
+    .replace(/<@[!&]?\d+>/g, '[mention]')
+    .replace(/```/g, "'''")
+    .trim()
+    .slice(0, maxLen);
+}
 
 async function readJsonBody(req) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
@@ -21,6 +64,34 @@ async function readJsonBody(req) {
   }
   const raw = Buffer.concat(chunks).toString('utf8').trim();
   return raw ? JSON.parse(raw) : {};
+}
+
+async function triggerGithubAutoImprove(payload) {
+  const token = process.env.GITHUB_DISPATCH_TOKEN;
+  const repo = (process.env.GITHUB_REPO || '').trim();
+  if (!token || !repo || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) return;
+
+  try {
+    const resp = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json',
+        'User-Agent': 'ForgePrep-Vercel-Dispatcher'
+      },
+      body: JSON.stringify({
+        event_type: 'forgeprep_error_report',
+        client_payload: payload
+      })
+    });
+    if (!resp.ok) {
+      console.warn('GitHub dispatch returned non-OK:', resp.status);
+    }
+  } catch (err) {
+    console.warn('GitHub auto-improve dispatch skipped:', err?.message || err);
+  }
 }
 
 async function cleanupOldReportBlobs(keepUrl, token) {
@@ -58,7 +129,6 @@ async function cleanupOldReportBlobs(keepUrl, token) {
       }
     }
 
-    // Enforce 750 MB total cap by pruning oldest remaining ZIPs first (never deleting keepUrl)
     kept.sort((a, b) => new Date(a.uploadedAt || 0).getTime() - new Date(b.uploadedAt || 0).getTime());
     let totalBytes = kept.reduce((sum, b) => sum + (Number(b.size) || 0), 0);
     for (const b of kept) {
@@ -78,13 +148,14 @@ async function cleanupOldReportBlobs(keepUrl, token) {
 }
 
 module.exports = async function handler(req, res) {
-  // Quick diagnostic GET check (exposes only booleans, never secrets)
   if (req.method === 'GET') {
     return res.status(200).json({
       ok: true,
       endpoint: '/api/report-error',
+      maxUploadMb: 45,
       hasBlobToken: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-      hasDiscordWebhook: Boolean(process.env.DISCORD_WEBHOOK_URL)
+      hasDiscordWebhook: Boolean(process.env.DISCORD_WEBHOOK_URL),
+      hasGithubDispatch: Boolean(process.env.GITHUB_DISPATCH_TOKEN && process.env.GITHUB_REPO)
     });
   }
 
@@ -102,6 +173,16 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = await readJsonBody(req);
+    const isClientTokenReq = body && body.type === 'blob.generate-client-token';
+    if (isClientTokenReq) {
+      const rl = checkRateLimit(getClientIp(req));
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSec));
+        return res.status(429).json({
+          error: `Too many reports from this network. Please retry in ${Math.ceil(rl.retryAfterSec / 60)} minute(s).`
+        });
+      }
+    }
 
     const jsonResponse = await handleUpload({
       token: blobToken,
@@ -117,32 +198,32 @@ module.exports = async function handler(req, res) {
             'application/x-zip-compressed',
             'application/octet-stream'
           ],
-          maximumSizeInBytes: 50 * 1024 * 1024, // 50 MB max
+          maximumSizeInBytes: MAX_UPLOAD_BYTES,
           addRandomSuffix: true,
           tokenPayload: clientPayload || '{}'
         };
       },
       onUploadCompleted: async ({ blob, tokenPayload }) => {
+        let meta = {};
+        try {
+          meta = JSON.parse(tokenPayload || '{}');
+        } catch {}
+
+        const pdfName = sanitizeText(meta.pdfName || 'Unknown PDF', 140);
+        const issueType = sanitizeText(meta.issueType || 'PDF Parsing / Answer Key Issue', 80);
+        const affectedQuestions = sanitizeText(meta.affectedQuestions || '', 200);
+        const userNote = sanitizeText(meta.userNote || '', 500);
+        const missingCount = Number(meta.missingCount) || 0;
+        const totalStaged = Number.isFinite(Number(meta.totalStaged)) ? Number(meta.totalStaged) : '?';
+        const appVersion = sanitizeText(meta.appVersion || 'unknown', 24);
+        const includedPdfs = Array.isArray(meta.includedPdfs) && meta.includedPdfs.length
+          ? sanitizeText(meta.includedPdfs.join(', '), 240)
+          : 'JSON only';
+        const screenshotCount = Math.max(0, Math.min(20, Number(meta.screenshotCount) || 0));
+        const downloadUrl = blob.downloadUrl || blob.url;
+
         const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
         if (webhookUrl) {
-          let meta = {};
-          try {
-            meta = JSON.parse(tokenPayload || '{}');
-          } catch {}
-
-          const pdfName = meta.pdfName || 'Unknown PDF';
-          const issueType = meta.issueType || 'PDF Parsing / Answer Key Issue';
-          const affectedQuestions = (meta.affectedQuestions || '').trim();
-          const userNote = (meta.userNote || '').trim();
-          const missingCount = meta.missingCount ?? 0;
-          const totalStaged = meta.totalStaged ?? '?';
-          const appVersion = meta.appVersion || 'unknown';
-          const includedPdfs = Array.isArray(meta.includedPdfs) && meta.includedPdfs.length
-            ? meta.includedPdfs.join(', ')
-            : 'JSON only';
-          const screenshotCount = Number(meta.screenshotCount) || 0;
-
-          const downloadUrl = blob.downloadUrl || blob.url;
           const fields = [
             { name: 'Issue Type', value: issueType, inline: true },
             { name: 'App Version', value: appVersion, inline: true },
@@ -150,10 +231,10 @@ module.exports = async function handler(req, res) {
             { name: 'Staged / Missing Answers', value: `${totalStaged} staged • ${missingCount} missing`, inline: true }
           ];
           if (affectedQuestions) {
-            fields.push({ name: 'Affected Q#(s)', value: affectedQuestions.slice(0, 200), inline: true });
+            fields.push({ name: 'Affected Q#(s)', value: affectedQuestions, inline: true });
           }
           if (userNote) {
-            fields.push({ name: 'User Note', value: userNote.slice(0, 500), inline: false });
+            fields.push({ name: 'User Note', value: userNote, inline: false });
           }
           if (screenshotCount > 0) {
             fields.push({ name: 'Screenshots', value: `${screenshotCount} compressed screenshot${screenshotCount > 1 ? 's' : ''} (inside ZIP)`, inline: true });
@@ -168,6 +249,7 @@ module.exports = async function handler(req, res) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               username: 'ForgePrep Reports',
+              allowed_mentions: { parse: [] },
               embeds: [
                 {
                   title: '🛠️ New ForgePrep Issue Report',
@@ -180,7 +262,18 @@ module.exports = async function handler(req, res) {
           });
         }
 
-        // Auto-delete error ZIPs older than 30 days (and enforce 750 MB storage cap)
+        // Automatically trigger GitHub Actions JSON-only Auto-Improve workflow (opens PR for review)
+        await triggerGithubAutoImprove({
+          report_zip_url: downloadUrl,
+          pdf_name: pdfName,
+          issue_type: issueType,
+          affected_questions: affectedQuestions,
+          user_note: userNote,
+          app_version: appVersion,
+          missing_count: missingCount,
+          total_staged: totalStaged
+        });
+
         await cleanupOldReportBlobs(blob.url, blobToken);
       }
     });
