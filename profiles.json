@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-14T00:00:00Z",
+  "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
+  "profiles": [
+    {
+      "id": "allen-adv-nurture-race",
+      "name": "Allen JEE Advanced Nurture RACE",
+      "match": {
+        "filenamePatterns": [
+          "nurture.*race",
+          "adv.*race",
+          "allen.*race"
+        ],
+        "textPatterns": [
+          "RACE\\s*#\\s*\\d+",
+          "TARGET\\s*:\\s*JEE"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.06,
+        "footerCropRatio": 0.05,
+        "questionAnchorPattern": "^(?:\\*?\\s*)?(\\d{1,3})\\s*[\\.\\)]",
+        "answerKeyMode": "pooled_race_blocks",
+        "supportsAsteriskMultiCorrect": true,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "ALLEN\\s+CAREER\\s+INSTITUTE",
+          "NODE6\\\\",
+          "E:\\\\Data"
+        ]
+      }
+    },
+    {
+      "id": "allen-maths-race-lagged",
+      "name": "Allen Maths Race 01-55 (Lagged Inline Keys)",
+      "match": {
+        "filenamePatterns": [
+          "maths.*race.*0?1",
+          "race.*01.*55"
+        ],
+        "textPatterns": [
+          "RACE\\s*-\\s*\\d+",
+          "ANSWER\\s*KEY\\s*\\(?RACE"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.05,
+        "footerCropRatio": 0.05,
+        "questionAnchorPattern": "^(\\d{1,2})\\s*\\.",
+        "answerKeyMode": "lagged_inline_race_box",
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "ALLEN\\s+CAREER\\s+INSTITUTE"
+        ]
+      }
+    },
+    {
+      "id": "pw-top-100-2col",
+      "name": "PW JEE Top-100 Questions (2-Col + Text Solutions)",
+      "match": {
+        "filenamePatterns": [
+          "top[-_\\s]*100",
+          "pw.*jee"
+        ],
+        "textPatterns": [
+          "Master\\s+NCERT\\s+with\\s+PW\\s+Books",
+          "Q\\d+\\s+Text\\s+Solution\\s*:"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.06,
+        "footerCropRatio": 0.06,
+        "questionAnchorPattern": "^Q(\\d{1,3})\\b",
+        "answerKeyMode": "pw_q_paren_key",
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "Master\\s+NCERT\\s+with\\s+PW\\s+Books",
+          "Physics\\s*Wallah"
+        ]
+      }
+    },
+    {
+      "id": "allen-2score-bilingual-krutidev",
+      "name": "Allen 2-Score FST Bilingual (English + KrutiDev Hindi)",
+      "match": {
+        "filenamePatterns": [
+          "2[-_\\s]*score",
+          "fst[-_\\s]*\\d+"
+        ],
+        "textPatterns": [
+          "jQ\\s+dk;Z",
+          "SPACE\\s+FOR\\s+ROUGH\\s+WORK"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.07,
+        "footerCropRatio": 0.06,
+        "questionAnchorPattern": "^(\\d{1,2})\\s*\\.",
+        "answerKeyMode": "standard_table",
+        "bilingualEnglishLeftColumnOnly": true,
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "jQ\\s+dk;Z",
+          "SPACE\\s+FOR\\s+ROUGH\\s+WORK"
+        ]
+      }
+    },
+    {
+      "id": "allen-srg-maths",
+      "name": "Allen SRG Maths Sheet (Bracketed Matrix Stitching)",
+      "match": {
+        "filenamePatterns": [
+          "srg.*maths",
+          "srg.*allen"
+        ],
+        "textPatterns": [
+          "SRG",
+          "SPECIAL\\s+RANKER"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.06,
+        "footerCropRatio": 0.05,
+        "questionAnchorPattern": "^(\\d{1,3})\\s*\\.",
+        "answerKeyMode": "standard_table",
+        "stitchBracketedMatrices": true,
+        "supportsAsteriskMultiCorrect": true,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "ALLEN\\s+CAREER\\s+INSTITUTE"
+        ]
+      }
+    }
+  ]
+}

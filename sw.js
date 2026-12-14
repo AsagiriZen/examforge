@@ -1,8 +1,9 @@
-const CACHE_NAME = 'examforge-offline-v3.1.9';
+const CACHE_NAME = 'examforge-offline-v3.2.0';
 
 const APP_SHELL_URLS = [
   './',
-  './index.html'
+  './index.html',
+  './profiles.json'
 ];
 
 const CDN_ASSETS = [
@@ -33,6 +34,13 @@ async function cacheAppShellResponse(cache, req, res) {
   ]);
 }
 
+async function refreshProfilesJson(cache) {
+  try {
+    const res = await fetch('./profiles.json', { cache: 'no-store' });
+    if (res && res.ok) await cache.put('./profiles.json', res.clone());
+  } catch {}
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -40,6 +48,7 @@ self.addEventListener('install', (event) => {
         const res = await fetch('./', { cache: 'no-store' });
         if (res && res.ok) await cacheAppShellResponse(cache, null, res);
       } catch {}
+      await refreshProfilesJson(cache);
       await Promise.allSettled(
         CDN_ASSETS.map(async (url) => {
           try {
@@ -82,6 +91,7 @@ self.addEventListener('message', (event) => {
           const res = await fetch('./', { cache: 'no-store' });
           if (res && res.ok) await cacheAppShellResponse(cache, null, res);
         } catch {}
+        await refreshProfilesJson(cache);
       })
     );
   }
@@ -100,7 +110,7 @@ self.addEventListener('fetch', (event) => {
   const isSameOrigin = url.origin === self.location.origin;
   if (!isSameOrigin && !STATIC_CDN_HOSTS.has(url.hostname)) return;
 
-  // Navigation requests (opening/reloading the app): Network-first with no-store, updating ALL shell cache keys
+  // Navigation requests: Network-first with no-store, updating ALL shell cache keys
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(new Request(req.url, { cache: 'no-store' }))
@@ -118,6 +128,25 @@ self.addEventListener('fetch', (event) => {
             (await cache.match('./index.html')) ||
             (await cache.match(req, { ignoreSearch: true }))
           );
+        })
+    );
+    return;
+  }
+
+  // profiles.json: Network-first so fresh JSON layout rules apply immediately when online, offline fallback when disconnected
+  if (isSameOrigin && url.pathname.endsWith('/profiles.json')) {
+    event.respondWith(
+      fetch(new Request(req.url, { cache: 'no-cache' }))
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./profiles.json', copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match('./profiles.json')) || (await cache.match(req, { ignoreSearch: true }));
         })
     );
     return;
