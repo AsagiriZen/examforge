@@ -15542,10 +15542,16 @@
               const firstBreakIdx = structuralBreaks.length > 0 ? structuralBreaks[0].lineIdx : lines.length;
               const firstBoundaryIdx = Math.min(firstMatchIdx, firstBreakIdx);
               if (firstBoundaryIdx > 0) {
+                const isHeaderOrBannerLine = (t) => (
+                  /^(?:Page\s*\d+|\d{1,3}|[A-Z0-9]{8,}|\d{2}-\d{2}-\d{4}|JM|JA|ALLEN|RESONANCE|FIITJEE|SOLUTIONS?|HINT\s*[-–—]?\s*SHEET|HS[-–—]\d+\/\d+)$/i.test(t) ||
+                  /(?:ALLEN\s+CAREER\s+INSTITUTE|Regular\s+Analysis\s+through|ENTHUSIAST|LEADER\s+COURSE|NURTURE\s+COURSE|SCORE[-\s]*ADVANCED|TARGET\s*:?\s*JEE|JEE\s*\(?Main\s*\+?\s*Adv)/i.test(t) ||
+                  /^(?:RACE|GRP|DPP|GR)\s*(?:#|No\.?|[-–—:])?\s*\d*$/i.test(t) ||
+                  /^(?:Multiple\s+correct|Single\s+correct|One\s+or\s+more\s+than\s+one|Numerical\s*(?:value|type)?|Integer\s*(?:type|value)?|Matrix\s*Match|Linked\s*Comprehension|Comprehension\s*Type|Paragraph\s*Type)\s*:?$/i.test(t)
+                );
                 const orphanLines = lines.slice(0, firstBoundaryIdx).filter((ln) => {
                   const t = ln.text.trim();
                   if (!t) return false;
-                  if (/^(?:Page\s*\d+|\d{1,3}|[A-Z0-9]{8,}|\d{2}-\d{2}-\d{4}|JM|JA|ALLEN|RESONANCE|FIITJEE|SOLUTIONS?|HINT\s*[-–—]?\s*SHEET|HS[-–—]\d+\/\d+)$/i.test(t)) return false;
+                  if (isHeaderOrBannerLine(t)) return false;
                   return true;
                 });
                 if (orphanLines.length > 0) {
@@ -19621,7 +19627,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             </div>
             ${q.answerKeyImageDataUrl ? `<img src="${q.answerKeyImageDataUrl}" alt="Answer Key" class="max-w-full max-h-24 h-auto rounded-lg border border-violet-200 bg-white p-1" />` : ''}
             ${q.solutionImageDataUrl ? `<img src="${q.solutionImageDataUrl}" alt="Bundled Answer" class="max-w-full h-auto rounded-lg border border-blue-200 bg-white" />` : ''}
-            ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(q.solution)}</p>` : ''}
+            ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${(window.formatSolutionHtml ? window.formatSolutionHtml(q.solution) : escapeHtml(q.solution))}</p>` : ''}
             ${(!q.solution && !q.solutionImageDataUrl) ? `<p class="text-xs text-slate-500 italic">No solution attached yet. Click <strong>✨ Generate AI Solution</strong> above or check the Solution PDF.</p>` : ''}
             <div class="flex items-center gap-2 pt-2 border-t border-blue-200/70">
               <span class="text-xs font-semibold text-slate-700">How did you do?</span>
@@ -19769,7 +19775,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 <button type="button" id="fb-edit-sol-btn" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">${(q.solution || q.solutionImageDataUrl) ? 'Edit Solution' : '+ Add Solution'}</button>
               </div>
             </div>
-            ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line text-slate-800">${escapeHtml(q.solution)}</p>` : ''}
+            ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line text-slate-800">${(window.formatSolutionHtml ? window.formatSolutionHtml(q.solution) : escapeHtml(q.solution))}</p>` : ''}
             ${q.solutionImageDataUrl ? `<img src="${q.solutionImageDataUrl}" alt="Worked Solution" class="max-w-full h-auto rounded-lg border border-slate-200 bg-white" />` : ''}
             ${(!q.solution && !q.solutionImageDataUrl) ? `<p class="text-xs text-slate-500 italic">No worked solution attached yet. Click <strong>✨ Generate AI Solution</strong> above or <strong>+ Add Solution</strong>.</p>` : ''}
           </div>
@@ -26324,7 +26330,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           </div>
           ${q.answerKeyImageDataUrl ? `<img src="${q.answerKeyImageDataUrl}" alt="Answer Key" class="max-w-full max-h-24 h-auto rounded-lg border border-violet-200 bg-white p-1" />` : ''}
           ${q.solutionImageDataUrl ? `<img src="${q.solutionImageDataUrl}" alt="Worked Solution" class="max-w-full h-auto rounded-lg border border-slate-200 bg-white" />` : ''}
-          ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(q.solution)}</p>` : ''}
+          ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${(window.formatSolutionHtml ? window.formatSolutionHtml(q.solution) : escapeHtml(q.solution))}</p>` : ''}
           ${(!q.solution && !q.solutionImageDataUrl && !q.answerKeyImageDataUrl) ? `<p class="text-xs text-slate-500 italic">No worked solution image/text attached yet. Use Solution PDF above to verify.</p>` : ''}
         </div>`;
 
@@ -33530,6 +33536,68 @@ FORMAT RULES:
           return out;
         };
       }
+
+      // =====================================================================
+      // 11. OFFLINE LATEX + MARKDOWN SOLUTION FORMATTER (XSS-Safe, Zero-CDN)
+      // =====================================================================
+      function renderLatexFragment(tex) {
+        let s = String(tex || '').trim();
+        const symMap = {
+          '\\implies': '⇒', '\\Rightarrow': '⇒', '\\iff': '⇔', '\\Leftrightarrow': '⇔',
+          '\\to': '→', '\\rightarrow': '→', '\\leftarrow': '←',
+          '\\neq': '≠', '\\ne': '≠', '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥',
+          '\\approx': '≈', '\\equiv': '≡', '\\pm': '±', '\\mp': '∓',
+          '\\times': '×', '\\cdot': '·', '\\div': '÷', '\\infty': '∞',
+          '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\Delta': 'Δ',
+          '\\theta': 'θ', '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\sigma': 'σ',
+          '\\phi': 'φ', '\\omega': 'ω', '\\Omega': 'Ω',
+          '\\in': '∈', '\\notin': '∉', '\\subset': '⊂', '\\subseteq': '⊆',
+          '\\cup': '∪', '\\cap': '∩', '\\forall': '∀', '\\exists': '∃',
+          '\\therefore': '∴', '\\because': '∵', '\\degree': '°', '\\circ': '°'
+        };
+        s = s.replace(/\\left\s*([(\[{|])/g, '$1').replace(/\\right\s*([)\]}|])/g, '$1');
+        s = s.replace(/\\([{}])/g, '$1');
+        s = s.replace(/\\(?:text|mathrm|mathbf|operatorname)\s*\{([^{}]*)\}/g, '$1');
+        // Stacked fractions (supports 1 level of nested braces inside num/den)
+        for (let pass = 0; pass < 3; pass++) {
+          const next = s.replace(/\\d?frac\s*\{((?:[^{}]|\{[^{}]*\})+)\}\s*\{((?:[^{}]|\{[^{}]*\})+)\}/g, (_, num, den) => (
+            `<span class="inline-flex flex-col items-center align-middle mx-0.5 leading-tight text-[0.86em]"><span class="border-b border-current px-0.5">${num}</span><span class="px-0.5">${den}</span></span>`
+          ));
+          if (next === s) break;
+          s = next;
+        }
+        s = s.replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)');
+        s = s.replace(/\\(log|ln|sin|cos|tan|sec|csc|cot|lim|max|min|det|exp)\b/g, '<span class="not-italic font-medium">$1</span>');
+        for (const [k, v] of Object.entries(symMap)) {
+          s = s.split(k).join(v);
+        }
+        s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>').replace(/\^([A-Za-z0-9+\-])/g, '<sup>$1</sup>');
+        s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>').replace(/_([A-Za-z0-9])/g, '<sub>$1</sub>');
+        s = s.replace(/\s*,\s*/g, ', ');
+        return `<span class="font-serif px-0.5">${s}</span>`;
+      }
+
+      window.formatSolutionHtml = function formatSolutionHtml(raw) {
+        let safe = typeof escapeHtml === 'function' ? escapeHtml(String(raw || '')) : String(raw || '');
+        // Extract $$...$$ and $...$ math segments first so markdown bold doesn't touch math *
+        const mathTokens = [];
+        safe = safe.replace(/\$\$([\s\S]+?)\$\$/g, (_, inner) => {
+          const id = `@@MATH_BLK_${mathTokens.length}@@`;
+          mathTokens.push(`<div class="my-1.5 pl-2">${renderLatexFragment(inner)}</div>`);
+          return id;
+        });
+        safe = safe.replace(/\$([^$\n]+?)\$/g, (_, inner) => {
+          const id = `@@MATH_INL_${mathTokens.length}@@`;
+          mathTokens.push(renderLatexFragment(inner));
+          return id;
+        });
+        // Markdown bold & inline code
+        safe = safe.replace(/\*\*([^*\n]+?)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>');
+        safe = safe.replace(/`([^`\n]+?)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-[0.9em]">$1</code>');
+        // Restore rendered math
+        safe = safe.replace(/@@MATH_(?:BLK|INL)_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)] || '');
+        return safe;
+      };
 
       // =====================================================================
       // BOOTSTRAP v3.2 MODULE
