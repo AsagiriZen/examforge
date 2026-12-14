@@ -4,7 +4,7 @@
  * Validates:
  *  1. profiles.json strict schema & zero-code security checks
  *  2. JavaScript syntax check on all <script> blocks in pdf_to_cbt.html (or index.html), sw.js, api/report-error.js
- *  3. Core parser & grading regression tests (answer keys, ranges, KrutiDev filter, PYQ year, sub-topic extraction)
+ *  3. Core parser & grading regression tests (answer keys, ranges, KrutiDev filter, PYQ year, gap recovery, universal keys)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +39,15 @@ test('profiles.json parses and passes strict schema + security gates', () => {
   const data = JSON.parse(raw);
   assert.equal(data.schemaVersion, 1);
   assert.ok(Array.isArray(data.profiles) && data.profiles.length >= 5);
-  const allowedModes = new Set(['standard_table', 'pooled_race_blocks', 'lagged_inline_race_box', 'pw_q_paren_key']);
+  const allowedModes = new Set([
+    'standard_table',
+    'pooled_race_blocks',
+    'lagged_inline_race_box',
+    'pw_q_paren_key',
+    'vertical_column_pairs',
+    'inline_numbered_parens',
+    'universal_fallback'
+  ]);
   const ids = new Set();
   for (const p of data.profiles) {
     assert.match(p.id, /^[a-z0-9-]{3,60}$/);
@@ -77,12 +85,14 @@ test('Main app HTML inline <script> blocks compile cleanly with zero syntax erro
   });
 });
 
-test('App version bumped to v3.2.0 and no native alert/confirm/prompt calls introduced in v3.2', () => {
+test('App version bumped to v3.2.x and offline profile + gap-recovery hooks are wired', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
-  assert.ok(html.includes('v3.2.0'), 'Expected v3.2.0 version tag');
+  assert.match(html, /v3\.2\.\d+/, 'Expected v3.2.x version tag');
   assert.ok(!html.includes('v3.1.10'), 'Found leftover v3.1.10 reference');
   assert.ok(html.includes('application/ld+json'), 'Expected JSON-LD structured data');
   assert.ok(html.includes('rel="canonical"'), 'Expected canonical link tag');
+  assert.ok(html.includes('profile_matched'), 'Expected profiles.json wired into offline extractor');
+  assert.ok(html.includes('gap_recovered'), 'Expected offline skipped-question gap recovery pass');
 });
 
 // 3. Core Parser & Grading Regression Unit Tests
@@ -95,6 +105,20 @@ test('PW Top-100 Q-paren answer key regex parses Q1 (2), Q15 (3), Q100 (1)', () 
   assert.equal(out[1], '2');
   assert.equal(out[15], '3');
   assert.equal(out[100], '1');
+});
+
+test('Universal inline answer key regex parses mixed coaching formats', () => {
+  const sample = '1. (A)  2) (B,C)  Q3: 42.5  4 - BONUS  5 -> (3)';
+  const re = /(?:^|\s)(?:Q\.?\s*)?(\d{1,3})\s*(?:(?:->|[\.\)\:\-–—>→])\s*(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)\s*\)|(?:->|[\.\)\:\-–—>→])\s+(?:Ans\.?\s*)?([A-D](?:\s*,\s*[A-D])*|BONUS|DROP)(?=\s|$)|(?:->|[:\-–—>→])\s*(-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$))/gi;
+  const out = {};
+  for (const m of sample.matchAll(re)) {
+    out[Number(m[1])] = m[2] || m[3] || m[4];
+  }
+  assert.equal(out[1], 'A');
+  assert.equal(out[2], 'B,C');
+  assert.equal(out[3], '42.5');
+  assert.equal(out[4], 'BONUS');
+  assert.equal(out[5], '3');
 });
 
 test('Allen asterisk multi-correct & zero-padded integer normalization', () => {
@@ -131,10 +155,27 @@ test('PYQ year extractor detects JEE Main & JEE Advanced tags', () => {
 });
 
 test('Export sanitizer strictly strips geminiApiKey from .forgeprep packs', () => {
-  const pack = { version: '3.2.0', geminiApiKey: 'AIzaSecret123', questions: [{ id: 'q1' }] };
+  const pack = { version: '3.2.8', geminiApiKey: 'AIzaSecret123', questions: [{ id: 'q1' }] };
   const sanitized = JSON.parse(JSON.stringify(pack, (k, v) => (k === 'geminiApiKey' ? undefined : v)));
   assert.equal('geminiApiKey' in sanitized, false);
   assert.equal(sanitized.questions.length, 1);
+});
+
+test('Bare degree symbol "o" (cos15°) does NOT trigger EXERCISE-O in normalizeSectionName', () => {
+  const shortRe = /^(?:(?:EXERCISE\s*(?:#|:|-|\()?\s*)(O|S)\b|(?:EXERCISE\s*(?:#|:|-|\()?\s*)?(O[-\s]*(?:\d+|[IVX]+)|S[-\s]*(?:\d+|[IVX]+)|E[-\s]*(?:\d+|[IVX]+)|L[-\s]*(?:\d+|[IVX]+)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCED)?))\)?$/i;
+  assert.equal(shortRe.test('o'), false);
+  assert.equal(shortRe.test('s'), false);
+  assert.equal(shortRe.test('O-1'), true);
+  assert.equal(shortRe.test('EXERCISE O'), true);
+  assert.equal(shortRe.test('EXERCISE # S-1'), true);
+});
+
+test('Pooled Answer Key header matches GUIDED REVISION # 07 and GR # 07', () => {
+  const raceHdrLineRe = /^\s*(?:ANSWER[\s\-]*KEY\s+)?(RACE|DPP|GRP|GUIDED\s+REVISION|GR)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b/i;
+  const m1 = 'GUIDED REVISION # 07 (CONIC SECTION) MATHEMATICS'.match(raceHdrLineRe);
+  const m2 = 'GR # 07 (Conic section)'.match(raceHdrLineRe);
+  assert.ok(m1 && m1[2] === '7');
+  assert.ok(m2 && m2[2] === '7');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
