@@ -1774,9 +1774,9 @@
                   <div class="col-span-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 space-y-1">
                     <div class="flex items-center justify-between">
                       <label for="pdf-test-mins-per-q" class="text-[10px] font-semibold text-slate-600">Default Time / Question <span class="text-slate-400 font-normal">(when not in PDF)</span></label>
-                      <span id="pdf-test-mins-per-q-val" class="text-[11px] font-bold text-blue-600 font-mono">2.5 min/Q</span>
+                      <span id="pdf-test-mins-per-q-val" class="text-[11px] font-bold text-blue-600 font-mono">2.4 min/Q</span>
                     </div>
-                    <input id="pdf-test-mins-per-q" type="range" min="0.5" max="6" step="0.5" value="2.5" class="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+                    <input id="pdf-test-mins-per-q" type="range" min="0.5" max="6" step="0.1" value="2.4" class="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
                   </div>
                   <div>
                     <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Default Correct (+)</label>
@@ -2495,11 +2495,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <label for="ctb-timeperq-slider" class="text-xs font-bold text-slate-700">Time per Question</label>
               <div class="flex items-center gap-2">
-                <span id="ctb-timeperq-val" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold">2.5 min/Q</span>
+                <span id="ctb-timeperq-val" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold">2.4 min/Q</span>
                 <span id="ctb-total-dur-badge" class="text-[11px] font-semibold text-slate-600">Total: 63 min</span>
               </div>
             </div>
-            <input id="ctb-timeperq-slider" type="range" min="0.5" max="5" step="0.25" value="2.5" class="w-full accent-blue-600 cursor-pointer h-2 rounded-lg" />
+            <input id="ctb-timeperq-slider" type="range" min="0.5" max="5" step="0.1" value="2.4" class="w-full accent-blue-600 cursor-pointer h-2 rounded-lg" />
             <div class="flex justify-between text-[10px] text-slate-400 font-medium px-0.5">
               <span>0.5 min</span>
               <span>1.5 min</span>
@@ -6750,7 +6750,7 @@
       hierFolders: [],
       savedTests: [],
       pdfSaveMode: 'bank', // 'bank' | 'test'
-      testMinsPerQ: 2.5,
+      testMinsPerQ: 2.4,
       userEditedTestDuration: false,
       persistTestSyllabus: false,
       pendingTestSyllabusAttachment: null, // { name, mimeType, dataUrl }
@@ -7190,7 +7190,7 @@
           topic: cat === 'chapter' ? (first.topic || '') : '',
           module: first.module || '',
           exercise: first.exercise || '',
-          durationMin: Math.max(10, Math.round(qs.length * (state.testMinsPerQ || 2.5))),
+          durationMin: Math.max(10, Math.round(qs.length * (state.testMinsPerQ || 2.4))),
           marksPos: Number(first.posMarks || 4),
           marksNeg: typeof first.negMarks === 'number' ? first.negMarks : 1,
           maxMarks: 0,
@@ -10686,7 +10686,7 @@
               'Merge Tests',
               async () => {
                 dstTest.questionIds = Array.from(seenQ);
-                dstTest.durationMin = Math.max(10, Math.round(dstTest.questionIds.length * (state.testMinsPerQ || 2.5)));
+                dstTest.durationMin = Math.max(10, Math.round(dstTest.questionIds.length * (state.testMinsPerQ || 2.4)));
                 const movedQSet = new Set(addedQIds);
                 for (const q of (state.questions || [])) {
                   if (movedQSet.has(q.id) || srcIds.includes(q.savedTestId)) {
@@ -15299,7 +15299,7 @@
             // Skip inline enumerated lists inside a paragraph/stem (e.g. "1) Molarity 2) Molality 3) Normality...")
             if (!isSolutionMode && /^1\s*[\)\.]\s+\S+[\s\S]{1,45}\b2\s*[\)\.]\s+\S+[\s\S]{1,45}\b3\s*[\)\.]/.test(lnTxt)) continue;
             // Reject isolated physics/diagram symbol tokens like "p1", "v1", "p2", "v2" or bare short tokens without punctuation/prose
-            if (!isSolutionMode && (/^[pvPV]\d+\s*$/i.test(lnTxt) || (lnTxt.length < 5 && !/^\d{1,3}\s*[\.\)\:]\s*\S/.test(lnTxt)))) continue;
+            if (!isSolutionMode && (/^[pvPV]\d+\s*$/i.test(lnTxt) || (lnTxt.length < 5 && !/^\d{1,3}\s*[\.\)\:]/.test(lnTxt)))) continue;
             const m = lnTxt.match(regex);
             if (m) {
               const qNum = parseInt(m[1] || m[2], 10);
@@ -19820,7 +19820,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       types: new Set(),        // objective types
       pattern: 'custom',       // 'custom' | 'jeemain'
       qCount: 25,
-      timePerQ: 2.5,
+      timePerQ: 2.4,
       order: 'random',         // 'random' | 'mistakes' | 'newest'
       initialized: false
     };
@@ -20393,7 +20393,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         }
       });
       document.getElementById('ctb-timeperq-slider')?.addEventListener('input', (e) => {
-        ctbState.timePerQ = parseFloat(e.target.value) || 2.5;
+        ctbState.timePerQ = parseFloat(e.target.value) || 2.4;
         renderCustomTestBuilder();
       });
       document.querySelectorAll('[data-ctb-order]').forEach((b) => {
@@ -25381,7 +25381,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         state.userEditedTestDuration = true;
       });
       document.getElementById('pdf-test-mins-per-q')?.addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value) || 2.5;
+        const val = parseFloat(e.target.value) || 2.4;
         state.testMinsPerQ = val;
         const valEl = document.getElementById('pdf-test-mins-per-q-val');
         if (valEl) valEl.textContent = `${val} min/Q`;

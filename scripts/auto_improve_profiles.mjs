@@ -93,16 +93,20 @@ async function fetchReportJsonFromZip(zipUrl) {
 
     const rawJson = execFileSync('unzip', ['-p', tmpZip, jsonEntry.trim()], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
     const parsedReport = JSON.parse(rawJson);
+    const ir = parsedReport.issueReport || {};
+    const pi = parsedReport.pdfInfo || {};
+    const crops = Array.isArray(parsedReport.allStagedCrops) ? parsedReport.allStagedCrops : [];
+    const origQNums = crops.map((c) => c.origQNum || c.qNum).filter(Boolean);
+    const qPageTexts = parsedReport.questionPageTexts && typeof parsedReport.questionPageTexts === 'object'
+      ? Object.entries(parsedReport.questionPageTexts).slice(0, 6).map(([k, v]) => `${k}: ${String(v).slice(0, 350)}`).join(' | ')
+      : '';
     return {
-      pdfName: cleanUntrusted(parsedReport.pdfName || parsedReport.fileName || '', 140),
-      issueType: cleanUntrusted(parsedReport.issueType || '', 80),
+      pdfName: cleanUntrusted(pi.questionsPdfName || parsedReport.pdfName || '', 140),
+      issueType: cleanUntrusted(ir.issueType || parsedReport.issueType || '', 80),
+      totalStaged: pi.totalStaged ?? crops.length,
+      origQNumsSample: origQNums.slice(0, 90),
       missingAnswers: Array.isArray(parsedReport.missingQuestions) ? parsedReport.missingQuestions.slice(0, 30) : [],
-      sampleText: cleanUntrusted(
-        typeof parsedReport.sampleText === 'string'
-          ? parsedReport.sampleText
-          : JSON.stringify(parsedReport.pageSamples || parsedReport.diagnostics || '').slice(0, 1800),
-        1800
-      )
+      sampleText: cleanUntrusted(qPageTexts || parsedReport.sampleText || '', 2200)
     };
   } catch (err) {
     console.warn('Could not inspect ZIP contents (continuing with metadata):', err?.message || err);
