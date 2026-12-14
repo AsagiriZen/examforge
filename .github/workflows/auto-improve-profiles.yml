@@ -22,6 +22,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 jobs:
   propose-profile-update:
@@ -44,6 +45,7 @@ jobs:
           ISSUE_TYPE: ${{ github.event.client_payload.issue_type || '' }}
           AFFECTED_QUESTIONS: ${{ github.event.client_payload.affected_questions || '' }}
           ISSUE_SUMMARY: ${{ github.event.client_payload.user_note || inputs.issue_summary || '' }}
+          TRIAGE_REPORT_PATH: /tmp/auto_improve_triage.md
         run: node scripts/auto_improve_profiles.mjs
 
       - name: Check if profiles.json changed & enforce JSON-only security gate
@@ -53,7 +55,12 @@ jobs:
           echo "Changed files: $CHANGED"
           if [ -z "$CHANGED" ]; then
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "No profile update needed for this report."
+            if [ -f /tmp/auto_improve_triage.md ]; then
+              echo "has_triage=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "has_triage=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "No profile update applied; checking if triage issue should be opened."
             exit 0
           fi
           for f in $CHANGED; do
@@ -63,6 +70,7 @@ jobs:
             fi
           done
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          echo "has_triage=false" >> "$GITHUB_OUTPUT"
 
       - name: Run ForgePrep Regression Test Suite
         if: steps.diff_check.outputs.has_changes == 'true'
@@ -85,3 +93,13 @@ jobs:
             - **Regression tests:** Passed (`node tests/run_tests.mjs`)
 
             Review the JSON diff in **Files changed** and click **Merge** if the new layout rule looks right.
+
+      - name: Open Diagnostic Triage Issue (when core offline JS fix is needed)
+        if: steps.diff_check.outputs.has_changes == 'false' && steps.diff_check.outputs.has_triage == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PDF_NAME: ${{ github.event.client_payload.pdf_name || 'error report' }}
+        run: |
+          gh issue create \
+            --title "🔍 Offline Extractor Fix Needed: ${PDF_NAME}" \
+            --body-file /tmp/auto_improve_triage.md
