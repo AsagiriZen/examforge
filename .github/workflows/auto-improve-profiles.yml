@@ -1,0 +1,87 @@
+name: ForgePrep Auto-Improve Profiles (JSON-Only)
+
+on:
+  repository_dispatch:
+    types: [forgeprep_error_report]
+  workflow_dispatch:
+    inputs:
+      report_zip_url:
+        description: 'Direct Vercel Blob URL of the ForgePrep error report ZIP'
+        required: true
+        type: string
+      issue_summary:
+        description: 'Optional short note about the layout issue'
+        required: false
+        default: ''
+        type: string
+
+concurrency:
+  group: forgeprep-auto-improve-profiles
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  propose-profile-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Gemini JSON-Only Profile Updater
+        id: updater
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REPORT_ZIP_URL: ${{ github.event.client_payload.report_zip_url || inputs.report_zip_url }}
+          PDF_NAME: ${{ github.event.client_payload.pdf_name || '' }}
+          ISSUE_TYPE: ${{ github.event.client_payload.issue_type || '' }}
+          AFFECTED_QUESTIONS: ${{ github.event.client_payload.affected_questions || '' }}
+          ISSUE_SUMMARY: ${{ github.event.client_payload.user_note || inputs.issue_summary || '' }}
+        run: node scripts/auto_improve_profiles.mjs
+
+      - name: Check if profiles.json changed & enforce JSON-only security gate
+        id: diff_check
+        run: |
+          CHANGED=$(git diff --name-only)
+          echo "Changed files: $CHANGED"
+          if [ -z "$CHANGED" ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "No profile update needed for this report."
+            exit 0
+          fi
+          for f in $CHANGED; do
+            if [ "$f" != "profiles.json" ]; then
+              echo "::error::Security gate blocked modification of non-JSON file: $f"
+              exit 1
+            fi
+          done
+          echo "has_changes=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run ForgePrep Regression Test Suite
+        if: steps.diff_check.outputs.has_changes == 'true'
+        run: node tests/run_tests.mjs
+
+      - name: Open Pull Request for Human Review
+        if: steps.diff_check.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore(profiles): auto-propose JSON layout rule from error report"
+          branch: "auto-improve/profile-${{ github.run_id }}"
+          title: "🤖 Auto-Improve: JSON layout rule for ${{ github.event.client_payload.pdf_name || 'error report' }}"
+          body: |
+            ### Automated JSON-Only Profile Proposal
+            - **Trigger:** `${{ github.event_name }}`
+            - **PDF:** `${{ github.event.client_payload.pdf_name || 'Manual run' }}`
+            - **Issue Type:** ${{ github.event.client_payload.issue_type || 'Layout / Answer Key' }}
+            - **Modified file:** `profiles.json` only (zero JavaScript/HTML modifications allowed)
+            - **Regression tests:** Passed (`node tests/run_tests.mjs`)
+
+            Review the JSON diff in **Files changed** and click **Merge** if the new layout rule looks right.
