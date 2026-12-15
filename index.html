@@ -1060,7 +1060,7 @@
     }
 
 
-    /* v3.3.7 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.8 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
@@ -1204,7 +1204,7 @@
       filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
     }
-    /* v3.3.7 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
+    /* v3.3.8 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
@@ -1303,7 +1303,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.7</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.8</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12423,7 +12423,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.7',
+          appVersion: 'v3.3.8',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -27896,7 +27896,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.7';
+      const CURRENT_APP_VERSION = 'v3.3.8';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -33292,7 +33292,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.7.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.8.', 'info');
         }
       }
 
@@ -33659,7 +33659,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.7',
+          appVersion: 'v3.3.8',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -34044,7 +34044,7 @@ FORMAT RULES:
 
         ctx.fillStyle = P.denomColor;
         ctx.font = '700 30px Inter, system-ui, sans-serif';
-        ctx.fillText(`/ ${maxScoreVal}`, cx, cy + 60);
+        ctx.fillText(String(maxScoreVal), cx, cy + 60);
 
         ctx.fillStyle = P.textMuted;
         ctx.font = '700 13px Inter, system-ui, sans-serif';
@@ -34436,7 +34436,7 @@ FORMAT RULES:
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3.7 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
+      // 11. v3.3.8 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
       window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
       window._fpInlinePageCanvasCache = window._fpInlinePageCanvasCache || new Map();
