@@ -1060,7 +1060,7 @@
     }
 
 
-    /* v3.3.8 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.15 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
@@ -1204,7 +1204,7 @@
       filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
     }
-    /* v3.3.8 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
+    /* v3.3.15 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
@@ -1303,7 +1303,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.8</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.15</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -1654,20 +1654,25 @@
           <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition" title="Select 1 PDF for single mode, or multiple PDFs to launch Batch Queue automatically">
                   <i data-lucide="file-question" class="w-3.5 h-3.5"></i>
                   <span>Questions PDF</span>
-                  <input id="pdf-file-input" type="file" accept="application/pdf,image/*" class="hidden" />
+                  <input id="pdf-file-input" type="file" accept="application/pdf,image/*" multiple class="hidden" />
                 </label>
                 <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
                   <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
                   <span>Solutions PDF</span>
                   <input id="sol-viewer-file-input" type="file" accept="application/pdf,image/*" class="hidden" />
                 </label>
-                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Process multiple PDFs sequentially in a RAM-safe queue (or drag-drop a folder directly!)">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Process multiple PDFs sequentially in a RAM-safe queue">
                   <i data-lucide="list-plus" class="w-3.5 h-3.5 text-violet-600"></i>
                   <span>Batch Queue</span>
                   <input id="pdf-batch-queue-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Pick a folder containing PDFs to load into Batch Queue automatically">
+                  <i data-lucide="folder-up" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Add Folder</span>
+                  <input id="pdf-folder-input" type="file" webkitdirectory directory multiple class="hidden" />
                 </label>
                 <div class="relative inline-block">
                   <button type="button" id="manual-pdf-tools-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Manual snipping (Line/Box/Pattern), Splice, Merge, Auto Solutions &amp; Manual Entry">
@@ -1849,8 +1854,13 @@
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button id="trigger-upload-btn" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
-                    Choose Questions PDF
+                  <button type="button" id="trigger-upload-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="files" class="w-3.5 h-3.5"></i>
+                    <span>Choose PDF(s)</span>
+                  </button>
+                  <button type="button" id="trigger-folder-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold shadow-2xs transition">
+                    <i data-lucide="folder-up" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>Choose Folder</span>
                   </button>
                 </div>
               </div>
@@ -2469,10 +2479,17 @@
           <h1 class="text-lg sm:text-xl font-bold text-slate-900">Tests</h1>
           <p class="text-xs sm:text-sm text-slate-500">Chapter-wise, Subject, Part, and Full Syllabus mock tests saved from PDF2CBT.</p>
         </div>
-        <button type="button" id="tests-create-from-pdf-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm self-start">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Create Test from PDF</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start">
+          <input id="tests-import-pack-input" type="file" accept=".forgeprep,.json,application/json" class="hidden" />
+          <button type="button" id="tests-import-pack-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Import a shared .forgeprep test pack">
+            <i data-lucide="upload" class="w-4 h-4 text-indigo-600"></i>
+            <span>Import .forgeprep</span>
+          </button>
+          <button type="button" id="tests-create-from-pdf-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Create Test from PDF</span>
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -3629,6 +3646,10 @@
             <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold transition">
               + Add More PDFs
               <input id="bq-add-more-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition" title="Add all PDFs from a folder (including subfolders)">
+              + Add Folder
+              <input id="bq-add-folder-input" type="file" webkitdirectory directory multiple class="hidden" />
             </label>
             <button type="button" id="bq-clear-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">Clear</button>
           </div>
@@ -8276,13 +8297,15 @@
       doSwitchTab(tab);
     }
 
-    const RESTORABLE_TABS = ['home', 'import', 'bank', 'tests', 'cbt', 'analytics', 'bookmarks'];
+    const RESTORABLE_TABS = ['home', 'import', 'bank', 'tests', 'cbt', 'analytics', 'bookmarks', 'practice'];
     function doSwitchTab(tab) {
       state.activeTab = tab;
       if (RESTORABLE_TABS.includes(tab)) {
         try {
           sessionStorage.setItem('forgeprep_last_tab', tab);
           if (window.location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+          if (tab !== 'practice') sessionStorage.removeItem('forgeprep_active_practice_v1');
+          if (tab !== 'cbt') sessionStorage.removeItem('forgeprep_active_result_id');
         } catch {}
       }
       document.querySelectorAll('.view-section').forEach((sec) => sec.classList.add('hidden'));
@@ -12423,7 +12446,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.8',
+          appVersion: 'v3.3.15',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12781,11 +12804,35 @@
 
     function shortSectionLabel(sec) {
       if (!sec) return '';
-      const s = String(sec).trim();
-      if (/^EXERCISE-/i.test(s)) return s.replace(/^EXERCISE-/i, '');
-      if (/^SECTION-/i.test(s)) return s.replace(/^SECTION-/i, 'Sec ');
+      let s = String(sec).trim().replace(/\s+/g, ' ');
+      if (/^EXERCISE-/i.test(s)) s = s.replace(/^EXERCISE-/i, '');
+      else if (/^SECTION-/i.test(s)) s = s.replace(/^SECTION-/i, 'Sec ');
+      // Normalize Roman exercise suffixes (O-I -> O-1, S-II -> S-2) and bare numeric exercise codes (1 -> Exercise 1)
+      const romMap = { I: '1', II: '2', III: '3', IV: '4', V: '5' };
+      const romM = s.match(/^([OSEL])-?(I|II|III|IV|V)$/i);
+      if (romM) s = `${romM[1].toUpperCase()}-${romMap[romM[2].toUpperCase()]}`;
+      if (/^\d+[A-Z]?$/i.test(s)) s = `Exercise ${s.toUpperCase()}`;
       return s;
     }
+
+    window.resolveExerciseLabelForBank = function resolveExerciseLabelForBank(item, fallbackEx = '', hasMultipleSections = false) {
+      if (isSuppressedExercise(item?.exercise) || isSuppressedExercise(fallbackEx)) return '';
+      const rawEx = String(item?.exercise || '').trim();
+      if (rawEx && !/^SECTION-I$/i.test(rawEx)) {
+        return shortSectionLabel(normalizeSectionName(rawEx) || rawEx);
+      }
+      const rawSec = String(item?.section || '').trim();
+      if (rawSec) {
+        const normSec = normalizeSectionName(rawSec) || rawSec;
+        const isGenericSecOne = /^(?:SECTION-I|Sec\s*I|Sec\s*1)$/i.test(normSec);
+        if (!isGenericSecOne || hasMultipleSections) {
+          const lbl = shortSectionLabel(normSec);
+          if (lbl && !isSuppressedExercise(lbl)) return lbl;
+        }
+      }
+      const fb = String(fallbackEx || '').trim();
+      return fb ? shortSectionLabel(fb) : '';
+    };
 
     function hasStagedAnswer(item) {
       if (!item) return false;
@@ -17638,7 +17685,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 subject: defs.subject,
                 topic: defs.topic,
                 module: defs.module,
-                exercise: defs.exercise,
+                exercise: window.resolveExerciseLabelForBank({ section: currentSection, exercise: '' }, defs.exercise, false),
                 difficulty: 'Medium',
                 type: ['MCQ', 'Numerical', 'Subjective'].includes(q.type) ? q.type : 'MCQ',
                 text: q.text || '',
@@ -19672,7 +19719,22 @@ CRITICAL RULES FOR ZERO MISTAKES:
       loadPracticeQuestion();
     }
 
+    function saveActivePracticeSessionState() {
+      try {
+        if (state.activeTab === 'practice' && Array.isArray(state.practiceList) && state.practiceList.length > 0) {
+          sessionStorage.setItem('forgeprep_active_practice_v1', JSON.stringify({
+            ids: state.practiceList.map((q) => q?.id).filter(Boolean),
+            index: Number(state.practiceIndex || 0),
+            title: state.pracSessionTitle || 'Practice Session'
+          }));
+          sessionStorage.setItem('forgeprep_last_tab', 'practice');
+          if (window.location.hash !== '#practice') history.replaceState(null, '', '#practice');
+        }
+      } catch {}
+    }
+
     function loadPracticeQuestion() {
+      saveActivePracticeSessionState();
       clearInterval(state.practiceTimerId);
       state.practiceSelected = '';
       state.practiceChecked = false;
@@ -21551,6 +21613,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
     function showCbtResult(record) {
       state.cbtViewingResult = record;
       state.cbtReviewFilter = 'ALL';
+      try { if (record?.id) sessionStorage.setItem('forgeprep_active_result_id', String(record.id)); } catch {}
       setTestChromeHidden(false);
       syncThemeForActiveMode();
       document.getElementById('nta-pause-modal')?.classList.add('hidden');
@@ -22451,9 +22514,43 @@ CRITICAL RULES FOR ZERO MISTAKES:
       // Dual PDF uploads & switcher
       const qFileInp = document.getElementById('pdf-file-input');
       const sFileInp = document.getElementById('sol-viewer-file-input');
-      qFileInp.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFileUpload(e.target.files[0], 'questions'); e.target.value = ''; });
+      const fFolderInp = document.getElementById('pdf-folder-input');
+      const filterAndSortPdfs = (fileList) => Array.from(fileList || [])
+        .filter((f) => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')))
+        .sort((a, b) => (a.webkitRelativePath || a.name || '').localeCompare(b.webkitRelativePath || b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+
+      qFileInp.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 1) {
+          handleFileUpload(files[0], 'questions');
+        } else if (files.length > 1) {
+          const pdfs = filterAndSortPdfs(files);
+          if (pdfs.length > 1 && typeof window._efOpenBatchPdfQueue === 'function') {
+            window._efOpenBatchPdfQueue(pdfs);
+            showToast(`Opened Batch Queue with ${pdfs.length} PDFs!`, 'success');
+          } else if (pdfs.length === 1) {
+            handleFileUpload(pdfs[0], 'questions');
+          } else {
+            handleFileUpload(files[0], 'questions');
+          }
+        }
+        e.target.value = '';
+      });
+      fFolderInp?.addEventListener('change', (e) => {
+        const pdfs = filterAndSortPdfs(e.target.files);
+        if (pdfs.length === 0) {
+          showToast('No PDF files found in the selected folder.', 'info');
+        } else if (pdfs.length === 1) {
+          handleFileUpload(pdfs[0], 'questions');
+        } else if (typeof window._efOpenBatchPdfQueue === 'function') {
+          window._efOpenBatchPdfQueue(pdfs);
+          showToast(`Opened Batch Queue with ${pdfs.length} PDFs from folder!`, 'success');
+        }
+        e.target.value = '';
+      });
       sFileInp.addEventListener('change', (e) => { if (e.target.files?.[0]) handleFileUpload(e.target.files[0], 'solutions'); e.target.value = ''; });
-      document.getElementById('trigger-upload-btn').addEventListener('click', () => qFileInp.click());
+      document.getElementById('trigger-upload-btn')?.addEventListener('click', () => qFileInp.click());
+      document.getElementById('trigger-folder-btn')?.addEventListener('click', () => fFolderInp?.click());
       document.getElementById('view-doc-questions').addEventListener('click', () => switchActiveDoc('questions'));
       document.getElementById('view-doc-solutions').addEventListener('click', () => switchActiveDoc('solutions'));
 
@@ -23267,7 +23364,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             subject: item.subject || subjVal || 'General',
             topic: item.topic || chapVal || '',
             module: item.module || modVal || '',
-            exercise: (isSuppressedExercise(item.exercise) || isSuppressedExercise(exRaw)) ? '' : (item.exercise || shortSectionLabel(item.section) || ''),
+            exercise: window.resolveExerciseLabelForBank(item, exVal, false),
             qNum: item.qNum || (idxOrder + 1),
             isTestOnly: isMockTestMode,
             savedTestId: assignedTestId,
@@ -25939,9 +26036,14 @@ CRITICAL RULES FOR ZERO MISTAKES:
         e.target.value = '';
       });
       document.getElementById('res-back-btn').addEventListener('click', () => {
+        try { sessionStorage.removeItem('forgeprep_active_result_id'); } catch {}
         document.getElementById('cbt-result-view').classList.add('hidden');
         document.getElementById('cbt-setup-view').classList.remove('hidden');
-        renderCbtHistory();
+        if (state.cbtViewingResult?.savedTestId) {
+          doSwitchTab('tests');
+        } else {
+          renderCbtHistory();
+        }
       });
       document.getElementById('res-review-filters').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-rfilter]');
@@ -27896,7 +27998,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.8';
+      const CURRENT_APP_VERSION = 'v3.3.15';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -28111,7 +28213,37 @@ CRITICAL RULES FOR ZERO MISTAKES:
         if (window.lucide) lucide.createIcons();
       };
       await initDatabase(refreshActiveView);
-      doSwitchTab(initialTab);
+      let restoredDeepView = false;
+      try {
+        if (initialTab === 'practice') {
+          const rawPrac = JSON.parse(sessionStorage.getItem('forgeprep_active_practice_v1') || 'null');
+          if (rawPrac && Array.isArray(rawPrac.ids) && rawPrac.ids.length > 0) {
+            const qById = new Map((state.questions || []).map((q) => [q.id, q]));
+            const restoredList = rawPrac.ids.map((id) => qById.get(id)).filter(Boolean);
+            if (restoredList.length > 0) {
+              const safeIdx = Math.max(0, Math.min(restoredList.length - 1, Number(rawPrac.index || 0)));
+              if (typeof hydrateQuestionsBatch === 'function') {
+                const targetIds = restoredList.slice(Math.max(0, safeIdx - 1), safeIdx + 3).map((q) => q.id);
+                await hydrateQuestionsBatch(targetIds);
+              }
+              startPracticeWithList(restoredList, rawPrac.title || 'Practice Session', false, safeIdx);
+              restoredDeepView = true;
+            }
+          }
+          if (!restoredDeepView) initialTab = 'bank';
+        } else if (initialTab === 'cbt') {
+          const resId = sessionStorage.getItem('forgeprep_active_result_id') || '';
+          if (resId) {
+            const rec = (state.tests || []).find((r) => String(r.id) === String(resId));
+            if (rec) {
+              doSwitchTab('cbt');
+              showCbtResult(rec);
+              restoredDeepView = true;
+            }
+          }
+        }
+      } catch {}
+      if (!restoredDeepView) doSwitchTab(initialTab);
       if (window.lucide) lucide.createIcons();
     });
 
@@ -31218,16 +31350,25 @@ CRITICAL RULES FOR ZERO MISTAKES:
           }
         }
 
+        const distinctSectionsInBatch = new Set(
+          allItems.map((it) => normalizeSectionName(it.section) || String(it.section || '').trim()).filter(Boolean)
+        );
+        const batchHasMultiSections = distinctSectionsInBatch.size > 1;
+        const studioExRaw = (document.getElementById('batch-cat-3')?.value || '').trim();
+
         const buildRec = (item, qid, assignedTestId, idxOrder) => {
           const secKey = normalizeSectionName(item.section) || item.section;
           const detectedSec = state.detectedTestMeta?.sectionSchemes?.[secKey];
           const defMark = getDefaultMarkingForQuestionType(item);
+          const resolvedEx = destMode === 'bank'
+            ? window.resolveExerciseLabelForBank(item, studioExRaw, batchHasMultiSections)
+            : (item.exercise || '');
           return {
             id: qid,
             subject: item.subject || subjVal || 'Physics',
             topic: item.topic || chapVal || '',
             module: item.module || modVal || '',
-            exercise: '',
+            exercise: resolvedEx,
             type: item.type,
             text: item.text,
             imageDataUrl: item.imageDataUrl,
@@ -31283,6 +31424,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               subject: it.subject || subjVal || 'Physics',
               topic: it.topic || chapVal || '',
               module: it.module || modVal || '',
+              exercise: window.resolveExerciseLabelForBank(it, studioExRaw, batchHasMultiSections),
               faultReasons: getStagedQuestionFaults(it),
               sourcePdfName: pdfName,
               sourceSolnPdfName: solnName || '',
@@ -31339,6 +31481,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             const qid = 'q_' + (baseTs + i) + '_' + it.qNum + '_' + Math.random().toString(36).slice(2, 5);
             const recObj = buildRec(it, qid, '', i);
             await saveQuestionToDB(recObj);
+            registerCategoryPath(recObj.subject, recObj.topic, recObj.module, recObj.exercise);
             bqDupIndex.remember(recObj, pdfName);
             archiveBatchItems([it], true);
             savedCount++;
@@ -31754,6 +31897,18 @@ CRITICAL RULES FOR ZERO MISTAKES:
       });
       document.getElementById('bq-add-more-input')?.addEventListener('change', (e) => {
         if (e.target.files?.length) enqueueFiles(e.target.files);
+        e.target.value = '';
+      });
+      document.getElementById('bq-add-folder-input')?.addEventListener('change', (e) => {
+        const pdfs = Array.from(e.target.files || [])
+          .filter((f) => f && (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')))
+          .sort((a, b) => (a.webkitRelativePath || a.name || '').localeCompare(b.webkitRelativePath || b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+        if (pdfs.length === 0) {
+          showToast('No PDF files found in the selected folder.', 'info');
+        } else {
+          enqueueFiles(pdfs);
+          showToast(`Added ${pdfs.length} PDF(s) from folder to Batch Queue!`, 'success');
+        }
         e.target.value = '';
       });
       document.getElementById('bq-close-btn')?.addEventListener('click', () => { if (!isRunning) modal?.classList.add('hidden'); else showToast('Queue is running — click Stop After Current first.', 'info'); });
@@ -32380,14 +32535,23 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (/^(?:SINGLE|MULTIPLE|ONE\s+OR\s+MORE|NUMERICAL|INTEGER|COMPREHENSION|PARAGRAPH|MATRIX|MATCH|SUBJECTIVE|ASSERTION)[\s\-\w]*?(?:TYPE|CHOICE|CORRECT|QUESTIONS?|VALUE|COLUMN|REASON)S?$/i.test(s)) {
             return '';
           }
-          const exCode = s.match(/(?:EXERCISE|EX\.?)\s*[#\(\[\-:\s]*((?:O|S|E|L)(?:\s*-\s*\d+)?|JM|JA|JEE[\s\-]*MAIN|JEE[\s\-]*ADV(?:ANCED)?|\d+[A-Z]?)\s*[\)\]]?/i);
+          const romMap = { I: '1', II: '2', III: '3', IV: '4', V: '5' };
+          const exCode = s.match(/(?:EXERCISE|EX\.?)\s*[#\(\[\-:\s]*((?:O|S|E|L)(?:\s*-\s*(?:\d+[A-Z]?|I{1,3}|IV|V))?|JM|JA|JEE[\s\-]*MAIN|JEE[\s\-]*ADV(?:ANCED)?|\d+[A-Z]?|I{1,3}|IV|V)\s*[\)\]]?/i);
           if (exCode) {
             let code = exCode[1].toUpperCase().replace(/\s+/g, '');
             if (/^JEE-?MAIN$/i.test(code)) return 'JM';
             if (/^JEE-?ADV/i.test(code)) return 'JA';
+            const rMatch = code.match(/^([OSEL])-?(I{1,3}|IV|V)$/);
+            if (rMatch) return `${rMatch[1]}-${romMap[rMatch[2]]}`;
+            if (/^(?:I{1,3}|IV|V)$/.test(code)) return `Exercise ${romMap[code]}`;
+            if (/^\d+[A-Z]?$/.test(code)) return `Exercise ${code}`;
             return code;
           }
-          if (/^(?:O|S|E|L)(?:\s*-\s*\d+)?$/i.test(s)) return s.toUpperCase().replace(/\s+/g, '');
+          const bareRom = s.match(/^([OSEL])\s*-\s*(I{1,3}|IV|V)$/i);
+          if (bareRom) return `${bareRom[1].toUpperCase()}-${romMap[bareRom[2].toUpperCase()]}`;
+          if (/^(?:O|S|E|L)(?:\s*-\s*\d+[A-Z]?)?$/i.test(s)) return s.toUpperCase().replace(/\s+/g, '');
+          const lvlCode = s.match(/^(?:LEVEL|PART|SHEET|DPP)\s*[#\-\s]*(\d+[A-Z]?)$/i);
+          if (lvlCode) return `${s.split(/[\s#\-]/)[0].replace(/^./, (c) => c.toUpperCase()).toLowerCase().replace(/^./, (c) => c.toUpperCase())} ${lvlCode[1].toUpperCase()}`;
           if (/^(?:JM|JEE[\s\-]*MAIN(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JM';
           if (/^(?:JA|JEE[\s\-]*ADV(?:ANCED)?(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JA';
           // Reject topic/subtopic headings like "A. Elasticity", "B. Thermal Expansion", "D. Conduction", "1. Heat Transfer"
@@ -32527,7 +32691,7 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
                       subject: currentPartSubject || defs.subject,
                       topic: (hasSyllabus && q.chapter) ? q.chapter.trim() : (isDetectedChapterGroup(currentTestGroup) ? currentTestGroup : defs.topic),
                       module: defs.module,
-                      exercise: defs.exercise || (/^(?:O-\d+|S-\d+|E-\d+|L-\d+|JM|JA)$/i.test(currentSection) ? currentSection : ''),
+                      exercise: window.resolveExerciseLabelForBank({ section: currentSection, exercise: '' }, defs.exercise, false),
                       difficulty: 'Medium',
                       type: normalizedType,
                       text: cropDiagrams ? '' : (q.text || ''),
@@ -33292,7 +33456,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.8.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.15.', 'info');
         }
       }
 
@@ -33659,7 +33823,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.8',
+          appVersion: 'v3.3.15',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -33682,6 +33846,73 @@ FORMAT RULES:
         if (typeof showToast === 'function') showToast(`Exported ${qs.length} questions as ${slug}.forgeprep (API key stripped).`, 'success');
       };
 
+      // Shared .forgeprep Test Pack Importer (adds questions + creates a ready Saved Test in Tests tab)
+      window.importForgePrepTestPack = async function importForgePrepTestPack(file) {
+        if (!file) return;
+        try {
+          const txt = await file.text();
+          const pack = JSON.parse(txt);
+          if (pack.format !== 'forgeprep-test-pack' || !Array.isArray(pack.questions) || pack.questions.length === 0) {
+            throw new Error('Invalid .forgeprep test pack format.');
+          }
+          const importedIds = [];
+          const existingIds = new Set((state.questions || []).map((q) => q.id));
+          for (const rawQ of pack.questions) {
+            const q = { ...rawQ };
+            delete q.geminiApiKey;
+            if (!q.id || existingIds.has(q.id)) {
+              q.id = 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            }
+            existingIds.add(q.id);
+            state.questions.push(q);
+            importedIds.push(q.id);
+            if (typeof idbPut === 'function') await idbPut('questions', q);
+          }
+          // Also create a ready-to-take Saved Test in Tests Hub
+          const first = pack.questions[0] || {};
+          const subjs = Array.from(new Set(pack.questions.map((q) => q.subject).filter(Boolean)));
+          const isMultiSubj = subjs.length > 1;
+          const cat = isMultiSubj ? (importedIds.length >= 60 ? 'full' : 'part') : (first.topic ? 'chapter' : 'subject');
+          const packTitle = String(pack.title || file.name.replace(/\.forgeprep$/i, '') || 'Imported Test Pack').trim();
+          const newTest = {
+            id: 'st_imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title: packTitle,
+            folderId: '',
+            category: cat,
+            subject: isMultiSubj ? 'All Subjects (PCM)' : (subjs[0] || 'Physics'),
+            topic: cat === 'chapter' ? (first.topic || '') : '',
+            questionIds: importedIds,
+            durationMin: Math.max(15, Math.min(180, Number(pack.durationMin || Math.round(importedIds.length * 2.4)))),
+            marking: pack.marking || { pos: 4, neg: 1 },
+            sourcePdf: packTitle,
+            createdAt: Date.now()
+          };
+          state.savedTests = state.savedTests || [];
+          state.savedTests.unshift(newTest);
+          if (typeof persistSavedTests === 'function') persistSavedTests();
+          if (typeof updateSidebarCounts === 'function') updateSidebarCounts();
+          if (typeof renderTestsHub === 'function') renderTestsHub();
+          if (typeof renderBankAllQuestions === 'function') renderBankAllQuestions();
+          if (typeof showToast === 'function') {
+            showToast(`Imported "${packTitle}" (${importedIds.length} Qs) into Tests & Practice Bank!`, 'success');
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('Failed to import .forgeprep pack: ' + (err?.message || err), 'error');
+        }
+      };
+
+      // Wire Tests Hub Import .forgeprep button
+      const testsImpBtn = document.getElementById('tests-import-pack-btn');
+      const testsImpInput = document.getElementById('tests-import-pack-input');
+      if (testsImpBtn && testsImpInput) {
+        testsImpBtn.addEventListener('click', () => testsImpInput.click());
+        testsImpInput.addEventListener('change', async (e) => {
+          const f = e.target?.files?.[0];
+          if (f) await window.importForgePrepTestPack(f);
+          testsImpInput.value = '';
+        });
+      }
+
       // Intercept .forgeprep files on #import-db-input before default handler
       const importInput = document.getElementById('import-db-input');
       if (importInput) {
@@ -33689,31 +33920,8 @@ FORMAT RULES:
           const file = e.target?.files?.[0];
           if (!file || !/\.forgeprep$/i.test(file.name)) return;
           e.stopImmediatePropagation();
-          try {
-            const txt = await file.text();
-            const pack = JSON.parse(txt);
-            if (pack.format !== 'forgeprep-test-pack' || !Array.isArray(pack.questions)) {
-              throw new Error('Invalid .forgeprep pack format.');
-            }
-            let added = 0;
-            const existingIds = new Set((state.questions || []).map((q) => q.id));
-            for (const rawQ of pack.questions) {
-              const q = { ...rawQ };
-              delete q.geminiApiKey;
-              if (!q.id || existingIds.has(q.id)) q.id = 'fp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-              existingIds.add(q.id);
-              state.questions.push(q);
-              if (typeof idbPut === 'function') await idbPut('questions', q);
-              added++;
-            }
-            if (typeof updateSidebarCounts === 'function') updateSidebarCounts();
-            if (typeof renderBankAllQuestions === 'function') renderBankAllQuestions();
-            if (typeof showToast === 'function') showToast(`Imported ${added} questions from ${file.name}!`, 'success');
-          } catch (err) {
-            if (typeof showToast === 'function') showToast('Failed to import .forgeprep pack: ' + (err?.message || err), 'error');
-          } finally {
-            importInput.value = '';
-          }
+          await window.importForgePrepTestPack(file);
+          importInput.value = '';
         }, true);
       }
 
@@ -33824,82 +34032,51 @@ FORMAT RULES:
         if (!record) return;
         const activeTheme = (typeof localStorage !== 'undefined' && localStorage.getItem('examforge_theme'))
           || (document.documentElement.classList.contains('dark-mode') ? 'dark' : (document.documentElement.classList.contains('soft-mode') ? 'soft' : 'light'));
+        const rawAccent = (typeof localStorage !== 'undefined' && localStorage.getItem('examforge_accent'))
+          || document.documentElement.getAttribute('data-accent')
+          || 'indigo';
+        const activeAccent = (rawAccent === 'teal' || rawAccent === 'charcoal') ? rawAccent : 'indigo';
+        const accentDisplay = activeAccent === 'teal' ? 'TEAL' : (activeAccent === 'charcoal' ? 'AMBER' : 'INDIGO');
 
-        const PALETTES = {
-          dark: {
-            bg: '#0c101a',
-            card: '#131926',
-            cardBorder: '#242e42',
-            pillBg: '#161d2c',
-            pillBorder: '#2a364d',
-            divider: '#1f293d',
-            textPrimary: '#f8fafc',
-            textSecondary: '#94a3b8',
-            textMuted: '#64748b',
-            logoColor: '#f59e0b',
-            ringTrack: '#1e2638',
-            ringTick: 'rgba(148,163,184,0.38)',
-            ringGradStart: '#6366f1',
-            ringGradMid: '#3b82f6',
-            ringGradEnd: '#f59e0b',
-            denomColor: '#f59e0b',
-            accColor: '#38bdf8',
-            attColor: '#60a5fa',
-            negColor: '#fb7185',
-            paceColor: '#fbbf24',
-            subjColors: ['#3b82f6', '#10b981', '#f59e0b', '#a855f7'],
-            chipBg: 'rgba(255,255,255,0.06)'
-          },
+        // 9 Distinct Theme × Accent Scorecard Palettes (3 Surfaces × 3 Accents)
+        const SURFACE = {
           light: {
-            bg: '#f8fafc',
-            card: '#ffffff',
-            cardBorder: '#e2e8f0',
-            pillBg: '#ffffff',
-            pillBorder: '#e2e8f0',
-            divider: '#e2e8f0',
-            textPrimary: '#0f172a',
-            textSecondary: '#475569',
-            textMuted: '#64748b',
-            logoColor: '#2563eb',
-            ringTrack: '#e2e8f0',
-            ringTick: 'rgba(100,116,139,0.42)',
-            ringGradStart: '#2563eb',
-            ringGradMid: '#4f46e5',
-            ringGradEnd: '#6366f1',
-            denomColor: '#2563eb',
-            accColor: '#0d9488',
-            attColor: '#2563eb',
-            negColor: '#e11d48',
-            paceColor: '#d97706',
-            subjColors: ['#2563eb', '#10b981', '#7c3aed', '#d97706'],
-            chipBg: '#f1f5f9'
+            indigo:   { bg: '#f8fafc', card: '#ffffff', cardBorder: '#e2e8f0', pillBg: '#ffffff', pillBorder: '#e2e8f0', divider: '#e2e8f0', textPrimary: '#0f172a', textSecondary: '#475569', textMuted: '#64748b', ringTrack: '#e2e8f0', ringTick: 'rgba(100,116,139,0.42)', chipBg: 'rgba(79,70,229,0.08)' },
+            teal:     { bg: '#f3f9f8', card: '#ffffff', cardBorder: '#d5e7e4', pillBg: '#ffffff', pillBorder: '#cce3df', divider: '#d5e7e4', textPrimary: '#0f1f1e', textSecondary: '#42605d', textMuted: '#5f7d7a', ringTrack: '#d9eae7', ringTick: 'rgba(15,118,110,0.36)', chipBg: 'rgba(13,148,136,0.09)' },
+            charcoal: { bg: '#f7f5f0', card: '#ffffff', cardBorder: '#e5dfd5', pillBg: '#ffffff', pillBorder: '#e2dad0', divider: '#e5dfd5', textPrimary: '#18181b', textSecondary: '#52525b', textMuted: '#71717a', ringTrack: '#e7e2d9', ringTick: 'rgba(82,82,91,0.38)', chipBg: 'rgba(217,119,6,0.10)' }
           },
           soft: {
-            bg: '#dfe4ec',
-            card: '#edf1f7',
-            cardBorder: '#c6cfdd',
-            pillBg: '#edf1f7',
-            pillBorder: '#c6cfdd',
-            divider: '#c6cfdd',
-            textPrimary: '#1e293b',
-            textSecondary: '#475569',
-            textMuted: '#64748b',
-            logoColor: '#3b6e78',
-            ringTrack: '#cfd7e3',
-            ringTick: 'rgba(71,85,105,0.38)',
-            ringGradStart: '#3d828c',
-            ringGradMid: '#4f6d8a',
-            ringGradEnd: '#636699',
-            denomColor: '#3d828c',
-            accColor: '#2f7a82',
-            attColor: '#3b6ca8',
-            negColor: '#b84a4a',
-            paceColor: '#b07b2e',
-            subjColors: ['#4a7ca8', '#3d9970', '#c28a38', '#7a63a8'],
-            chipBg: '#e2e8f0'
+            indigo:   { bg: '#dfe4ec', card: '#edf1f7', cardBorder: '#cfd8e3', pillBg: '#e9eef5', pillBorder: '#ccd5e2', divider: '#c7d1de', textPrimary: '#1e293b', textSecondary: '#475569', textMuted: '#64748b', ringTrack: '#cbd5e1', ringTick: 'rgba(71,85,105,0.42)', chipBg: 'rgba(79,70,229,0.10)' },
+            teal:     { bg: '#dce6e5', card: '#ecf3f2', cardBorder: '#c6d8d6', pillBg: '#e7f0ef', pillBorder: '#c2d5d3', divider: '#bfd3d0', textPrimary: '#162c2a', textSecondary: '#3f5f5c', textMuted: '#5b7a77', ringTrack: '#c4d7d4', ringTick: 'rgba(43,122,120,0.42)', chipBg: 'rgba(13,148,136,0.11)' },
+            charcoal: { bg: '#e5e1d8', card: '#f2efe9', cardBorder: '#d6cfc3', pillBg: '#eeeae2', pillBorder: '#d2cabd', divider: '#cdc5b7', textPrimary: '#1f1e1c', textSecondary: '#524e47', textMuted: '#6e685f', ringTrack: '#d5cec2', ringTick: 'rgba(82,78,71,0.40)', chipBg: 'rgba(180,83,9,0.11)' }
+          },
+          dark: {
+            indigo:   { bg: '#0c101a', card: '#131926', cardBorder: '#242e42', pillBg: '#161d2c', pillBorder: '#2a364d', divider: '#1f293d', textPrimary: '#f8fafc', textSecondary: '#94a3b8', textMuted: '#64748b', ringTrack: '#1e2638', ringTick: 'rgba(148,163,184,0.38)', chipBg: 'rgba(99,102,241,0.14)' },
+            teal:     { bg: '#091214', card: '#101d21', cardBorder: '#1f363c', pillBg: '#122227', pillBorder: '#244047', divider: '#1b3137', textPrimary: '#f0fdfa', textSecondary: '#94b3b6', textMuted: '#5f8488', ringTrack: '#192d33', ringTick: 'rgba(94,234,212,0.30)', chipBg: 'rgba(20,184,166,0.14)' },
+            charcoal: { bg: '#101114', card: '#18191f', cardBorder: '#2c2d35', pillBg: '#1b1c22', pillBorder: '#34353f', divider: '#26272f', textPrimary: '#fafafa', textSecondary: '#a1a1aa', textMuted: '#71717a', ringTrack: '#25262e', ringTick: 'rgba(161,161,170,0.34)', chipBg: 'rgba(245,158,11,0.14)' }
           }
         };
-        const P = PALETTES[activeTheme] || PALETTES.dark;
+
+        const ACCENT_TOKENS = {
+          indigo: {
+            light: { iconBg: '#4f46e5', domainBg: 'rgba(79,70,229,0.10)', domainBorder: 'rgba(79,70,229,0.32)', domainText: '#4338ca', ringGradStart: '#4f46e5', ringGradMid: '#6366f1', ringGradEnd: '#3b82f6', denomColor: '#4f46e5', accColor: '#4f46e5', attColor: '#2563eb', negColor: '#e11d48', paceColor: '#4338ca', subjColors: ['#4f46e5', '#0d9488', '#d97706', '#7c3aed'] },
+            soft:  { iconBg: '#4f46e5', domainBg: 'rgba(79,70,229,0.11)', domainBorder: 'rgba(79,70,229,0.35)', domainText: '#3730a3', ringGradStart: '#4338ca', ringGradMid: '#4f46e5', ringGradEnd: '#6366f1', denomColor: '#4338ca', accColor: '#4338ca', attColor: '#2563eb', negColor: '#be123c', paceColor: '#4f46e5', subjColors: ['#4f46e5', '#2b7a78', '#b45309', '#6d28d9'] },
+            dark:  { iconBg: '#4f46e5', domainBg: 'rgba(99,102,241,0.16)', domainBorder: 'rgba(129,140,248,0.45)', domainText: '#a5b4fc', ringGradStart: '#6366f1', ringGradMid: '#818cf8', ringGradEnd: '#38bdf8', denomColor: '#818cf8', accColor: '#818cf8', attColor: '#60a5fa', negColor: '#fb7185', paceColor: '#38bdf8', subjColors: ['#6366f1', '#10b981', '#f59e0b', '#a855f7'] }
+          },
+          teal: {
+            light: { iconBg: '#0d9488', domainBg: 'rgba(13,148,136,0.10)', domainBorder: 'rgba(13,148,136,0.34)', domainText: '#0f766e', ringGradStart: '#0d9488', ringGradMid: '#14b8a6', ringGradEnd: '#0ea5e9', denomColor: '#0d9488', accColor: '#0d9488', attColor: '#0284c7', negColor: '#e11d48', paceColor: '#0f766e', subjColors: ['#0d9488', '#0284c7', '#d97706', '#6366f1'] },
+            soft:  { iconBg: '#2b7a78', domainBg: 'rgba(43,122,120,0.12)', domainBorder: 'rgba(43,122,120,0.38)', domainText: '#1f5f5d', ringGradStart: '#2b7a78', ringGradMid: '#3d828c', ringGradEnd: '#0d9488', denomColor: '#2b7a78', accColor: '#2b7a78', attColor: '#2f6f8f', negColor: '#b91c1c', paceColor: '#b45309', subjColors: ['#2b7a78', '#3d828c', '#c28a38', '#4f46e5'] },
+            dark:  { iconBg: '#0d9488', domainBg: 'rgba(20,184,166,0.15)', domainBorder: 'rgba(45,212,191,0.45)', domainText: '#5eead4', ringGradStart: '#0d9488', ringGradMid: '#14b8a6', ringGradEnd: '#2dd4bf', denomColor: '#2dd4bf', accColor: '#2dd4bf', attColor: '#38bdf8', negColor: '#fb7185', paceColor: '#fbbf24', subjColors: ['#14b8a6', '#38bdf8', '#f59e0b', '#a855f7'] }
+          },
+          charcoal: {
+            light: { iconBg: '#18181b', domainBg: 'rgba(217,119,6,0.11)', domainBorder: 'rgba(217,119,6,0.38)', domainText: '#b45309', ringGradStart: '#18181b', ringGradMid: '#d97706', ringGradEnd: '#f59e0b', denomColor: '#d97706', accColor: '#b45309', attColor: '#18181b', negColor: '#dc2626', paceColor: '#d97706', subjColors: ['#d97706', '#18181b', '#0d9488', '#4f46e5'] },
+            soft:  { iconBg: '#27272a', domainBg: 'rgba(180,83,9,0.11)', domainBorder: 'rgba(180,83,9,0.36)', domainText: '#92400e', ringGradStart: '#3f3f46', ringGradMid: '#b45309', ringGradEnd: '#d97706', denomColor: '#b45309', accColor: '#b45309', attColor: '#27272a', negColor: '#b91c1c', paceColor: '#92400e', subjColors: ['#b45309', '#3f3f46', '#2b7a78', '#4f46e5'] },
+            dark:  { iconBg: '#d97706', domainBg: 'rgba(245,158,11,0.14)', domainBorder: 'rgba(245,158,11,0.45)', domainText: '#fbbf24', ringGradStart: '#d97706', ringGradMid: '#f59e0b', ringGradEnd: '#fbbf24', denomColor: '#fbbf24', accColor: '#fbbf24', attColor: '#e4e4e7', negColor: '#fb7185', paceColor: '#fbbf24', subjColors: ['#f59e0b', '#10b981', '#38bdf8', '#a855f7'] }
+          }
+        };
+
+        const surfKey = (activeTheme === 'dark' || activeTheme === 'soft') ? activeTheme : 'light';
+        const P = { ...SURFACE[surfKey][activeAccent], ...ACCENT_TOKENS[activeAccent][surfKey] };
 
         const W = 1600, H = 900;
         const canvas = document.createElement('canvas');
@@ -33907,17 +34084,16 @@ FORMAT RULES:
         canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        // Clean matte background (zero muddy glow)
+        // Pure flat matte canvas background (zero top glow)
         ctx.fillStyle = P.bg;
         ctx.fillRect(0, 0, W, H);
 
-        // Top Header Bar
-        // Official ForgePrep Anvil + Hammer Brand Icon (exact Path2D vector from app logo)
+        // TOP HEADER BAR
+        // Official ForgePrep Brand Icon (exact Path2D vector from forgeprep-icon-512.png: upright hammer beside anvil)
         ctx.save();
-        ctx.translate(64, 44);
-        ctx.scale(0.44, 0.44);
-        const iconBg = activeTheme === 'soft' ? '#3d828c' : '#2563eb';
-        ctx.fillStyle = iconBg;
+        ctx.translate(64, 42);
+        ctx.scale(0.46, 0.46);
+        ctx.fillStyle = P.iconBg;
         ctx.beginPath();
         ctx.roundRect(0, 0, 100, 100, 22);
         ctx.fill();
@@ -33926,7 +34102,7 @@ FORMAT RULES:
         const headPath = new Path2D('M56 70 L84 68 L85 81 L57 83 Z');
         ctx.fillStyle = '#ffffff';
         ctx.fill(anvilPath);
-        ctx.strokeStyle = iconBg;
+        ctx.strokeStyle = P.iconBg;
         ctx.lineWidth = 5;
         ctx.lineJoin = 'round';
         ctx.stroke(handlePath);
@@ -33935,44 +34111,81 @@ FORMAT RULES:
         ctx.fill(headPath);
         ctx.restore();
 
+        // Wordmark
         ctx.fillStyle = P.textPrimary;
         ctx.font = '800 30px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText('FORGEPREP', 118, 76);
+        ctx.fillText('FORGEPREP', 124, 75);
+
+        // Eye-catching Top-Left Domain + Tagline Pill right beside FORGEPREP
+        const topDomTxt = 'forgeprep.vercel.app';
+        const topSepTxt = '  •  ';
+        const topTagTxt = 'Free Offline JEE CBT';
+        ctx.font = '700 15px Inter, system-ui, -apple-system, sans-serif';
+        const topDomPartW = ctx.measureText(topDomTxt).width;
+        ctx.font = '600 14px Inter, system-ui, -apple-system, sans-serif';
+        const topSepPartW = ctx.measureText(topSepTxt).width;
+        const topTagPartW = ctx.measureText(topTagTxt).width;
+        const topDomW = Math.round(topDomPartW + topSepPartW + topTagPartW + 32);
+        const topDomX = 322;
+        ctx.fillStyle = P.domainBg;
+        ctx.strokeStyle = P.domainBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(topDomX, 47, topDomW, 34, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '700 15px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = P.domainText;
+        ctx.fillText(topDomTxt, topDomX + 16, 69);
+        ctx.font = '600 14px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = P.textMuted;
+        ctx.fillText(topSepTxt, topDomX + 16 + topDomPartW, 69);
+        ctx.fillStyle = P.textSecondary;
+        ctx.fillText(topTagTxt, topDomX + 16 + topDomPartW + topSepPartW, 69);
 
         // Vertical separator
+        const sepX = topDomX + topDomW + 20;
         ctx.fillStyle = P.divider;
-        ctx.fillRect(318, 46, 2, 38);
+        ctx.fillRect(sepX, 46, 2, 36);
 
-        // Test title
-        const titleStr = String(record.title || 'Mock Test Result').slice(0, 38);
-        ctx.fillStyle = P.textPrimary;
-        ctx.font = '700 28px Inter, system-ui, -apple-system, sans-serif';
-        ctx.fillText(titleStr, 342, 76);
-
-        // Date + Duration pill (top right)
+        // Date + Duration pill (top right, duration highlighted in accent)
         const dateObj = record.submittedAt ? new Date(record.submittedAt) : new Date();
         const dateLabel = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
         const durSec = Number(record.timeTakenSec || record.durationSec || (record.items || []).reduce((a, b) => a + Number(b.timeSpentSec || b.timeSpent || 0), 0) || 0);
         const durH = Math.floor(durSec / 3600);
         const durM = Math.max(1, Math.round((durSec % 3600) / 60));
         const durStr = durH > 0 ? `${durH}h ${String(durM).padStart(2, '0')}m` : `${durM}m`;
-        const datePillTxt = `${dateLabel}  •  ${durStr}`;
-        ctx.font = '600 18px Inter, system-ui, sans-serif';
-        const dpW = ctx.measureText(datePillTxt).width + 44;
+        const datePart = `${dateLabel}  •  `;
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
+        const datePartW = ctx.measureText(datePart).width;
+        ctx.font = '700 17px Inter, system-ui, sans-serif';
+        const durPartW = ctx.measureText(durStr).width;
+        const dpW = Math.round(datePartW + durPartW + 40);
         const dpX = W - 64 - dpW;
         ctx.fillStyle = P.pillBg;
         ctx.strokeStyle = P.pillBorder;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(dpX, 44, dpW, 44, 12);
+        ctx.roundRect(dpX, 44, dpW, 42, 999);
         ctx.fill();
         ctx.stroke();
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
         ctx.fillStyle = P.textSecondary;
-        ctx.fillText(datePillTxt, dpX + 22, 72);
+        ctx.fillText(datePart, dpX + 20, 71);
+        ctx.font = '700 17px Inter, system-ui, sans-serif';
+        ctx.fillStyle = P.denomColor;
+        ctx.fillText(durStr, dpX + 20 + datePartW, 71);
 
-        // Header divider
-        ctx.fillStyle = P.divider;
-        ctx.fillRect(64, 108, W - 128, 1.5);
+        // Test title (auto-clipped to never collide with top-right date pill)
+        const titleX = sepX + 20;
+        const maxTitleW = Math.max(180, dpX - titleX - 24);
+        ctx.fillStyle = P.textPrimary;
+        ctx.font = '700 26px Inter, system-ui, -apple-system, sans-serif';
+        let titleStr = String(record.title || 'Mock Test Result');
+        while (titleStr.length > 8 && ctx.measureText(titleStr).width > maxTitleW) {
+          titleStr = titleStr.slice(0, -2) + '…';
+        }
+        ctx.fillText(titleStr, titleX, 74);
 
         // Metrics computation
         const totalQs = Number(record.totalQuestions || (record.items || []).length || ((record.correct || 0) + (record.wrong || 0) + (record.unattempted || 0)) || 0);
@@ -33987,10 +34200,10 @@ FORMAT RULES:
         const maxScoreVal = Math.max(1, Math.round((record.maxScore || 300) * 100) / 100);
         const scoreRatio = Math.max(0, Math.min(1, scoreVal / maxScoreVal));
         const avgPaceMin = attempted > 0 && durSec > 0 ? (Math.round((durSec / 60 / attempted) * 10) / 10) : 2.4;
+        const avgPaceSec = attempted > 0 && durSec > 0 ? Math.round(durSec / attempted) : Math.round(avgPaceMin * 60);
 
         // CENTER HERO RING
-        const cx = W / 2, cy = 306, r = 136;
-        // Track circle
+        const cx = W / 2, cy = 304, r = 142;
         ctx.strokeStyle = P.ringTrack;
         ctx.lineWidth = 18;
         ctx.beginPath();
@@ -34003,7 +34216,7 @@ FORMAT RULES:
         for (let t = 0; t < 60; t++) {
           const ang = (t / 60) * Math.PI * 2 - Math.PI / 2;
           const isMajor = t % 5 === 0;
-          const rIn = r - (isMajor ? 28 : 22);
+          const rIn = r - (isMajor ? 30 : 23);
           const rOut = r - 14;
           ctx.lineWidth = isMajor ? 2.2 : 1.2;
           ctx.beginPath();
@@ -34013,7 +34226,7 @@ FORMAT RULES:
         }
         ctx.restore();
 
-        // Progress arc with theme gradient
+        // Progress arc with theme × accent gradient
         if (scoreRatio > 0.005) {
           const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
           ringGrad.addColorStop(0, P.ringGradStart);
@@ -34030,25 +34243,25 @@ FORMAT RULES:
         // Center Score Typography
         ctx.textAlign = 'center';
         ctx.fillStyle = P.textPrimary;
-        ctx.font = '800 68px Inter, system-ui, sans-serif';
-        ctx.fillText(String(scoreVal), cx, cy - 4);
+        ctx.font = '800 72px Inter, system-ui, sans-serif';
+        ctx.fillText(String(scoreVal), cx, cy - 6);
 
         // Slanted fraction divider
         ctx.strokeStyle = P.denomColor;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(cx - 58, cy + 26);
-        ctx.lineTo(cx + 58, cy + 8);
+        ctx.moveTo(cx - 60, cy + 26);
+        ctx.lineTo(cx + 60, cy + 8);
         ctx.stroke();
 
         ctx.fillStyle = P.denomColor;
-        ctx.font = '700 30px Inter, system-ui, sans-serif';
-        ctx.fillText(String(maxScoreVal), cx, cy + 60);
+        ctx.font = '700 32px Inter, system-ui, sans-serif';
+        ctx.fillText(String(maxScoreVal), cx, cy + 62);
 
         ctx.fillStyle = P.textMuted;
         ctx.font = '700 13px Inter, system-ui, sans-serif';
-        ctx.fillText('TOTAL SCORE', cx, cy + 88);
+        ctx.fillText('TOTAL SCORE', cx, cy + 90);
         ctx.textAlign = 'left';
 
         // Left flanking pill: ACCURACY
@@ -34057,15 +34270,15 @@ FORMAT RULES:
         ctx.strokeStyle = P.pillBorder;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(leftPillX, leftPillY, leftPillW, leftPillH, 14);
+        ctx.roundRect(leftPillX, leftPillY, leftPillW, leftPillH, 999);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = P.attColor;
+        ctx.fillStyle = P.textPrimary;
         ctx.font = '800 24px Inter, system-ui, sans-serif';
-        ctx.fillText(`${acc}%`, leftPillX + 24, leftPillY + 36);
+        ctx.fillText(`${acc}%`, leftPillX + 26, leftPillY + 36);
         ctx.fillStyle = P.textSecondary;
         ctx.font = '700 15px Inter, system-ui, sans-serif';
-        ctx.fillText('ACCURACY', leftPillX + 118, leftPillY + 35);
+        ctx.fillText('ACCURACY', leftPillX + 120, leftPillY + 35);
 
         // Right flanking pill: Correct / Wrong / Skipped
         const rightPillX = cx + r + 46, rightPillY = cy - 28, rightPillW = 412, rightPillH = 56;
@@ -34073,136 +34286,144 @@ FORMAT RULES:
         ctx.strokeStyle = P.pillBorder;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(rightPillX, rightPillY, rightPillW, rightPillH, 14);
+        ctx.roundRect(rightPillX, rightPillY, rightPillW, rightPillH, 999);
         ctx.fill();
         ctx.stroke();
-        const dotItems = [
-          { color: '#10b981', txt: `${correct} Correct` },
-          { color: '#ef4444', txt: `${wrong} Wrong` },
-          { color: '#64748b', txt: `${skipped} Skipped` }
+
+        const dots = [
+          { col: '#10b981', txt: `${correct} Correct`, dx: 26 },
+          { col: '#f43f5e', txt: `${wrong} Wrong`, dx: 162 },
+          { col: '#64748b', txt: `${skipped} Skipped`, dx: 282 }
         ];
-        let dx = rightPillX + 24;
-        ctx.font = '600 17px Inter, system-ui, sans-serif';
-        dotItems.forEach((di) => {
-          ctx.fillStyle = di.color;
+        dots.forEach(d => {
+          ctx.fillStyle = d.col;
           ctx.beginPath();
-          ctx.arc(dx, rightPillY + 28, 5, 0, Math.PI * 2);
+          ctx.arc(rightPillX + d.dx, rightPillY + 28, 5, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = P.textPrimary;
-          ctx.fillText(di.txt, dx + 13, rightPillY + 34);
-          dx += ctx.measureText(di.txt).width + 38;
+          ctx.font = '600 16px Inter, system-ui, sans-serif';
+          ctx.fillText(d.txt, rightPillX + d.dx + 14, rightPillY + 34);
         });
 
-        // 4 STAT TILES ROW
-        const statY = 492, statH = 148, statGap = 24, statW = (W - 128 - statGap * 3) / 4;
+        // 4 STAT CARDS ROW
+        const statY = 498, statH = 136, statGap = 22;
+        const statW = (W - 128 - statGap * 3) / 4;
         const statCards = [
-          { label: 'ACCURACY', val: `${acc}%`, sub: acc >= 80 ? 'Strong Precision' : 'Keep Sharpening', color: P.accColor },
-          { label: 'ATTEMPTED', val: `${attempted} / ${totalQs}`, sub: `${attRate}% Attempt Rate`, color: P.attColor },
-          { label: 'NEGATIVE LOST', val: `-${negLost}`, sub: `${wrong} Incorrect Answer${wrong === 1 ? '' : 's'}`, color: P.negColor },
-          { label: 'AVG PACE', val: `${avgPaceMin}m/Q`, sub: 'Target: ≤ 2.4m/Q', color: P.paceColor }
+          { lbl: 'ACCURACY', val: `${acc}%`, valSuffix: '', sub: acc >= 80 ? 'STRONG PRECISION' : (acc >= 60 ? 'STEADY ACCURACY' : 'KEEP SHARPENING'), valCol: P.accColor },
+          { lbl: 'ATTEMPTED', val: `${attempted}`, valSuffix: ` / ${totalQs}`, sub: `${attRate}% RATE`, valCol: P.textPrimary },
+          { lbl: 'NEGATIVE LOST', val: negLost > 0 ? `-${negLost}` : '0', valSuffix: '', sub: `${wrong} INCORRECT`, valCol: P.negColor },
+          { lbl: 'AVG PACE', val: `${avgPaceMin}m/Q`, valSuffix: '', sub: `${avgPaceSec}s / QUESTION`, valCol: P.textPrimary }
         ];
-        statCards.forEach((sc, idx) => {
-          const sx = 64 + idx * (statW + statGap);
+        statCards.forEach((sc, i) => {
+          const sx = 64 + i * (statW + statGap);
           ctx.fillStyle = P.card;
           ctx.strokeStyle = P.cardBorder;
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.roundRect(sx, statY, statW, statH, 18);
+          ctx.roundRect(sx, statY, statW, statH, 16);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = sc.color;
-          ctx.font = '700 15px Inter, system-ui, sans-serif';
-          ctx.fillText(sc.label, sx + 24, statY + 36);
-
-          ctx.fillStyle = P.textPrimary;
-          ctx.font = '800 40px Inter, system-ui, sans-serif';
-          ctx.fillText(sc.val, sx + 24, statY + 90);
-
           ctx.fillStyle = P.textSecondary;
-          ctx.font = '500 16px Inter, system-ui, sans-serif';
-          ctx.fillText(sc.sub, sx + 24, statY + 124);
+          ctx.font = '700 14px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.lbl, sx + 24, statY + 34);
+
+          ctx.fillStyle = sc.valCol;
+          ctx.font = '800 38px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.val, sx + 24, statY + 84);
+          if (sc.valSuffix) {
+            const vW = ctx.measureText(sc.val).width;
+            ctx.fillStyle = P.textMuted;
+            ctx.font = '600 22px Inter, system-ui, sans-serif';
+            ctx.fillText(sc.valSuffix, sx + 24 + vW, statY + 84);
+          }
+
+          ctx.fillStyle = P.textMuted;
+          ctx.font = '600 13px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.sub, sx + 24, statY + 114);
         });
 
-        // SUBJECT BREAKDOWN ROW
-        const subjs = Object.entries(record.subjectBreakdown || {}).slice(0, 4);
-        const subjY = 668, subjH = 132, subjGap = 24;
-        if (subjs.length > 0) {
-          const subjW = (W - 128 - subjGap * (subjs.length - 1)) / subjs.length;
-          subjs.forEach(([name, st], idx) => {
-            const bx = 64 + idx * (subjW + subjGap);
-            const sCol = P.subjColors[idx % P.subjColors.length];
-            const sCor = Number(st.correct || 0);
-            const sWrg = Number(st.wrong || 0);
-            const sTot = Number(st.total || (sCor + sWrg + (st.unattempted || 0)) || 1);
-            const sScore = Math.round((st.score ?? (sCor * (record.marking?.pos ?? 4) - sWrg * (record.marking?.neg ?? 1))) * 100) / 100;
-            const sMax = Math.max(1, Math.round((st.maxScore ?? (sTot * (record.marking?.pos ?? 4))) * 100) / 100);
+        // UNIFIED SINGLE-CONTAINER SUBJECT PROGRESS STRIP
+        const subjEntries = Object.entries(record.subjectBreakdown || {});
+        const subjY = 658, subjH = 154;
+        if (subjEntries.length > 0) {
+          const shownSubjs = subjEntries.slice(0, 4);
+          const containerW = W - 128;
+          ctx.fillStyle = P.card;
+          ctx.strokeStyle = P.cardBorder;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(64, subjY, containerW, subjH, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          const colW = containerW / shownSubjs.length;
+          shownSubjs.forEach(([name, d], idx) => {
+            const bx = 64 + idx * colW;
+            const sCor = Number(d.correct || 0);
+            const sWrg = Number(d.wrong || 0);
+            const sSkip = Number(d.skipped || 0);
+            const sTot = Math.max(1, sCor + sWrg + sSkip);
+            const sScore = Math.round((d.score ?? (sCor * (record.marking?.pos ?? 4) - sWrg * (record.marking?.neg ?? 1))) * 100) / 100;
+            const sMax = Math.max(1, Math.round((d.maxScore ?? (sTot * (record.marking?.pos ?? 4))) * 100) / 100);
             const pct = Math.max(0, Math.min(1, sScore / sMax));
 
-            ctx.fillStyle = P.card;
-            ctx.strokeStyle = P.cardBorder;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(bx, subjY, subjW, subjH, 16);
-            ctx.fill();
-            ctx.stroke();
+            // Vertical divider between subjects
+            if (idx > 0) {
+              ctx.fillStyle = P.divider;
+              ctx.fillRect(bx, subjY + 24, 1.5, subjH - 48);
+            }
 
-            ctx.fillStyle = P.textPrimary;
-            ctx.font = '800 20px Inter, system-ui, sans-serif';
-            ctx.fillText(String(name).toUpperCase().slice(0, 18), bx + 24, subjY + 38);
+            const padX = 28;
+            // Subject name
+            ctx.fillStyle = P.textSecondary;
+            ctx.font = '700 15px Inter, system-ui, sans-serif';
+            ctx.fillText(String(name).toUpperCase().slice(0, 18), bx + padX, subjY + 36);
 
-            ctx.textAlign = 'right';
+            // Subject score + /max
+            const scTxt = String(sScore);
             ctx.fillStyle = P.textPrimary;
-            ctx.font = '800 22px Inter, system-ui, sans-serif';
-            ctx.fillText(`${sScore}/${sMax}`, bx + subjW - 24, subjY + 38);
-            ctx.textAlign = 'left';
+            ctx.font = '800 32px Inter, system-ui, sans-serif';
+            ctx.fillText(scTxt, bx + padX, subjY + 76);
+            const scW = ctx.measureText(scTxt).width;
+            ctx.fillStyle = P.textMuted;
+            ctx.font = '600 19px Inter, system-ui, sans-serif';
+            ctx.fillText(` / ${sMax}`, bx + padX + scW, subjY + 76);
 
             // Progress bar track
-            const barX = bx + 24, barY = subjY + 58, barW = subjW - 48, barH = 12;
+            const barX = bx + padX, barY = subjY + 96, barW = colW - padX * 2, barH = 10;
             ctx.fillStyle = P.ringTrack;
             ctx.beginPath();
-            ctx.roundRect(barX, barY, barW, barH, 6);
+            ctx.roundRect(barX, barY, barW, barH, 5);
             ctx.fill();
             if (pct > 0.01) {
-              ctx.fillStyle = sCol;
+              const barGrad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+              barGrad.addColorStop(0, P.ringGradStart);
+              barGrad.addColorStop(1, P.ringGradEnd);
+              ctx.fillStyle = barGrad;
               ctx.beginPath();
-              ctx.roundRect(barX, barY, Math.max(12, barW * pct), barH, 6);
+              ctx.roundRect(barX, barY, Math.max(12, barW * pct), barH, 5);
               ctx.fill();
             }
 
-            // C / W badge (auto-sized to text width)
-            ctx.font = '700 14px Inter, system-ui, sans-serif';
-            const cLabel = `${sCor}C`;
-            const cPillW = Math.max(44, Math.round(ctx.measureText(cLabel).width + 24));
-            ctx.fillStyle = P.chipBg;
-            ctx.beginPath();
-            ctx.roundRect(bx + 24, subjY + 86, cPillW, 26, 7);
-            ctx.fill();
-            ctx.fillStyle = sCol;
-            ctx.textAlign = 'center';
-            ctx.fillText(cLabel, bx + 24 + cPillW / 2, subjY + 104);
-            ctx.textAlign = 'left';
-
-            ctx.fillStyle = P.textSecondary;
-            ctx.font = '600 14px Inter, system-ui, sans-serif';
-            ctx.fillText(`•  ${sWrg}W`, bx + 24 + cPillW + 12, subjY + 104);
+            // Compact C / W / Skipped line
+            ctx.fillStyle = P.textMuted;
+            ctx.font = '600 13px Inter, system-ui, sans-serif';
+            ctx.fillText(`${sCor} Correct  •  ${sWrg} Wrong  •  ${sSkip} Skipped`, bx + padX, subjY + 132);
           });
         }
 
-        // FOOTER
-        ctx.fillStyle = P.divider;
-        ctx.fillRect(64, 830, W - 128, 1.5);
-        ctx.fillStyle = P.textMuted;
-        ctx.font = '600 16px Inter, system-ui, sans-serif';
-        ctx.fillText('forgeprep.vercel.app  •  Offline JEE CBT Studio', 64, 868);
+        // CLEAN MINIMAL FOOTER (Domain + tagline already highlighted in top header row)
         ctx.textAlign = 'right';
-        ctx.fillText(`OFFICIAL SCORECARD  •  ${activeTheme.toUpperCase()} EDITION`, W - 64, 868);
+        ctx.fillStyle = P.textMuted;
+        ctx.font = '600 14px Inter, system-ui, sans-serif';
+        ctx.fillText(`OFFICIAL SCORECARD  •  ${surfKey.toUpperCase()} ${accentDisplay}`, W - 64, 862);
         ctx.textAlign = 'left';
 
-        const themeLabel = activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1);
-        const filename = `ForgePrep_Scorecard_${activeTheme}_${Date.now()}.png`;
+        const themeLabel = `${surfKey.charAt(0).toUpperCase() + surfKey.slice(1)} ${accentDisplay.charAt(0) + accentDisplay.slice(1).toLowerCase()}`;
+        const filename = `ForgePrep_Scorecard_${surfKey}_${activeAccent}_${Date.now()}.png`;
 
-        // 1) Copy PNG to clipboard (keeps user-gesture activation across Chrome/Edge/Brave/Safari)
+        // 1) Copy PNG to clipboard
         let copyPromise = Promise.resolve(false);
         if (navigator.clipboard && typeof window.ClipboardItem === 'function' && typeof navigator.clipboard.write === 'function') {
           try {
@@ -34436,7 +34657,7 @@ FORMAT RULES:
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3.8 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
+      // 11. v3.3.15 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
       window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
       window._fpInlinePageCanvasCache = window._fpInlinePageCanvasCache || new Map();
