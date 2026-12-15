@@ -208,13 +208,21 @@ test('ExamGOAL cover line "Answer key at the end" is ignored & compact keys "84.
   assert.deepEqual(vals, ['A', 'B', '4.50', '2000', '15 or 75']);
 });
 
-test('v3.3.0 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
+test('v3.3.1 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('"@type": "WebSite"'), 'Expected WebSite JSON-LD for ForgePrep site name');
   assert.ok(html.includes('https://forgeprep.vercel.app/forgeprep-icon-512.png'), 'Expected crawlable HTTPS favicon link');
   assert.ok(html.includes('OFFICIAL SCORECARD'), 'Expected 3-theme Shareable Scorecard PNG renderer');
   assert.ok(html.includes('attachInlineEdgeCropperToImg'), 'Expected inline 4-edge drag cropper in Practice View');
   assert.ok(html.includes('profileSkipPageRes'), 'Expected declarative skipPagePatterns knob');
+});
+
+test('v3.3.1 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes("localStorage.getItem('examforge_accent')"), 'Pre-paint script must restore examforge_accent');
+  assert.ok(html.includes('fp-sidebar-init-collapsed'), 'Pre-paint CSS/JS must lock collapsed sidebar before first paint');
+  assert.ok(html.includes('<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'), 'pdf.js should be deferred');
+  assert.ok(html.includes('<script defer src="https://cdn.jsdelivr.net/npm/chart.js@'), 'chart.js should be deferred');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);

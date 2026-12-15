@@ -62,9 +62,9 @@
   <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z' fill='white'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -1144,22 +1144,43 @@
       border-radius: 10px;
       transition: filter 0.2s ease;
     }
+    html.fp-booting #app-sidebar {
+      transition: none !important;
+    }
+    @media (min-width: 1024px) {
+      html.fp-sidebar-init-collapsed #app-sidebar {
+        width: 4rem !important;
+      }
+      html.fp-sidebar-init-collapsed #app-sidebar .sidebar-label {
+        display: none !important;
+      }
+    }
   </style>
   <script>
     try {
+      var docEl = document.documentElement;
+      docEl.classList.add('fp-booting');
       var initTheme = localStorage.getItem('examforge_theme') || 'light';
       var isDarkInit = initTheme === 'dark';
       var isSoftInit = initTheme === 'soft';
-      document.documentElement.style.colorScheme = isDarkInit ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = isDarkInit ? '#090e1a' : (isSoftInit ? '#dfe4ec' : '#f8fafc');
+      docEl.style.colorScheme = isDarkInit ? 'dark' : 'light';
+      docEl.style.backgroundColor = isDarkInit ? '#090e1a' : (isSoftInit ? '#dfe4ec' : '#f8fafc');
       var mc = document.getElementById('meta-color-scheme');
       if (mc) mc.setAttribute('content', isDarkInit ? 'dark' : 'light');
       var mt = document.getElementById('meta-theme-color');
       if (mt) mt.setAttribute('content', isDarkInit ? '#090e1a' : (isSoftInit ? '#e7ebf2' : '#ffffff'));
       if (isDarkInit) {
-        document.documentElement.classList.add('dark', 'dark-mode');
+        docEl.classList.add('dark', 'dark-mode');
       } else if (isSoftInit) {
-        document.documentElement.classList.add('soft-mode');
+        docEl.classList.add('soft-mode');
+      }
+      var initAccent = localStorage.getItem('examforge_accent');
+      docEl.setAttribute('data-accent', (initAccent === 'teal' || initAccent === 'charcoal') ? initAccent : 'indigo');
+      if (localStorage.getItem('examforge_sidebar_collapsed') === '1') {
+        docEl.classList.add('fp-sidebar-init-collapsed');
+      }
+      if (localStorage.getItem('fp_eye_saver_crops') === '1') {
+        docEl.classList.add('fp-eye-saver-crops');
       }
     } catch {}
   </script>
@@ -1193,7 +1214,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.0</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.1</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12313,7 +12334,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.0',
+          appVersion: 'v3.3.1',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -25884,6 +25905,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
     function applySidebarCollapseState(collapsed) {
       const sb = document.getElementById('app-sidebar');
       if (!sb) return;
+      document.documentElement.classList.toggle('fp-sidebar-init-collapsed', !!collapsed);
       sb.classList.toggle('w-60', !collapsed);
       sb.classList.toggle('w-16', collapsed);
       sb.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', collapsed));
@@ -27785,7 +27807,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.0';
+      const CURRENT_APP_VERSION = 'v3.3.1';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -27972,9 +27994,16 @@ CRITICAL RULES FOR ZERO MISTAKES:
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
+      if (window.pdfjsLib && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
       initPwaAndTheme();
       wireEvents();
       initStudioEnhancements();
+      try { updateJeeCountdownUI(); } catch {}
+      if (window.lucide) lucide.createIcons();
+      requestAnimationFrame(() => document.documentElement.classList.remove('fp-booting'));
       let initialTab = 'home';
       try {
         const hashTab = (window.location.hash || '').replace(/^#/, '').trim();
@@ -33174,7 +33203,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.0.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.1.', 'info');
         }
       }
 
@@ -33541,7 +33570,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.0',
+          appVersion: 'v3.3.1',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
