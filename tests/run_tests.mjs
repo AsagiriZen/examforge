@@ -208,7 +208,7 @@ test('ExamGOAL cover line "Answer key at the end" is ignored & compact keys "84.
   assert.deepEqual(vals, ['A', 'B', '4.50', '2000', '15 or 75']);
 });
 
-test('v3.3.1 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
+test('v3.3.2 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('"@type": "WebSite"'), 'Expected WebSite JSON-LD for ForgePrep site name');
   assert.ok(html.includes('https://forgeprep.vercel.app/forgeprep-icon-512.png'), 'Expected crawlable HTTPS favicon link');
@@ -217,12 +217,20 @@ test('v3.3.1 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & 
   assert.ok(html.includes('profileSkipPageRes'), 'Expected declarative skipPagePatterns knob');
 });
 
-test('v3.3.1 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
+test('v3.3.2 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("localStorage.getItem('examforge_accent')"), 'Pre-paint script must restore examforge_accent');
   assert.ok(html.includes('fp-sidebar-init-collapsed'), 'Pre-paint CSS/JS must lock collapsed sidebar before first paint');
   assert.ok(html.includes('<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'), 'pdf.js should be deferred');
   assert.ok(html.includes('<script defer src="https://cdn.jsdelivr.net/npm/chart.js@'), 'chart.js should be deferred');
+});
+
+test('v3.3.2 eye-saver dark parity, invert XOR override, always-on handles & IndexedDB PDF crop expansion', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('fp-per-img-uninvert'), 'Invert button must support un-inverting when Eye-Saver is ON');
+  assert.ok(html.includes('invert(0.95) hue-rotate(180deg) contrast(1.08)'), 'Eye-Saver and Invert must share deep dark filter');
+  assert.ok(html.includes('loadAttachedPdfDocForQuestion'), 'Outward drag must load attached PDF from IndexedDB');
+  assert.ok(!html.includes('data-act="crop"'), 'Edge handles should be always available without a Crop toggle button');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);

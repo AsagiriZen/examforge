@@ -1060,17 +1060,21 @@
     }
 
 
-    /* v3.3 Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.2 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
       max-width: 100%;
       border-radius: 10px;
-      transition: box-shadow 0.15s ease;
+      transition: box-shadow 0.15s ease, outline-color 0.15s ease;
     }
-    .fp-icrop-wrap.fp-icrop-active {
-      outline: 2px solid #4f46e5;
+    .fp-icrop-wrap:hover,
+    .fp-icrop-wrap.fp-icrop-dragging {
+      outline: 1.5px solid rgba(99, 102, 241, 0.55);
       outline-offset: 2px;
+    }
+    .fp-icrop-wrap.fp-icrop-dragging {
+      outline-color: #6366f1;
       user-select: none;
       touch-action: none;
     }
@@ -1084,7 +1088,7 @@
       gap: 4px;
       padding: 4px 6px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(15, 23, 42, 0.88);
       border: 1px solid rgba(99, 102, 241, 0.45);
       backdrop-filter: blur(8px);
       color: #f8fafc;
@@ -1093,10 +1097,10 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.16s ease;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
     }
     .fp-icrop-wrap:hover .fp-icrop-dock,
-    .fp-icrop-wrap.fp-icrop-active .fp-icrop-dock {
+    .fp-icrop-wrap.fp-icrop-dragging .fp-icrop-dock {
       opacity: 1;
       pointer-events: auto;
     }
@@ -1114,21 +1118,54 @@
     .fp-icrop-btn.active { background: #4f46e5; color: #ffffff; border-color: #818cf8; }
     .fp-icrop-edge {
       position: absolute;
-      z-index: 25;
-      display: none;
-      background: #4f46e5;
-      border: 1.5px solid #ffffff;
+      z-index: 26;
+      display: block;
+      background: #6366f1;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
       border-radius: 999px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.4);
+      opacity: 0.38;
+      touch-action: none;
+      transition: opacity 0.15s ease, transform 0.12s ease, background 0.12s ease;
     }
-    .fp-icrop-wrap.fp-icrop-active .fp-icrop-edge { display: block; }
-    .fp-icrop-edge[data-edge="top"] { top: -5px; left: 50%; transform: translateX(-50%); width: 44px; height: 9px; cursor: ns-resize; }
-    .fp-icrop-edge[data-edge="bottom"] { bottom: -5px; left: 50%; transform: translateX(-50%); width: 44px; height: 9px; cursor: ns-resize; }
-    .fp-icrop-edge[data-edge="left"] { left: -5px; top: 50%; transform: translateY(-50%); width: 9px; height: 44px; cursor: ew-resize; }
-    .fp-icrop-edge[data-edge="right"] { right: -5px; top: 50%; transform: translateY(-50%); width: 9px; height: 44px; cursor: ew-resize; }
-    img.fp-per-img-invert { filter: invert(0.92) hue-rotate(180deg) contrast(1.06) !important; }
+    .fp-icrop-edge::after {
+      content: '';
+      position: absolute;
+      inset: -10px -16px;
+    }
+    .fp-icrop-wrap:hover .fp-icrop-edge,
+    .fp-icrop-wrap.fp-icrop-dragging .fp-icrop-edge {
+      opacity: 0.95;
+    }
+    .fp-icrop-edge:hover { background: #4f46e5; opacity: 1 !important; }
+    .fp-icrop-edge[data-edge="top"] { top: -5px; left: 50%; transform: translateX(-50%); width: 52px; height: 8px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="bottom"] { bottom: -5px; left: 50%; transform: translateX(-50%); width: 52px; height: 8px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="left"] { left: -5px; top: 50%; transform: translateY(-50%); width: 8px; height: 52px; cursor: ew-resize; }
+    .fp-icrop-edge[data-edge="right"] { right: -5px; top: 50%; transform: translateY(-50%); width: 8px; height: 52px; cursor: ew-resize; }
+    .fp-icrop-badge {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 32;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(99, 102, 241, 0.6);
+      color: #e0e7ff;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      display: none;
+    }
+    img.fp-per-img-invert {
+      filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
+      background-color: #ffffff !important;
+      border-radius: 10px;
+    }
 
-    /* v3.2 Eye-Saver Night Mode for white PDF crops */
+    /* v3.3.2 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #cbt-q-body img,
@@ -1139,10 +1176,18 @@
     html.fp-eye-saver-crops #view-bookmarks img,
     html.fp-eye-saver-crops img[data-lightbox-src],
     html.fp-eye-saver-crops #lightbox-img {
-      filter: invert(0.90) hue-rotate(180deg) contrast(0.95) !important;
+      filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
       border-radius: 10px;
       transition: filter 0.2s ease;
+    }
+    /* Per-image un-invert override when Eye-Saver Night Mode is ON */
+    html.fp-eye-saver-crops img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #practice-container img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #cbt-q-body img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #cbt-result-view img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #res-review-list img.fp-per-img-uninvert {
+      filter: none !important;
     }
     html.fp-booting #app-sidebar {
       transition: none !important;
@@ -1214,7 +1259,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.1</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.2</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12334,7 +12379,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.1',
+          appVersion: 'v3.3.2',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -27807,7 +27852,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.1';
+      const CURRENT_APP_VERSION = 'v3.3.2';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -33203,7 +33248,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.1.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.2.', 'info');
         }
       }
 
@@ -33570,7 +33615,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.1',
+          appVersion: 'v3.3.2',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -34316,8 +34361,70 @@ FORMAT RULES:
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3 INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK (Practice View)
+      // 11. v3.3.2 ALWAYS-ON INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
+      window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
+
+      async function loadAttachedPdfDocForQuestion(qObj) {
+        if (!qObj || !window.pdfjsLib) return null;
+        const pdfId = qObj.sourcePdfId || '';
+        const cacheKey = pdfId || qObj.sourcePdf || '';
+        if (cacheKey && window._fpInlinePdfCache.has(cacheKey)) {
+          return window._fpInlinePdfCache.get(cacheKey);
+        }
+        // 1) Check currently loaded PDF2CBT Studio doc if it matches
+        const memQ = state?.docs?.questions;
+        if (memQ?.pdfDoc && ((pdfId && memQ.dbPdfId === pdfId) || (!pdfId && qObj.sourcePdf && memQ.name === qObj.sourcePdf))) {
+          if (cacheKey) window._fpInlinePdfCache.set(cacheKey, memQ.pdfDoc);
+          return memQ.pdfDoc;
+        }
+        // 2) Load attached PDF directly from IndexedDB 'pdfs' store
+        const rec = (typeof getStoredPdfRecordForQuestion === 'function')
+          ? getStoredPdfRecordForQuestion(qObj, 'questions')
+          : null;
+        if (!rec) return null;
+        try {
+          const fullRec = (rec._isLightPdf && typeof storageMode !== 'undefined' && storageMode === 'indexeddb' && typeof idbGet === 'function')
+            ? (await idbGet('pdfs', rec.id) || rec)
+            : rec;
+          if (!fullRec || !fullRec.data) return null;
+          if (fullRec.mimeType && fullRec.mimeType.startsWith('image/')) return null;
+          let bytes = null;
+          if (fullRec.data instanceof Uint8Array) bytes = fullRec.data.slice();
+          else if (fullRec.data instanceof ArrayBuffer) bytes = new Uint8Array(fullRec.data.slice(0));
+          else if (typeof fullRec.data === 'string' && fullRec.data.startsWith('data:')) {
+            const b64 = fullRec.data.split(',')[1] || '';
+            const bin = atob(b64);
+            bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          } else {
+            bytes = new Uint8Array(fullRec.data);
+          }
+          const pdfDoc = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+          if (cacheKey) window._fpInlinePdfCache.set(cacheKey, pdfDoc);
+          return pdfDoc;
+        } catch {
+          return null;
+        }
+      }
+
+      function findQuestionObjForImg(imgEl, origSrc) {
+        if (typeof state === 'undefined') return null;
+        const curSrc = imgEl.getAttribute('src') || imgEl.src || '';
+        // Prefer active practice session question if in #practice-container
+        if (imgEl.closest('#practice-container') && state.practiceSession?.questions?.length) {
+          const activeQ = state.practiceSession.questions[state.practiceSession.index ?? state.practiceSession.idx ?? 0];
+          if (activeQ && (activeQ.imageDataUrl === curSrc || activeQ.imageDataUrl === origSrc)) return activeQ;
+          const hitP = state.practiceSession.questions.find((q) => q && (q.imageDataUrl === curSrc || q.imageDataUrl === origSrc));
+          if (hitP) return hitP;
+        }
+        if (Array.isArray(state.questions)) {
+          const hit = state.questions.find((q) => q && (q.imageDataUrl === curSrc || q.imageDataUrl === origSrc));
+          if (hit) return hit;
+        }
+        return null;
+      }
+
       function attachInlineEdgeCropperToImg(imgEl) {
         if (!imgEl || imgEl.dataset.fpIcropWired === '1') return;
         if (imgEl.closest('.fp-icrop-wrap') || imgEl.id === 'lightbox-img' || imgEl.id === 'fp-nudge-preview-img') return;
@@ -34331,14 +34438,19 @@ FORMAT RULES:
         wrap.appendChild(imgEl);
 
         const origSrc = src;
+        let boundQ = findQuestionObjForImg(imgEl, origSrc);
+        const origCropRect = boundQ?.cropRect ? { ...boundQ.cropRect } : null;
         let zoomPct = 100;
         let trim = { top: 0, bottom: 0, left: 0, right: 0 };
+
+        const badge = document.createElement('div');
+        badge.className = 'fp-icrop-badge';
+        wrap.appendChild(badge);
 
         const dock = document.createElement('div');
         dock.className = 'fp-icrop-dock';
         dock.innerHTML = `
-          <button type="button" class="fp-icrop-btn" data-act="crop" title="Toggle 4-edge drag crop handles">Crop</button>
-          <button type="button" class="fp-icrop-btn" data-act="invert" title="Toggle Night Invert for this image">Invert</button>
+          <button type="button" class="fp-icrop-btn" data-act="invert" title="Toggle Invert for this image (overrides Eye-Saver)">Invert</button>
           <button type="button" class="fp-icrop-btn" data-act="zout" title="Zoom out">−</button>
           <span class="px-1 text-[10px] text-slate-300" data-zlabel>100%</span>
           <button type="button" class="fp-icrop-btn" data-act="zin" title="Zoom in">+</button>
@@ -34350,48 +34462,95 @@ FORMAT RULES:
           const handle = document.createElement('div');
           handle.className = 'fp-icrop-edge';
           handle.dataset.edge = edge;
-          handle.title = `Drag ${edge} edge to adjust crop`;
+          handle.title = `Drag ${edge} edge inward to trim or outward to expand from PDF`;
           wrap.appendChild(handle);
 
-          handle.addEventListener('pointerdown', async (ev) => {
+          handle.addEventListener('pointerdown', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
             handle.setPointerCapture?.(ev.pointerId);
+            wrap.classList.add('fp-icrop-dragging');
             const startX = ev.clientX;
             const startY = ev.clientY;
             const rect = imgEl.getBoundingClientRect();
             const startTrim = { ...trim };
+            if (!boundQ) boundQ = findQuestionObjForImg(imgEl, origSrc);
 
-            // Try to locate matching question object in state.questions for persistence + PDF outward expansion
-            const qObj = (typeof state !== 'undefined' && Array.isArray(state.questions))
-              ? state.questions.find((q) => q && (q.imageDataUrl === imgEl.src || q.imageDataUrl === origSrc))
-              : null;
+            let outPx = 0;
 
             const onMove = (mv) => {
               const dx = mv.clientX - startX;
               const dy = mv.clientY - startY;
-              const maxX = Math.max(20, rect.width * 0.42);
-              const maxY = Math.max(20, rect.height * 0.42);
-              if (edge === 'top') trim.top = Math.max(0, Math.min(maxY, startTrim.top + dy));
-              if (edge === 'bottom') trim.bottom = Math.max(0, Math.min(maxY, startTrim.bottom - dy));
-              if (edge === 'left') trim.left = Math.max(0, Math.min(maxX, startTrim.left + dx));
-              if (edge === 'right') trim.right = Math.max(0, Math.min(maxX, startTrim.right - dx));
-              imgEl.style.clipPath = `inset(${Math.round(trim.top)}px ${Math.round(trim.right)}px ${Math.round(trim.bottom)}px ${Math.round(trim.left)}px)`;
+              const maxX = Math.max(20, rect.width * 0.45);
+              const maxY = Math.max(20, rect.height * 0.45);
+              let rawIn = 0;
+              if (edge === 'top') rawIn = startTrim.top + dy;
+              if (edge === 'bottom') rawIn = startTrim.bottom - dy;
+              if (edge === 'left') rawIn = startTrim.left + dx;
+              if (edge === 'right') rawIn = startTrim.right - dx;
+
+              if (rawIn >= 0) {
+                outPx = 0;
+                if (edge === 'top') trim.top = Math.min(maxY, rawIn);
+                if (edge === 'bottom') trim.bottom = Math.min(maxY, rawIn);
+                if (edge === 'left') trim.left = Math.min(maxX, rawIn);
+                if (edge === 'right') trim.right = Math.min(maxX, rawIn);
+                imgEl.style.clipPath = `inset(${Math.round(trim.top)}px ${Math.round(trim.right)}px ${Math.round(trim.bottom)}px ${Math.round(trim.left)}px)`;
+                wrap.style.boxShadow = '';
+                badge.textContent = `Trim ${edge}: −${Math.round(rawIn)}px`;
+                badge.style.display = rawIn > 2 ? 'block' : 'none';
+              } else {
+                outPx = Math.min(320, Math.abs(rawIn));
+                if (edge === 'top') trim.top = 0;
+                if (edge === 'bottom') trim.bottom = 0;
+                if (edge === 'left') trim.left = 0;
+                if (edge === 'right') trim.right = 0;
+                imgEl.style.clipPath = '';
+                const glow = edge === 'top' ? `0 -${Math.min(18, Math.round(outPx / 4))}px 0 0 rgba(99,102,241,0.45)`
+                  : edge === 'bottom' ? `0 ${Math.min(18, Math.round(outPx / 4))}px 0 0 rgba(99,102,241,0.45)`
+                  : edge === 'left' ? `-${Math.min(18, Math.round(outPx / 4))}px 0 0 0 rgba(99,102,241,0.45)`
+                  : `${Math.min(18, Math.round(outPx / 4))}px 0 0 0 rgba(99,102,241,0.45)`;
+                wrap.style.boxShadow = glow;
+                badge.textContent = `Expand ${edge}: +${Math.round(outPx)}px from PDF`;
+                badge.style.display = outPx > 4 ? 'block' : 'none';
+              }
             };
 
-            const onUp = async (upEv) => {
+            const onUp = async () => {
               handle.removeEventListener('pointermove', onMove);
               handle.removeEventListener('pointerup', onUp);
               handle.removeEventListener('pointercancel', onUp);
+              wrap.classList.remove('fp-icrop-dragging');
+              wrap.style.boxShadow = '';
+              badge.style.display = 'none';
 
-              // If user dragged outward past 0 and source PDF is loaded, expand outward from PDF page!
-              const dyOut = edge === 'top' ? (startY - upEv.clientY) : (edge === 'bottom' ? (upEv.clientY - startY) : 0);
-              const dxOut = edge === 'left' ? (startX - upEv.clientX) : (edge === 'right' ? (upEv.clientX - startX) : 0);
-              const draggedOutward = (dyOut > 12 || dxOut > 12);
-
-              if (draggedOutward && qObj && qObj.cropNorm && (state?.docs?.questions?.pdfDoc)) {
+              let qObj = boundQ || findQuestionObjForImg(imgEl, origSrc);
+              if (qObj && !qObj.cropRect && qObj.id && typeof idbGet === 'function') {
                 try {
-                  const pdfDoc = state.docs.questions.pdfDoc;
+                  const fullQ = await idbGet('questions', qObj.id);
+                  if (fullQ && fullQ.cropRect) qObj.cropRect = fullQ.cropRect;
+                  if (fullQ && fullQ.sourcePdfId && !qObj.sourcePdfId) qObj.sourcePdfId = fullQ.sourcePdfId;
+                  if (fullQ && fullQ.pageNum && !qObj.pageNum) qObj.pageNum = fullQ.pageNum;
+                } catch {}
+              }
+
+              // 1) Outward expansion from attached PDF (IndexedDB or live Studio doc)
+              if (outPx > 4) {
+                if (!qObj) {
+                  if (typeof showToast === 'function') showToast('Could not locate question record for PDF expansion.', 'info');
+                  return;
+                }
+                const cr = qObj.cropRect || (Array.isArray(qObj.overlays) && qObj.overlays[0] ? qObj.overlays[0] : null);
+                if (!cr || typeof cr.t !== 'number' || typeof cr.b !== 'number') {
+                  if (typeof showToast === 'function') showToast('This older crop has no page coordinates — drag inward to trim, or re-import once for outward PDF expansion.', 'info');
+                  return;
+                }
+                const pdfDoc = await loadAttachedPdfDocForQuestion(qObj);
+                if (!pdfDoc) {
+                  if (typeof showToast === 'function') showToast('Attached Question PDF not found in database — drag inward to trim.', 'info');
+                  return;
+                }
+                try {
                   const pNo = Math.min(Math.max(1, Number(qObj.pageNum || qObj.sourcePage || 1)), pdfDoc.numPages);
                   const pg = await pdfDoc.getPage(pNo);
                   const vp = pg.getViewport({ scale: 2.0 });
@@ -34399,31 +34558,41 @@ FORMAT RULES:
                   fullC.width = vp.width;
                   fullC.height = vp.height;
                   await pg.render({ canvasContext: fullC.getContext('2d'), viewport: vp }).promise;
-                  const b = { ...qObj.cropNorm };
-                  const dNormY = dyOut / Math.max(200, vp.height);
-                  const dNormX = dxOut / Math.max(200, vp.width);
-                  if (edge === 'top') { const ny = Math.max(0, b.y - dNormY); b.h += (b.y - ny); b.y = ny; }
-                  if (edge === 'bottom') { b.h = Math.min(1 - b.y, b.h + dNormY); }
-                  if (edge === 'left') { const nx = Math.max(0, b.x - dNormX); b.w += (b.x - nx); b.x = nx; }
-                  if (edge === 'right') { b.w = Math.min(1 - b.x, b.w + dNormX); }
+
+                  const nextCr = { l: Number(cr.l ?? 0.02), r: Number(cr.r ?? 0.98), t: Number(cr.t), b: Number(cr.b) };
+                  const spanY = Math.max(0.02, nextCr.b - nextCr.t);
+                  const spanX = Math.max(0.05, nextCr.r - nextCr.l);
+                  const dNormY = (outPx / Math.max(24, rect.height)) * spanY;
+                  const dNormX = (outPx / Math.max(24, rect.width)) * spanX;
+                  if (edge === 'top') nextCr.t = Math.max(0, nextCr.t - dNormY);
+                  if (edge === 'bottom') nextCr.b = Math.min(1, nextCr.b + dNormY);
+                  if (edge === 'left') nextCr.l = Math.max(0, nextCr.l - dNormX);
+                  if (edge === 'right') nextCr.r = Math.min(1, nextCr.r + dNormX);
+
+                  const sx = Math.max(0, Math.round(nextCr.l * vp.width));
+                  const sy = Math.max(0, Math.round(nextCr.t * vp.height));
+                  const sw = Math.max(40, Math.round((nextCr.r - nextCr.l) * vp.width));
+                  const sh = Math.max(40, Math.round((nextCr.b - nextCr.t) * vp.height));
                   const outC = document.createElement('canvas');
-                  outC.width = Math.max(40, Math.round(b.w * vp.width));
-                  outC.height = Math.max(40, Math.round(b.h * vp.height));
-                  outC.getContext('2d').drawImage(fullC, Math.round(b.x * vp.width), Math.round(b.y * vp.height), outC.width, outC.height, 0, 0, outC.width, outC.height);
-                  const expandedUrl = outC.toDataURL('image/jpeg', 0.9);
+                  outC.width = sw;
+                  outC.height = sh;
+                  outC.getContext('2d').drawImage(fullC, sx, sy, sw, sh, 0, 0, sw, sh);
+                  const expandedUrl = outC.toDataURL('image/jpeg', 0.92);
                   imgEl.src = expandedUrl;
                   imgEl.style.clipPath = '';
                   trim = { top: 0, bottom: 0, left: 0, right: 0 };
                   qObj.imageDataUrl = expandedUrl;
-                  qObj.cropNorm = b;
+                  qObj.cropRect = nextCr;
                   if (typeof idbPut === 'function' && qObj.id) await idbPut('questions', qObj);
-                  if (typeof showToast === 'function') showToast('Expanded crop from source PDF & saved!', 'success');
-                  return;
-                } catch {}
+                  if (typeof showToast === 'function') showToast('Expanded crop from attached PDF & saved!', 'success');
+                } catch (err) {
+                  if (typeof showToast === 'function') showToast('Could not expand from PDF: ' + (err?.message || 'render error'), 'error');
+                }
+                return;
               }
 
-              // Otherwise bake inward trim cleanly into the image & persist to IndexedDB
-              if (trim.top > 1 || trim.bottom > 1 || trim.left > 1 || trim.right > 1) {
+              // 2) Inward trim baked cleanly into image & proportional cropRect update
+              if (trim.top > 2 || trim.bottom > 2 || trim.left > 2 || trim.right > 2) {
                 try {
                   const scaleX = (imgEl.naturalWidth || rect.width) / Math.max(1, rect.width);
                   const scaleY = (imgEl.naturalHeight || rect.height) / Math.max(1, rect.height);
@@ -34435,6 +34604,17 @@ FORMAT RULES:
                   c.width = sw; c.height = sh;
                   c.getContext('2d').drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
                   const trimmedUrl = c.toDataURL('image/jpeg', 0.92);
+                  if (qObj && qObj.cropRect && typeof qObj.cropRect.t === 'number') {
+                    const cr = qObj.cropRect;
+                    const spanX = Math.max(0.01, cr.r - cr.l);
+                    const spanY = Math.max(0.01, cr.b - cr.t);
+                    qObj.cropRect = {
+                      l: cr.l + (trim.left / Math.max(1, rect.width)) * spanX,
+                      r: cr.r - (trim.right / Math.max(1, rect.width)) * spanX,
+                      t: cr.t + (trim.top / Math.max(1, rect.height)) * spanY,
+                      b: cr.b - (trim.bottom / Math.max(1, rect.height)) * spanY
+                    };
+                  }
                   imgEl.src = trimmedUrl;
                   imgEl.style.clipPath = '';
                   trim = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -34459,12 +34639,17 @@ FORMAT RULES:
           ev.stopPropagation();
           const act = btn.dataset.act;
           const zLab = dock.querySelector('[data-zlabel]');
-          if (act === 'crop') {
-            const on = wrap.classList.toggle('fp-icrop-active');
-            btn.classList.toggle('active', on);
-          } else if (act === 'invert') {
-            const on = imgEl.classList.toggle('fp-per-img-invert');
-            btn.classList.toggle('active', on);
+          if (act === 'invert') {
+            const eyeOn = document.documentElement.classList.contains('fp-eye-saver-crops');
+            if (eyeOn) {
+              imgEl.classList.remove('fp-per-img-invert');
+              const uninverted = imgEl.classList.toggle('fp-per-img-uninvert');
+              btn.classList.toggle('active', uninverted);
+            } else {
+              imgEl.classList.remove('fp-per-img-uninvert');
+              const inverted = imgEl.classList.toggle('fp-per-img-invert');
+              btn.classList.toggle('active', inverted);
+            }
           } else if (act === 'zin') {
             zoomPct = Math.min(180, zoomPct + 15);
             imgEl.style.width = `${zoomPct}%`;
@@ -34482,10 +34667,14 @@ FORMAT RULES:
             imgEl.style.clipPath = '';
             imgEl.style.width = '';
             imgEl.style.maxWidth = '';
-            imgEl.classList.remove('fp-per-img-invert');
-            wrap.classList.remove('fp-icrop-active');
+            imgEl.classList.remove('fp-per-img-invert', 'fp-per-img-uninvert');
             dock.querySelectorAll('.fp-icrop-btn.active').forEach((b) => b.classList.remove('active'));
             if (zLab) zLab.textContent = '100%';
+            if (boundQ) {
+              boundQ.imageDataUrl = origSrc;
+              if (origCropRect) boundQ.cropRect = { ...origCropRect };
+              if (typeof idbPut === 'function' && boundQ.id) await idbPut('questions', boundQ);
+            }
             if (typeof showToast === 'function') showToast('Reset question crop & zoom.', 'info');
           }
         });
