@@ -1060,7 +1060,7 @@
     }
 
 
-    /* v3.3.5 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.7 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
@@ -1204,7 +1204,7 @@
       filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
     }
-    /* v3.3.5 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
+    /* v3.3.7 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
@@ -1303,7 +1303,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.5</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.7</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12423,7 +12423,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.5',
+          appVersion: 'v3.3.7',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -27896,7 +27896,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.5';
+      const CURRENT_APP_VERSION = 'v3.3.7';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -33292,7 +33292,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.5.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.7.', 'info');
         }
       }
 
@@ -33659,7 +33659,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.5',
+          appVersion: 'v3.3.7',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -33912,29 +33912,27 @@ FORMAT RULES:
         ctx.fillRect(0, 0, W, H);
 
         // Top Header Bar
-        // Forged Anvil + Hammer Vector Mark
+        // Official ForgePrep Anvil + Hammer Brand Icon (exact Path2D vector from app logo)
         ctx.save();
-        ctx.translate(64, 42);
-        ctx.fillStyle = P.logoColor;
+        ctx.translate(64, 44);
+        ctx.scale(0.44, 0.44);
+        const iconBg = activeTheme === 'soft' ? '#3d828c' : '#2563eb';
+        ctx.fillStyle = iconBg;
         ctx.beginPath();
-        ctx.moveTo(4, 24);
-        ctx.lineTo(38, 24);
-        ctx.lineTo(34, 34);
-        ctx.lineTo(28, 34);
-        ctx.lineTo(31, 44);
-        ctx.lineTo(11, 44);
-        ctx.lineTo(14, 34);
-        ctx.lineTo(8, 34);
-        ctx.closePath();
+        ctx.roundRect(0, 0, 100, 100, 22);
         ctx.fill();
-        ctx.strokeStyle = P.logoColor;
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(22, 18);
-        ctx.lineTo(38, 6);
-        ctx.stroke();
-        ctx.fillRect(10, 6, 15, 9);
+        const anvilPath = new Path2D('M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z');
+        const handlePath = new Path2D('M60 19 L67 19 L74 71 L67 71 Z');
+        const headPath = new Path2D('M56 70 L84 68 L85 81 L57 83 Z');
+        ctx.fillStyle = '#ffffff';
+        ctx.fill(anvilPath);
+        ctx.strokeStyle = iconBg;
+        ctx.lineWidth = 5;
+        ctx.lineJoin = 'round';
+        ctx.stroke(handlePath);
+        ctx.fill(handlePath);
+        ctx.stroke(headPath);
+        ctx.fill(headPath);
         ctx.restore();
 
         ctx.fillStyle = P.textPrimary;
@@ -34172,18 +34170,22 @@ FORMAT RULES:
               ctx.fill();
             }
 
-            // C / W badge
+            // C / W badge (auto-sized to text width)
+            ctx.font = '700 14px Inter, system-ui, sans-serif';
+            const cLabel = `${sCor}C`;
+            const cPillW = Math.max(44, Math.round(ctx.measureText(cLabel).width + 24));
             ctx.fillStyle = P.chipBg;
             ctx.beginPath();
-            ctx.roundRect(bx + 24, subjY + 86, 62, 26, 7);
+            ctx.roundRect(bx + 24, subjY + 86, cPillW, 26, 7);
             ctx.fill();
             ctx.fillStyle = sCol;
-            ctx.font = '700 14px Inter, system-ui, sans-serif';
-            ctx.fillText(`${sCor}C`, bx + 36, subjY + 104);
+            ctx.textAlign = 'center';
+            ctx.fillText(cLabel, bx + 24 + cPillW / 2, subjY + 104);
+            ctx.textAlign = 'left';
 
             ctx.fillStyle = P.textSecondary;
             ctx.font = '600 14px Inter, system-ui, sans-serif';
-            ctx.fillText(`•  ${sWrg}W`, bx + 98, subjY + 104);
+            ctx.fillText(`•  ${sWrg}W`, bx + 24 + cPillW + 12, subjY + 104);
           });
         }
 
@@ -34197,14 +34199,43 @@ FORMAT RULES:
         ctx.fillText(`OFFICIAL SCORECARD  •  ${activeTheme.toUpperCase()} EDITION`, W - 64, 868);
         ctx.textAlign = 'left';
 
+        const themeLabel = activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1);
+        const filename = `ForgePrep_Scorecard_${activeTheme}_${Date.now()}.png`;
+
+        // 1) Copy PNG to clipboard (keeps user-gesture activation across Chrome/Edge/Brave/Safari)
+        let copyPromise = Promise.resolve(false);
+        if (navigator.clipboard && typeof window.ClipboardItem === 'function' && typeof navigator.clipboard.write === 'function') {
+          try {
+            const blobPromise = new Promise((resolve, reject) => {
+              canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png');
+            });
+            copyPromise = navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+              .then(() => true)
+              .catch(() => false);
+          } catch {
+            copyPromise = Promise.resolve(false);
+          }
+        }
+
+        // 2) Download PNG file
         const url = canvas.toDataURL('image/png');
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ForgePrep_Scorecard_${activeTheme}_${Date.now()}.png`;
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        if (typeof showToast === 'function') showToast(`Downloaded ${activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1)} Scorecard PNG!`, 'success');
+
+        copyPromise.then((copied) => {
+          if (typeof showToast === 'function') {
+            showToast(
+              copied
+                ? `${themeLabel} Scorecard PNG copied to clipboard & downloaded!`
+                : `Downloaded ${themeLabel} Scorecard PNG!`,
+              'success'
+            );
+          }
+        });
       };
 
       function enhanceTestAnalysisUI(record) {
@@ -34405,7 +34436,7 @@ FORMAT RULES:
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3.5 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
+      // 11. v3.3.7 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
       window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
       window._fpInlinePageCanvasCache = window._fpInlinePageCanvasCache || new Map();
