@@ -1060,7 +1060,7 @@
     }
 
 
-    /* v3.3.15 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.17 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
@@ -1204,7 +1204,7 @@
       filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
     }
-    /* v3.3.15 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
+    /* v3.3.17 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
@@ -1303,7 +1303,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.15</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.17</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12446,7 +12446,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.15',
+          appVersion: 'v3.3.17',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -17324,47 +17324,55 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new Error('You are currently offline. Connect to the internet to use Gemini AI.');
       }
-      // v3.0 Active Free-Tier Vision Fallback Chain + Healthy Model Memory
+      // v3.3.17 Active Free-Tier Vision Fallback Chain + Per-Model Rate-Limit Cooldown Memory
+      if (!state._modelCooldownUntil) state._modelCooldownUntil = {};
       const primary = state._lastHealthyGeminiModel || preferredModel;
-      const candidates = Array.from(new Set([
+      const rawCandidates = Array.from(new Set([
         primary,
         preferredModel,
         ...(state.workingGeminiModels || []),
-        'gemini-3.8-flash',
-        'gemini-4-hydrogen',
-        'gemini-3.6-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-2.5-flash',
         'gemini-3.5-flash-lite',
+        'gemini-3.6-flash',
         'gemini-3.1-flash-lite'
       ].filter((m) => m && !/gemini-2\.0|gemini-2\.5-pro/i.test(m))));
+      const nowTs = Date.now();
+      const nonCooled = rawCandidates.filter((m) => (state._modelCooldownUntil[m] || 0) <= nowTs);
+      const candidates = nonCooled.length > 0 ? nonCooled : rawCandidates.slice(0, 2);
 
-      // Adaptive RPM Pacing: fast 900ms gap for single interactive clicks; 4200-4500ms for batch loops
-      const now = Date.now();
-      const minGapMs = callOpts?.interactiveFast ? 900 : (/flash-lite/i.test(primary || '') ? 4200 : 4500);
-      const elapsedSinceLast = now - (state._lastGeminiCallTs || 0);
+      // Adaptive RPM Pacing: fast 900ms gap for single interactive clicks; 2800-3800ms for batch loops
+      const minGapMs = callOpts?.interactiveFast ? 900 : (/flash-lite/i.test(candidates[0] || '') ? 2800 : 3800);
+      const elapsedSinceLast = nowTs - (state._lastGeminiCallTs || 0);
       if (state._lastGeminiCallTs && elapsedSinceLast < minGapMs) {
         await new Promise((r) => setTimeout(r, minGapMs - elapsedSinceLast));
       }
 
-      const backoffMs = [2500, 6000, 12000];
+      const backoffMs = [1500, 3500];
       let lastErr = new Error('No Gemini model responded.');
+      let rateLimitHits = 0;
       for (let mIdx = 0; mIdx < candidates.length; mIdx++) {
         const mdl = candidates[mIdx];
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+          const timerId = ctrl ? setTimeout(() => ctrl.abort(), 30000) : null;
           try {
             state._lastGeminiCallTs = Date.now();
             const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payloadBody)
+              body: JSON.stringify(payloadBody),
+              ...(ctrl ? { signal: ctrl.signal } : {})
             });
+            if (timerId) clearTimeout(timerId);
             if (resp.ok) {
               state._lastHealthyGeminiModel = mdl;
+              delete state._modelCooldownUntil[mdl];
               return await resp.json();
             }
 
             const errData = await resp.json().catch(() => ({}));
             const msg = errData.error?.message || `HTTP ${resp.status}`;
-            // Auto-strip thinkingConfig if a specific model does not support it and retry immediately
             if (resp.status === 400 && payloadBody?.generationConfig?.thinkingConfig && /thinking/i.test(msg)) {
               const strippedBody = { ...payloadBody, generationConfig: { ...payloadBody.generationConfig } };
               delete strippedBody.generationConfig.thinkingConfig;
@@ -17375,38 +17383,47 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
             const isRateLimit = resp.status === 429 || /rate|quota|exhausted|resource_exhausted/i.test(msg);
             const isTransient = resp.status === 503 || isRateLimit || (resp.status >= 500 && resp.status <= 504) ||
               /high\s+demand|overloaded|busy|unavailable|temporarily/i.test(msg);
-            if (!isTransient) break; // 404 / invalid model -> rotate immediately
+            if (!isTransient) break;
 
             const retryHdr = parseFloat(resp.headers?.get('Retry-After') || '0');
             const retryMsgMatch = msg.match(/retry\s+in\s+(\d+(?:\.\d+)?)\s*s/i);
             const retrySec = (Number.isFinite(retryHdr) && retryHdr > 0) ? retryHdr : (retryMsgMatch ? parseFloat(retryMsgMatch[1]) : 0);
 
-            // On HTTP 429 / quota limit, immediately rotate to the next free-tier model instead of stalling!
-            if (isRateLimit && mIdx < candidates.length - 1) {
-              window.logAiDebug?.('ai_rotate', `${mdl} HTTP ${resp.status} rate-limited -> rotating to ${candidates[mIdx + 1]}`);
-              if (typeof onStatus === 'function') onStatus(`${mdl} hit RPM limit — switching to ${candidates[mIdx + 1]}...`);
-              break;
+            if (isRateLimit) {
+              rateLimitHits++;
+              state._modelCooldownUntil[mdl] = Date.now() + Math.min(60000, Math.max(15000, Math.ceil((retrySec || 25) * 1000)));
+              lastErr.isQuotaExhausted = true;
+              if (mIdx < candidates.length - 1) {
+                window.logAiDebug?.('ai_rotate', `${mdl} HTTP ${resp.status} rate-limited -> rotating to ${candidates[mIdx + 1]}`);
+                if (typeof onStatus === 'function') onStatus(`${mdl} rate-limited — switching to ${candidates[mIdx + 1]}...`);
+                break;
+              }
+              if (attempt < 1) {
+                const wait = Math.min(10000, Math.max(3000, Math.ceil((retrySec || 6) * 1000)));
+                window.logAiDebug?.('ai_retry', `${mdl} HTTP ${resp.status}: ${msg} (short wait ${(wait / 1000).toFixed(1)}s)`);
+                if (typeof onStatus === 'function') onStatus(`${mdl} rate-limited — quick retry in ${(wait / 1000).toFixed(0)}s...`);
+                await new Promise((r) => setTimeout(r, wait));
+              }
+              continue;
             }
 
-            if (attempt < 2) {
-              const jitter = Math.round(Math.random() * 700);
-              const wait = (retrySec > 0)
-                ? Math.min(isRateLimit ? 62000 : 20000, Math.ceil(retrySec * 1000) + 1000)
-                : (backoffMs[attempt] + jitter);
+            if (attempt < 1) {
+              const jitter = Math.round(Math.random() * 500);
+              const wait = Math.min(8000, (retrySec > 0 ? Math.ceil(retrySec * 1000) : backoffMs[attempt]) + jitter);
               window.logAiDebug?.('ai_retry', `${mdl} HTTP ${resp.status}: ${msg} (wait ${(wait / 1000).toFixed(1)}s)`);
-              if (typeof onStatus === 'function') onStatus(`${mdl} busy/rate-limited — retrying in ${(wait / 1000).toFixed(1)}s...`);
+              if (typeof onStatus === 'function') onStatus(`${mdl} busy — retrying in ${(wait / 1000).toFixed(1)}s...`);
               await new Promise((r) => setTimeout(r, wait));
-            } else {
-              if (typeof onStatus === 'function' && mIdx < candidates.length - 1) {
-                onStatus(`${mdl} overloaded — switching to ${candidates[mIdx + 1]}...`);
-              }
+            } else if (typeof onStatus === 'function' && mIdx < candidates.length - 1) {
+              onStatus(`${mdl} overloaded — switching to ${candidates[mIdx + 1]}...`);
             }
           } catch (netErr) {
-            lastErr = netErr;
-            if (attempt < 2) await new Promise((r) => setTimeout(r, backoffMs[attempt]));
+            if (timerId) clearTimeout(timerId);
+            lastErr = netErr?.name === 'AbortError' ? new Error(`${mdl} timed out after 30s`) : netErr;
+            if (attempt < 1) await new Promise((r) => setTimeout(r, backoffMs[attempt]));
           }
         }
       }
+      if (rateLimitHits >= candidates.length) lastErr.isQuotaExhausted = true;
       throw lastErr;
     }
 
@@ -27998,7 +28015,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.15';
+      const CURRENT_APP_VERSION = 'v3.3.17';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -32676,7 +32693,11 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
                     ? ([...state.staged].reverse().find((s) => s.pageNum === pNum - 1 && s.origQNum === origQNum)
                       || [...state.staged].reverse().find((s) => s.pageNum === pNum - 1))
                     : null;
-                  const samePageDup = state.staged.find((s) => s.pageNum === pNum && s.origQNum === origQNum && s.section === currentSection && (s.testGroup || '') === currentTestGroup && (s.partSubject || '') === currentPartSubject);
+                  const isSurgicalRepairPass = Array.isArray(overridePages) && overridePages.length > 0;
+                  const samePageDup = state.staged.find((s) =>
+                    s.pageNum === pNum && Number(s.origQNum) === Number(origQNum) &&
+                    (isSurgicalRepairPass || (s.section === currentSection && (s.testGroup || '') === currentTestGroup && (s.partSubject || '') === currentPartSubject))
+                  );
                   if (q.isContinuation && prevPageTarget && croppedImg) {
                     prevPageTarget.extraImages = Array.isArray(prevPageTarget.extraImages) ? prevPageTarget.extraImages : [];
                     prevPageTarget.extraImages.push(croppedImg);
@@ -32801,6 +32822,9 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
         const swallowedItems = [];
         const gapPages = new Set();
         const bySec = new Map();
+        const distinctPdfs = new Set(state.staged.map((s) => s.sourcePdfName || s.sourcePdf || '').filter(Boolean));
+        const isBatchFaultView = distinctPdfs.size > 1 || state.staged.some((s) => s._isBatchFault || (Array.isArray(s.faultReasons) && s.faultReasons.length > 0));
+        const activePdfName = state.docs?.questions?.name || '';
 
         state.staged.forEach((s) => {
           const hasKey = Boolean(String(s.correctAnswer || '').trim());
@@ -32813,28 +32837,33 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
             s._auditCode = s._auditCode || 'missing_key';
             missingKeyItems.push(s);
           }
-          if (s.normRect && (s.normRect.b - s.normRect.t) > 0.58) {
+          const belongsToActivePdf = !isBatchFaultView && (!s.sourcePdfName || !activePdfName || s.sourcePdfName === activePdfName);
+          if (belongsToActivePdf && s.normRect && (s.normRect.b - s.normRect.t) > 0.58) {
             s._auditCode = 'swallowed_crop';
             swallowedItems.push(s);
             if (s.pageNum) gapPages.add(s.pageNum);
           }
-          const secKey = `${s.testGroup || ''}||${s.section || ''}`;
-          if (!bySec.has(secKey)) bySec.set(secKey, []);
-          bySec.get(secKey).push(s);
+          if (belongsToActivePdf) {
+            const secKey = `${s.sourcePdfName || ''}||${s.testGroup || ''}||${s.section || ''}`;
+            if (!bySec.has(secKey)) bySec.set(secKey, []);
+            bySec.get(secKey).push(s);
+          }
         });
 
         let missingQCount = 0;
-        bySec.forEach((arr) => {
-          const sorted = arr.filter((x) => Number(x.origQNum) > 0).sort((a, b) => a.origQNum - b.origQNum);
-          for (let i = 1; i < sorted.length; i++) {
-            const diff = sorted[i].origQNum - sorted[i - 1].origQNum;
-            if (diff > 1 && diff <= 6) {
-              missingQCount += (diff - 1);
-              if (sorted[i - 1].pageNum) gapPages.add(sorted[i - 1].pageNum);
-              if (sorted[i].pageNum) gapPages.add(sorted[i].pageNum);
+        if (!isBatchFaultView) {
+          bySec.forEach((arr) => {
+            const sorted = arr.filter((x) => Number(x.origQNum) > 0).sort((a, b) => a.origQNum - b.origQNum);
+            for (let i = 1; i < sorted.length; i++) {
+              const diff = sorted[i].origQNum - sorted[i - 1].origQNum;
+              if (diff > 1 && diff <= 6) {
+                missingQCount += (diff - 1);
+                if (sorted[i - 1].pageNum) gapPages.add(sorted[i - 1].pageNum);
+                if (sorted[i].pageNum) gapPages.add(sorted[i].pageNum);
+              }
             }
-          }
-        });
+          });
+        }
 
         const keyPagesEst = missingKeyItems.length > 0 ? Math.min(4, Math.max(1, Math.ceil(missingKeyItems.length / 18))) : 0;
         const estCalls = gapPages.size + keyPagesEst;
@@ -32878,10 +32907,21 @@ FORMAT RULES:
         const isPureProofText = (txt) => /\b(?:prove\s+that|show\s+that|derive\s+(?:an|the)\s+expression|draw\s+(?:a|the)\s+(?:graph|diagram|sketch)|sketch\s+the)\b/i.test(String(txt || '')) && !/\([A-D]\)|\b(?:A|B|C|D)\)/i.test(String(txt || ''));
 
         let solvedCount = 0;
+        let consecutiveQuotaFails = 0;
+        const cleanAiAnswerKey = (raw) => {
+          let a = String(raw || '').trim().replace(/^ANS(?:WER)?\s*[:=\-\.]*\s*/i, '').trim();
+          a = a.replace(/^\(([^()]+)\)$/, '$1').trim();
+          if (/^[A-D](?:\s*,\s*[A-D])+$/i.test(a)) {
+            a = a.toUpperCase().replace(/\s+/g, '');
+          } else if (/^[A-D]$/i.test(a)) {
+            a = a.toUpperCase();
+          }
+          return a;
+        };
+
         for (let i = 0; i < targets.length; i++) {
           const it = targets[i];
           const activeModel = state._lastHealthyGeminiModel || mdl;
-          // Fast pre-check for obvious pure subjective/proof questions
           if (it.type === 'Subjective' || isPureProofText(it.text)) {
             it.type = 'Subjective';
             it._auditCode = 'subjective_ok';
@@ -32889,49 +32929,75 @@ FORMAT RULES:
             solvedCount++;
             continue;
           }
-          // 4.2s RPM pacing between calls to prevent free-tier 429 bursts
-          if (i > 0) await new Promise((r) => setTimeout(r, 4200));
-          if (typeof onStatus === 'function') onStatus(`Solving missing key Q${it.qNum} (${i + 1}/${targets.length}) via ${activeModel}...`);
+          if (consecutiveQuotaFails >= 2) {
+            const stopMsg = `Gemini API quota limit reached — paused after fixing ${solvedCount}/${targets.length} item(s). Wait ~1 min or switch API key and retry.`;
+            if (typeof onStatus === 'function') onStatus(stopMsg);
+            showToast(stopMsg, 'info');
+            break;
+          }
+          const hasSolImg = Boolean(
+            (it.solutionImageDataUrl && it.solutionImageDataUrl.includes(',')) ||
+            (it.answerKeyImageDataUrl && it.answerKeyImageDataUrl.includes(','))
+          );
+          const hasSolTxt = Boolean(it.solution && it.solution.trim());
+          if (typeof onStatus === 'function') {
+            onStatus(`${(hasSolImg || hasSolTxt) ? 'Reading attached solution' : 'Solving missing key'} Q${it.qNum} (${i + 1}/${targets.length}) via ${activeModel}...`);
+          }
           try {
-            const parts = [{ text: ansPrompt + (it.text ? `\nQuestion text: ${it.text}` : '') }];
+            const solHint = (hasSolImg || hasSolTxt)
+              ? '\nIMPORTANT: An official worked solution / answer image or text is attached below. Read the final answer key DIRECTLY from that official solution instead of re-solving from scratch!'
+              : '';
+            const parts = [{
+              text: ansPrompt + solHint
+                + (it.text ? `\nQuestion text: ${it.text}` : '')
+                + (hasSolTxt ? `\nAttached solution text: ${it.solution.trim().slice(0, 1200)}` : '')
+            }];
+            if (it.answerKeyImageDataUrl && it.answerKeyImageDataUrl.includes(',')) {
+              const cKey = await compressDataUrlForAi(it.answerKeyImageDataUrl, 1024, 0.80);
+              if (cKey.data) parts.push({ inline_data: { mime_type: cKey.mimeType, data: cKey.data } });
+            }
+            if (it.solutionImageDataUrl && it.solutionImageDataUrl.includes(',')) {
+              const cSol = await compressDataUrlForAi(it.solutionImageDataUrl, 1024, 0.80);
+              if (cSol.data) parts.push({ inline_data: { mime_type: cSol.mimeType, data: cSol.data } });
+            }
             if (it.paragraphImageDataUrl && it.paragraphImageDataUrl.includes(',')) {
-              parts.push({ inline_data: { mime_type: 'image/jpeg', data: it.paragraphImageDataUrl.split(',')[1] } });
+              const cPara = await compressDataUrlForAi(it.paragraphImageDataUrl, 960, 0.76);
+              if (cPara.data) parts.push({ inline_data: { mime_type: cPara.mimeType, data: cPara.data } });
             }
             if (it.imageDataUrl && it.imageDataUrl.includes(',')) {
-              parts.push({ inline_data: { mime_type: 'image/jpeg', data: it.imageDataUrl.split(',')[1] } });
+              const cQ = await compressDataUrlForAi(it.imageDataUrl, 960, 0.78);
+              if (cQ.data) parts.push({ inline_data: { mime_type: cQ.mimeType, data: cQ.data } });
             }
-            const body = {
-              contents: [{ parts }],
-              generationConfig: {
-                temperature: 0.1,
-                maxOutputTokens: 1024,
-                responseMimeType: 'application/json',
-                responseSchema: ansSchema
-              }
+            const genCfg = {
+              temperature: 0.1,
+              maxOutputTokens: 1024,
+              responseMimeType: 'application/json',
+              responseSchema: ansSchema
             };
+            if (hasSolImg || hasSolTxt) genCfg.thinkingConfig = { thinkingBudget: 0 };
+            const body = { contents: [{ parts }], generationConfig: genCfg };
             const data = await callGeminiWithRetryAndFallback(key, activeModel, body, onStatus);
-            const rawTxt = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            let parsed = null;
-            try { parsed = JSON.parse(rawTxt); } catch {
+            consecutiveQuotaFails = 0;
+            const rawTxt = extractGeminiResponseText(data) || '{}';
+            let parsed = parseJsonObjectResilient(rawTxt);
+            if (!parsed || !String(parsed.answer || '').trim()) {
               const m = rawTxt.match(/"answer"\s*:\s*"([^"]+)"/i);
               const tm = rawTxt.match(/"type"\s*:\s*"([^"]+)"/i);
               if (m) parsed = { answer: m[1], type: tm ? tm[1] : '' };
             }
-            // Fallback plain-text retry if structured JSON came back empty/truncated
             if (!parsed || !String(parsed.answer || '').trim()) {
               if (typeof onStatus === 'function') onStatus(`Retrying Q${it.qNum} (${i + 1}/${targets.length}) in plain-text mode...`);
-              await new Promise((r) => setTimeout(r, 2500));
               const retryBody = {
-                contents: [{ parts: [{ text: 'Return ONLY one line in the exact format ANSWER: <key> (for example ANSWER: B or ANSWER: A,C or ANSWER: 4.5 or ANSWER: SUBJECTIVE if proof-only).' }, ...parts.slice(1)] }],
-                generationConfig: { temperature: 0.1, maxOutputTokens: 512 }
+                contents: [{ parts: [{ text: 'Return ONLY one line in the exact format ANSWER: <key> (for example ANSWER: B or ANSWER: A,C or ANSWER: 4.5 or ANSWER: SUBJECTIVE if proof-only). Read the attached solution image if provided.' }, ...parts.slice(1)] }],
+                generationConfig: { temperature: 0.1, maxOutputTokens: 512, thinkingConfig: { thinkingBudget: 0 } }
               };
               const retryData = await callGeminiWithRetryAndFallback(key, state._lastHealthyGeminiModel || mdl, retryBody, onStatus);
-              const retryTxt = retryData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              const retryTxt = extractGeminiResponseText(retryData) || '';
               const rm = retryTxt.match(/ANSWER\s*:\s*([^\n\r]+)/i);
               if (rm) parsed = { answer: rm[1].trim(), type: '' };
             }
-            const ans = String(parsed?.answer || '').trim().toUpperCase();
-            if (parsed?.type === 'Subjective' || ans === 'SUBJECTIVE' || ans === 'PROOF') {
+            const ans = cleanAiAnswerKey(parsed?.answer || '');
+            if (parsed?.type === 'Subjective' || ans.toUpperCase() === 'SUBJECTIVE' || ans.toUpperCase() === 'PROOF') {
               it.type = 'Subjective';
               it._auditCode = 'subjective_ok';
               solvedCount++;
@@ -32946,8 +33012,12 @@ FORMAT RULES:
               it._auditCode = 'ai_solved_key';
               solvedCount++;
             }
+            if (solvedCount > 0 && solvedCount % 3 === 0) renderStagedQueue();
           } catch (solveErr) {
             const errMsg = solveErr?.message || String(solveErr);
+            if (solveErr?.isQuotaExhausted || /429|quota|rate|resource_exhausted/i.test(errMsg)) {
+              consecutiveQuotaFails++;
+            }
             if (typeof onStatus === 'function') onStatus(`Q${it.qNum} failed: ${errMsg.slice(0, 60)}`);
             window.logAiDebug?.('ai_key_solve_err', `AI key-only solve failed on Q${it.qNum}`, errMsg);
           }
@@ -33132,18 +33202,11 @@ FORMAT RULES:
               batchGroups.get(k).push(it);
             }
 
-            // Try official Answer Key / Solutions PDF for each affected PDF first
-            let gIdx = 0;
-            for (const [pdfName, grpItems] of batchGroups.entries()) {
-              gIdx++;
-              const hasStillMissing = grpItems.some((it) => !String(it.correctAnswer || '').trim());
-              if (!hasStillMissing) continue;
-
-              // If this is a batch PDF stored in batchSourceFiles and not currently loaded, load its Solutions/Questions PDF
-              if (pdfName !== '__current__' && state.docs?.questions?.name !== pdfName && state.batchSourceFiles?.has(pdfName) && typeof window._efLoadBatchPdfIntoViewer === 'function') {
-                statusEl.textContent = `Loading Answer Key PDF for ${pdfName} (${gIdx}/${batchGroups.size})...`;
-                await window._efLoadBatchPdfIntoViewer(pdfName);
-              }
+            // For single-PDF sessions without attached solution images, try scanning official Answer Key pages first.
+            // For multi-PDF Batch Faults, skip re-scanning 16 PDFs (which burns RPM quota) and go straight to solving/reading each item's key!
+            const itemsWithoutAttachedSol = audit.missingKeyItems.filter((it) => !(it.solutionImageDataUrl || it.answerKeyImageDataUrl));
+            if (batchGroups.size === 1 && itemsWithoutAttachedSol.length > 0) {
+              const [[pdfName]] = Array.from(batchGroups.entries());
               const keySlot = state.docs?.solutions?.pdfDoc ? state.docs.solutions : (state.docs?.questions?.pdfDoc ? state.docs.questions : null);
               if (keySlot) {
                 const totalP = keySlot.pageCount || 1;
@@ -33151,7 +33214,7 @@ FORMAT RULES:
                 const targetPages = isSol
                   ? (totalP <= 8 ? Array.from({ length: totalP }, (_, k) => k + 1) : [1, 2, totalP - 2, totalP - 1, totalP].filter((p, idx, arr) => p >= 1 && p <= totalP && arr.indexOf(p) === idx))
                   : Array.from({ length: Math.min(6, totalP) }, (_, k) => Math.max(1, totalP - Math.min(6, totalP) + 1 + k));
-                statusEl.textContent = `Reading official Answer Key for ${pdfName} (${gIdx}/${batchGroups.size})...`;
+                statusEl.textContent = `Reading official Answer Key for ${pdfName}...`;
                 try {
                   const matched = await runAiSolutionExtraction(keySlot, targetPages, apiKey, state._lastHealthyGeminiModel || model, (sMsg) => {
                     statusEl.textContent = `${pdfName}: ${sMsg}`;
@@ -33161,11 +33224,11 @@ FORMAT RULES:
                   window.logAiDebug?.('manual_repair_sol_err', `Answer key read failed on ${pdfName}`, e?.message || String(e));
                 }
               }
-              progBar.style.width = `${Math.min(72, 40 + Math.round((gIdx / Math.max(1, batchGroups.size)) * 32))}%`;
             }
+            progBar.style.width = '55%';
 
-            // Fallback: for ANY question still missing an answer key, have Gemini generate ONLY the concise answer key!
-            const stillMissing = state.staged.filter((it) => !String(it.correctAnswer || '').trim() && (it.imageDataUrl || it.text));
+            // Directly read attached solution images OR solve concise answer keys for all remaining unanswered objective questions!
+            const stillMissing = state.staged.filter((it) => it.type !== 'Subjective' && !String(it.correctAnswer || '').trim() && (it.solutionImageDataUrl || it.answerKeyImageDataUrl || it.imageDataUrl || it.text));
             if (stillMissing.length > 0 && typeof window.solveMissingAnswerKeysOnlyWithAi === 'function') {
               statusEl.textContent = `Solving concise answer keys for ${stillMissing.length} remaining Q(s)...`;
               const solvedKeys = await window.solveMissingAnswerKeysOnlyWithAi(stillMissing, apiKey, model, (sMsg) => {
@@ -33456,7 +33519,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.15.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.17.', 'info');
         }
       }
 
@@ -33823,7 +33886,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.15',
+          appVersion: 'v3.3.17',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -34657,7 +34720,7 @@ FORMAT RULES:
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3.15 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
+      // 11. v3.3.17 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
       window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
       window._fpInlinePageCanvasCache = window._fpInlinePageCanvasCache || new Map();

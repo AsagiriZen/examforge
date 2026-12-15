@@ -225,37 +225,58 @@ async function callGeminiWithFallback(requestBody) {
   let lastErr = 'No Gemini models succeeded';
   for (const model of models) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    try {
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': GEMINI_API_KEY
-        },
-        body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(35000)
-      });
-      if (resp.ok) {
-        const jsonBody = await resp.json();
-        const rawTxt = jsonBody?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim() || '';
-        const parsed = safeParseModelJson(rawTxt);
-        if (parsed) {
-          console.log(`Gemini call succeeded with valid JSON using model: ${model}`);
-          return parsed;
+    let bodyToSend = {
+      ...requestBody,
+      generationConfig: {
+        ...(requestBody.generationConfig || {}),
+        thinkingConfig: { thinkingBudget: 0 }
+      }
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': GEMINI_API_KEY
+          },
+          body: JSON.stringify(bodyToSend),
+          signal: AbortSignal.timeout(45000)
+        });
+        if (resp.ok) {
+          const jsonBody = await resp.json();
+          const parts = jsonBody?.candidates?.[0]?.content?.parts || [];
+          const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+          const rawTxt = (visibleParts.length ? visibleParts : parts).map((p) => p.text || '').join('').trim();
+          const parsed = safeParseModelJson(rawTxt);
+          if (parsed) {
+            console.log(`Gemini call succeeded with valid JSON using model: ${model}`);
+            return parsed;
+          }
+          lastErr = `Model ${model} returned malformed JSON (retrying next model): ${rawTxt.slice(0, 140)}`;
+          console.warn(lastErr);
+          break;
         }
-        lastErr = `Model ${model} returned malformed JSON (retrying next model): ${rawTxt.slice(0, 140)}`;
+        const errText = (await resp.text()).slice(0, 240);
+        if (resp.status === 400 && bodyToSend.generationConfig?.thinkingConfig && /thinking/i.test(errText)) {
+          bodyToSend = { ...requestBody };
+          continue;
+        }
+        lastErr = `Model ${model} -> HTTP ${resp.status}: ${errText}`;
         console.warn(lastErr);
-        continue;
+        if (resp.status === 429 || resp.status === 503) {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 2500));
+          continue;
+        }
+        if (resp.status !== 404) {
+          throw new Error(lastErr);
+        }
+        break;
+      } catch (err) {
+        lastErr = `Model ${model} -> ${err?.message || err}`;
+        console.warn(lastErr);
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
       }
-      const errText = (await resp.text()).slice(0, 240);
-      lastErr = `Model ${model} -> HTTP ${resp.status}: ${errText}`;
-      console.warn(lastErr);
-      if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503) {
-        throw new Error(lastErr);
-      }
-    } catch (err) {
-      lastErr = `Model ${model} -> ${err?.message || err}`;
-      console.warn(lastErr);
     }
   }
   throw new Error(lastErr);

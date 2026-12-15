@@ -208,7 +208,7 @@ test('ExamGOAL cover line "Answer key at the end" is ignored & compact keys "84.
   assert.deepEqual(vals, ['A', 'B', '4.50', '2000', '15 or 75']);
 });
 
-test('v3.3.15 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
+test('v3.3.17 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('"@type": "WebSite"'), 'Expected WebSite JSON-LD for ForgePrep site name');
   assert.ok(html.includes('https://forgeprep.vercel.app/forgeprep-icon-512.png'), 'Expected crawlable HTTPS favicon link');
@@ -217,7 +217,7 @@ test('v3.3.15 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard &
   assert.ok(html.includes('profileSkipPageRes'), 'Expected declarative skipPagePatterns knob');
 });
 
-test('v3.3.15 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
+test('v3.3.17 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("localStorage.getItem('examforge_accent')"), 'Pre-paint script must restore examforge_accent');
   assert.ok(html.includes('fp-sidebar-init-collapsed'), 'Pre-paint CSS/JS must lock collapsed sidebar before first paint');
@@ -225,7 +225,7 @@ test('v3.3.15 zero-flash pre-paint restores accent & collapsed sidebar and defer
   assert.ok(html.includes('<script defer src="https://cdn.jsdelivr.net/npm/chart.js@'), 'chart.js should be deferred');
 });
 
-test('v3.3.15 eye-saver dark parity, invert XOR override, always-on handles & IndexedDB PDF crop expansion', () => {
+test('v3.3.17 eye-saver dark parity, invert XOR override, always-on handles & IndexedDB PDF crop expansion', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('fp-per-img-uninvert'), 'Invert button must support un-inverting when Eye-Saver is ON');
   assert.ok(html.includes('invert(0.95) hue-rotate(180deg) contrast(1.08)'), 'Eye-Saver and Invert must share deep dark filter');
@@ -233,7 +233,7 @@ test('v3.3.15 eye-saver dark parity, invert XOR override, always-on handles & In
   assert.ok(!html.includes('data-act="crop"'), 'Edge handles should be always available without a Crop toggle button');
 });
 
-test('v3.3.15 mobile responsiveness guardrails (overflow clip, wrapping toolbars, touch crop dock)', () => {
+test('v3.3.17 mobile responsiveness guardrails (overflow clip, wrapping toolbars, touch crop dock)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('overflow-x: clip;'), 'Global horizontal overflow guard must be present');
   assert.ok(html.includes('.fp-icrop-wrap.fp-icrop-touch-reveal .fp-icrop-dock'), 'Crop dock must reveal on mobile touch');
@@ -241,7 +241,7 @@ test('v3.3.15 mobile responsiveness guardrails (overflow clip, wrapping toolbars
   assert.ok(html.includes('inline-block max-w-full overflow-x-auto border border-slate-300'), 'Matrix match grid must scroll horizontally on narrow phones');
 });
 
-test('v3.3.15 Tests Hub .forgeprep importer + reload persistence for Practice Qs & Test Scorecards', () => {
+test('v3.3.17 Tests Hub .forgeprep importer + reload persistence for Practice Qs & Test Scorecards', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('id="tests-import-pack-btn"'), 'Tests Hub must have Import .forgeprep button');
   assert.ok(html.includes('window.importForgePrepTestPack'), 'Shared .forgeprep importer must create a Saved Test');
@@ -249,14 +249,14 @@ test('v3.3.15 Tests Hub .forgeprep importer + reload persistence for Practice Qs
   assert.ok(html.includes('forgeprep_active_result_id'), 'Active test scorecard must persist across reload');
 });
 
-test('v3.3.15 9-palette Theme × Accent scorecards, prominent domain pills & exact forgeprep-icon Path2D', () => {
+test('v3.3.17 9-palette Theme × Accent scorecards, prominent domain pills & exact forgeprep-icon Path2D', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const ACCENT_TOKENS = {'), 'Expected 9-variant Theme x Accent scorecard palettes');
   assert.ok(html.includes('Free Offline JEE CBT'), 'Expected centered bottom domain CTA pill');
   assert.ok(html.includes('M60 19 L67 19 L74 71 L67 71 Z'), 'Expected exact upright hammer-beside-anvil Path2D icon');
 });
 
-test('v3.3.15 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, Batch Queue)', () => {
+test('v3.3.17 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, Batch Queue)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(/id="pdf-file-input"[^>]*multiple/.test(html), 'pdf-file-input must allow multiple file selection');
   assert.ok(/id="pdf-folder-input"[^>]*webkitdirectory/.test(html), 'pdf-folder-input must support webkitdirectory folder selection');
@@ -264,12 +264,27 @@ test('v3.3.15 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, B
   assert.ok(html.includes('id="trigger-folder-btn"'), 'Dropzone empty state must include Choose Folder button');
 });
 
-test('v3.3.15 Batch Queue & AI Auto segregate Practice Bank questions into exercises (O-1, S-1, JM, etc.)', () => {
+test('v3.3.17 Batch Queue & AI Auto segregate Practice Bank questions into exercises (O-1, S-1, JM, etc.)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.resolveExerciseLabelForBank = function'), 'Missing shared resolveExerciseLabelForBank helper');
   assert.ok(html.includes('exercise: resolvedEx,'), 'saveStagedDirectlyFromQueue must assign resolvedEx instead of empty string');
   assert.ok(html.includes('registerCategoryPath(recObj.subject, recObj.topic, recObj.module, recObj.exercise)'), 'Batch Queue bank save must register exercise category paths');
   assert.ok(!html.includes("exercise: defs.exercise || (/^(?:O-\\d+"), 'AI Auto must prioritize detected section exercise over default defs.exercise');
+});
+
+test('v3.3.17 Gemini rate-limit cooldown + circuit breaker + attached solution image reading in AI Fix', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('state._modelCooldownUntil'), 'Missing per-model rate-limit cooldown map');
+  assert.ok(html.includes('consecutiveQuotaFails >= 2'), 'Missing quota circuit breaker in solveMissingAnswerKeysOnlyWithAi');
+  assert.ok(html.includes('it.solutionImageDataUrl && it.solutionImageDataUrl.includes'), 'AI key solver must read attached solutionImageDataUrl');
+  assert.ok(html.includes('extractGeminiResponseText(data)'), 'AI key solver must skip thought parts via extractGeminiResponseText');
+});
+
+test('v3.3.17 AI Fix prevents duplicate question inflation & skips fake Q# gaps on multi-PDF Batch Faults', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('const isBatchFaultView = distinctPdfs.size > 1'), 'auditStagedIssues must detect multi-PDF Batch Fault view');
+  assert.ok(html.includes('const isSurgicalRepairPass = Array.isArray(overridePages)'), 'Surgical AI repair must dedupe by (pageNum, origQNum) regardless of section label');
+  assert.ok(html.includes('if (batchGroups.size === 1 && itemsWithoutAttachedSol.length > 0)'), 'Multi-PDF Batch Faults must go straight to direct key solving instead of re-scanning 16 PDFs');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
