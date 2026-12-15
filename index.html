@@ -11,6 +11,15 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ForgePrep",
+    "alternateName": ["ForgePrep — PDF2CBT Studio", "PDF2CBT Studio"],
+    "url": "https://forgeprep.vercel.app/"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "ForgePrep — PDF2CBT Studio",
     "url": "https://forgeprep.vercel.app/",
@@ -47,6 +56,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="ForgePrep" />
   <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="512x512" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
+  <link rel="shortcut icon" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
   <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z' fill='white'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1048,6 +1060,74 @@
     }
 
 
+    /* v3.3 Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    .fp-icrop-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease;
+    }
+    .fp-icrop-wrap.fp-icrop-active {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+      user-select: none;
+      touch-action: none;
+    }
+    .fp-icrop-dock {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+    }
+    .fp-icrop-wrap:hover .fp-icrop-dock,
+    .fp-icrop-wrap.fp-icrop-active .fp-icrop-dock {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .fp-icrop-btn {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .fp-icrop-btn:hover { background: rgba(99, 102, 241, 0.35); color: #ffffff; }
+    .fp-icrop-btn.active { background: #4f46e5; color: #ffffff; border-color: #818cf8; }
+    .fp-icrop-edge {
+      position: absolute;
+      z-index: 25;
+      display: none;
+      background: #4f46e5;
+      border: 1.5px solid #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+    }
+    .fp-icrop-wrap.fp-icrop-active .fp-icrop-edge { display: block; }
+    .fp-icrop-edge[data-edge="top"] { top: -5px; left: 50%; transform: translateX(-50%); width: 44px; height: 9px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="bottom"] { bottom: -5px; left: 50%; transform: translateX(-50%); width: 44px; height: 9px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="left"] { left: -5px; top: 50%; transform: translateY(-50%); width: 9px; height: 44px; cursor: ew-resize; }
+    .fp-icrop-edge[data-edge="right"] { right: -5px; top: 50%; transform: translateY(-50%); width: 9px; height: 44px; cursor: ew-resize; }
+    img.fp-per-img-invert { filter: invert(0.92) hue-rotate(180deg) contrast(1.06) !important; }
+
     /* v3.2 Eye-Saver Night Mode for white PDF crops */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
@@ -1113,7 +1193,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.2.9</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.0</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -12233,7 +12313,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.2.9',
+          appVersion: 'v3.3.0',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12981,7 +13061,7 @@
       // Pass 1: Explicit top-priority test banners (RACE #, DPP #, GRP #, GUIDED REVISION #, PART/FULL/MAJOR/MINOR/UNIT/MOCK TEST #, PHY./R #)
       for (const ln of edgeLines) {
         const t = ln.text || '';
-        const prioM = t.match(/\b(RACE|DPP|GRP|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST)\s*(?:#|No\.?|[-–—:])?\s*(\d{1,3})\b/i) || t.match(/\b(GR)\s*(?:#|No\.?|[-–—:])\s*(\d{1,3})\b/i);
+        const prioM = t.match(/\b(RACE|DPP|GRP|RCT|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST)\s*(?:#|No\.?|[-–—:])?\s*(\d{1,3})(?=(?:\b|E-\d))(?!\s*(?:to|-)\s*\d)/i) || t.match(/\b(GR)\s*(?:#|No\.?|[-–—:])\s*(\d{1,3})\b/i);
         if (prioM) return normalizeTestGroupLabel(prioM[1], prioM[2]);
         const prioTopicM = t.match(/\b(RACE|DPP|GRP)(?:\b|_)[^\n#]{0,45}#\s*(\d{1,3})\b/i);
         if (prioTopicM) return normalizeTestGroupLabel(prioTopicM[1], prioTopicM[2]);
@@ -13255,7 +13335,7 @@
           const s = it.str.trim();
           return s && !/^(?:\$\/\/\(1|®|ALLEN|E$|node\d+\\)/i.test(s);
         });
-        const pageHasAkOrGroupHdr = meaningfulAkItems.some((it) => /\b(?:ANSWER\s*KEY|GRP\s*#|RACE\s*#|DPP\s*#)\b/i.test(it.str));
+        const pageHasAkOrGroupHdr = meaningfulAkItems.some((it) => /\b(?:ANSWER\s*KEY|GRP\s*#|RACE\s*#|DPP\s*#|RCT\s*#)\b/i.test(it.str));
         const hasAnswerLikeTokens = meaningfulAkItems.some((it) => /^(?:Q\.?|A\.?|Ans\.?|[A-D](?:\s*,\s*[A-D])*|\([A-D](?:\s*,\s*[A-D])*\)|[A-D]\s*[-–—>→:]\s*[P-T])/i.test(it.str.trim()));
         const needsImageTableOcr = pageHasAkOrGroupHdr && !hasAnswerLikeTokens && meaningfulAkItems.length < 30;
         let isOcrPage = false;
@@ -13520,7 +13600,7 @@
         // Fast-path B: Pooled Multi-Race / Inline Numbered Answer Keys (supports multiple "RACE # XX" / "RACE-XX" blocks per page,
         // cross-page continuations like Chem RACE #13/#20 and Maths RACE #15 PART-II, and asterisk-prefixed "*4. (B)" keys!)
         if (!hasQueGridRow && !hasNamedSectionOnPage && !inExerciseSection) {
-          const raceHdrLineRe = /^\s*(?:ANSWER[\s\-]*KEY\s+)?(RACE|DPP|GRP|GUIDED\s+REVISION|GR)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b/i;
+          const raceHdrLineRe = /^\s*(?:ANSWER[\s\-]*KEY\s+)?(RACE|DPP|GRP|RCT|GUIDED\s+REVISION|GR)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b(?!\s*(?:to|-)\s*\d)/i;
           const headerSkipRe = /(?:ANSWER[\s\-]*KEY|JEE\s*\(Main|NURTURE\s*COURSE|ENTHUSIAST|LEADER\s*COURSE|ALLEN\b|CAREER\s*INSTITUTE|Regular\s*Analysis|HSILGNE|^(?:PHYSICS|CHEMISTRY|MATHEMATICS|MATHS)$|^(?:E-\d+\/ADI|ADI\/E-\d+))/i;
           const footerSkipRe = /^(?:node06\\|\$\/\/\(|®|E$|\d{1,3}E$|PHY\.?\s*\/\s*R\s*#|Join-\s*https?:\/\/|E-\d+\/ADI|ADI\/E-\d+)/i;
 
@@ -13618,19 +13698,27 @@
             .replace(/\s+/g, ' ')
             .trim();
           const seqMarkers = [];
-          const mkRe = /(?:^|\s|(?<=\))|(?<=[A-Za-z]))\*?(\d{1,3})(?:\.(?=\s|$|\(|[A-D])|\s+(?=(?:Ans\.?\s*)?\([A-D0-9]))/gi;
+          const mkRe = /(?:^|\s|(?<=\))|(?<=[A-Za-z]))\*?(\d{1,3})(?:\.(?=\s|$|\(|[A-D]|-?\d|Scan\s*QR)|\s+(?=(?:Ans\.?\s*)?\([A-D0-9]))/gi;
           let mm;
           while ((mm = mkRe.exec(bodyText)) !== null) {
             const qn = parseInt(mm[1], 10);
             const exp = seqMarkers.length === 0 ? 1 : seqMarkers[seqMarkers.length - 1].qNum + 1;
-            if (qn >= 1 && qn <= 200 && (seqMarkers.length === 0 ? qn === 1 : (qn >= exp && qn <= exp + 2))) {
+            // For compact no-space numerical keys like "84.8" or "85.2000", require exact next sequential qNum (qn === exp)
+            // so decimal answers like "4.50" or "0.25" inside a value never split falsely!
+            const nextChar = bodyText[mm.index + mm[0].length] || '';
+            const isNoSpaceDigitAfterDot = mm[0].endsWith('.') && /[-\d]/.test(nextChar);
+            const ok = seqMarkers.length === 0
+              ? qn === 1
+              : (isNoSpaceDigitAfterDot ? qn === exp : (qn >= exp && qn <= exp + 2));
+            if (qn >= 1 && qn <= 300 && ok) {
               seqMarkers.push({ qNum: qn, start: mm.index, end: mm.index + mm[0].length });
             }
           }
           if (seqMarkers.length >= 2) {
             for (let k = 0; k < seqMarkers.length; k++) {
               const endPos = k + 1 < seqMarkers.length ? seqMarkers[k + 1].start : bodyText.length;
-              const rawVal = bodyText.slice(seqMarkers[k].end, endPos).replace(/\s*(?:ANSWER[\s\-]*KEY|GUIDED\s+REVISION|ENTHUSIAST|LEADER\s+COURSE|NURTURE\s+COURSE|SCORE[\s\-]*ADVANCED|ALLEN\s+CAREER)[\s\S]*$/i, '').trim();
+              const rawVal = bodyText.slice(seqMarkers[k].end, endPos).replace(/\s*(?:ANSWER[\s\-]*KEY|GUIDED\s+REVISION|ENTHUSIAST|LEADER\s+COURSE|NURTURE\s+COURSE|SCORE[\s\-]*ADVANCED|ALLEN\s+CAREER|For\s+numerical\s+answers|Keep\s+practising\s+on|Numerical\b|MCQ\s*\()[\s\S]*$/i, '').trim();
+              if (/^Scan\s*QR$/i.test(rawVal)) continue;
               const parsed = normalizeInlineAnswerValue(rawVal);
               if (parsed.answer) {
                 entries.push({
@@ -13878,7 +13966,7 @@
             consumedNextSubLine = true;
           }
           // Update active inline race group when a bottom-of-page lagged box appears (e.g. Maths Race 01-55: "RACE # 14 MATHEMATICS" right above "Q. 1 2 3...")
-          const inlineBoxRaceM = combinedSecText.trim().match(/^(RACE|DPP|GRP)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b/i);
+          const inlineBoxRaceM = combinedSecText.trim().match(/^(RACE|DPP|GRP|RCT|GUIDED\s+REVISION|GR)\s*(?:#|No\.?|[-–—:])\s*0*(\d{1,3})\b(?!\s*(?:to|-)\s*\d)/i);
           if (inlineBoxRaceM) {
             pageTestGroup = normalizeTestGroupLabel(inlineBoxRaceM[1], inlineBoxRaceM[2]);
             currentSectionName = '';
@@ -14194,6 +14282,31 @@
         // Universal Offline Answer Key Fallback: runs ONLY when none of the specialized grid/RACE/PW parsers
         // extracted entries on this page. Catches multi-column vertical key tables ("1  A  26  C", "1  3  26  2")
         // and inline numbered key pairs ("1. (A)", "Q1: B", "1 - 42", "1 -> (C)", "1) BONUS").
+        // Profile-driven customAnswerKeyPairRegex (when active JSON profile defines a custom 2-group key regex)
+        if (entries.length === entriesBeforeThisPage && rows.length > 0 && window._activeForgePrepProfile?.layout?.customAnswerKeyPairRegex) {
+          try {
+            const cRe = new RegExp(window._activeForgePrepProfile.layout.customAnswerKeyPairRegex, 'gi');
+            const joinedPg = rows.map((r) => r.text).join(' ');
+            let cm;
+            while ((cm = cRe.exec(joinedPg)) !== null) {
+              const qn = parseInt(cm[1], 10);
+              const av = cleanAnsCell(cm[2] || '');
+              if (qn >= 1 && qn <= 300 && av) {
+                entries.push({
+                  sectionIdx: currentSectionIdx,
+                  section: currentSectionName,
+                  partSubject: currentPartSubject,
+                  sectionPos: nextPartSecPos(currentPartSubject, currentSectionName),
+                  testGroup: activeBookChapter || pageTestGroup || '',
+                  qNum: qn,
+                  answer: av,
+                  isSubjectiveKey: false,
+                  solutionPageNum: pNum
+                });
+              }
+            }
+          } catch {}
+        }
         if (entries.length === entriesBeforeThisPage && rows.length > 0) {
           const fallbackEntries = [];
           const seenFallbackQ = new Set();
@@ -15112,7 +15225,11 @@
       let activeLayoutProfile = null;
       let profileAnchorRegex = null;
       let profileWatermarkRes = [];
+      let profileSkipPageRes = [];
+      let profileTestGroupRe = null;
+      let profileAkHdrRes = [];
       let profileMaxStartXRatio = 0.28;
+      window._activeForgePrepProfile = null;
       if (!isSolutionMode && typeof window.matchForgePrepProfile === 'function' && (window.FORGEPREP_PROFILES || []).length > 0) {
         try {
           let sampleTxt = '';
@@ -15141,6 +15258,16 @@
             if (Array.isArray(lay.skipWatermarkPatterns)) {
               profileWatermarkRes = lay.skipWatermarkPatterns.map((p) => { try { return new RegExp(p, 'i'); } catch { return null; } }).filter(Boolean);
             }
+            if (Array.isArray(lay.skipPagePatterns)) {
+              profileSkipPageRes = lay.skipPagePatterns.map((p) => { try { return new RegExp(p, 'i'); } catch { return null; } }).filter(Boolean);
+            }
+            if (typeof lay.testGroupPattern === 'string' && lay.testGroupPattern.trim()) {
+              try { profileTestGroupRe = new RegExp(lay.testGroupPattern, 'i'); } catch {}
+            }
+            if (Array.isArray(lay.answerKeyHeaderPatterns)) {
+              profileAkHdrRes = lay.answerKeyHeaderPatterns.map((p) => { try { return new RegExp(p, 'i'); } catch { return null; } }).filter(Boolean);
+            }
+            window._activeForgePrepProfile = activeLayoutProfile;
             window.efPipelineLog?.(docNameForGroup, 'profile_matched', `Applied offline JSON profile: ${activeLayoutProfile.id} (${activeLayoutProfile.name})`, 'info', { profileId: activeLayoutProfile.id });
           }
         } catch {}
@@ -15198,7 +15325,19 @@
         let allLines = builtPage.lines;
         let pageTestGroup = '';
         if (!isSolutionMode) {
+          if (profileSkipPageRes.length > 0) {
+            const fullPgTxt = allLines.map((l) => l.text).join(' ');
+            if (profileSkipPageRes.some((sre) => sre.test(fullPgTxt))) {
+              window.efPipelineLog?.(docNameForGroup, 'profile_skip_page', `Skipped p.${pNum} via profile skipPagePatterns`, 'info', { pageNum: pNum });
+              continue;
+            }
+          }
           pageTestGroup = detectPageTestGroup(allLines, pageH);
+          if (!pageTestGroup && profileTestGroupRe) {
+            const topTxt = allLines.filter((l) => l.y <= pageH * 0.25 || l.y >= pageH * 0.80).map((l) => l.text).join(' ');
+            const pm = topTxt.match(profileTestGroupRe);
+            if (pm) pageTestGroup = (pm[1] || pm[0] || '').trim();
+          }
           // If a page is scanned/image-only (0 selectable text), peek at next page to inherit a new testGroup (e.g. RACE # 06 p.1)
           if (!pageTestGroup && allLines.length === 0 && pNum < pdfDoc.numPages) {
             try {
@@ -15276,7 +15415,7 @@
         let effectiveTopLimit = topLimit;
         let foundPageHeader = false;
         if (!isSolutionMode) {
-          const pageHeaderRe = /^(?:JEE[-–—\s]*(?:Physics|Chemistry|Maths|Mathematics)|ALLEN\b|RESONANCE\b|FIITJEE\b|Page\s*\d+|Rankers\s+Academy|For\s+More\s+Material|Enthusiast\s+Course|Target\s*:\s*JEE)/i;
+          const pageHeaderRe = /^(?:JEE[-–—\s]*(?:\(Main|Physics|Chemistry|Maths|Mathematics)|ALLEN\b|RESONANCE\b|FIITJEE\b|REVISION\s+CLASS\s+TEST|ENTHUSE\s*\+?\s*LEADER\s+COURSE|Page\s*\d+|Rankers\s+Academy|For\s+More\s+Material|Enthusiast\s+Course|Target\s*:\s*JEE)/i;
           for (const ln of allLines) {
             if (ln.y <= pageH * 0.14 && pageHeaderRe.test(ln.text) && !regex.test(ln.text)) {
               effectiveTopLimit = Math.max(effectiveTopLimit, Math.min(pageH * 0.16, ln.y + 8));
@@ -15293,7 +15432,8 @@
           const pageMcqOptLines = allLines.filter((ln) => /(?:^|\s)\([A-D1-4]\)\s*\S/.test(String(ln.text || ''))).length;
           const ansHdrLine = allLines.find((ln) => {
             const t = ln.text.trim();
-            if (t.length > 75 || /^[a-z]/.test(t) || !answerKeyHeaderRegex.test(t)) return false;
+            if (t.length > 75 || /^[a-z]/.test(t) || (!answerKeyHeaderRegex.test(t) && !profileAkHdrRes.some((r) => r.test(t)))) return false;
+            if (/\b(?:at\s+the\s+end|is\s+on\s+the|on\s+the\s+last|given\s+at|inside\s+this\s+pdf)\b/i.test(t)) return false;
             if (/^SOLUTIONS?\s*[:\-–—]?$/i.test(t) && pageMcqOptLines >= 2) return false;
             return true;
           });
@@ -15303,12 +15443,16 @@
           const hasNumberedKeyLine = allLines.some((ln) => /^\d{1,3}\.\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(ln.text));
           const denseAnsRows = allLines.filter((ln) => isInlineAnswerKeyLine(ln.text)).length;
           if (ansHdrLine) {
-            hitAnswerKeySection = true;
-            if (ansHdrLine.y <= pageH * 0.35) {
-              skippedAnswerKeyPages++;
-              continue;
+            // Never let a Cover / TOC page (p.1-2 with 0 extracted questions so far and no answer rows) lock hitAnswerKeySection for the entire PDF!
+            const isCoverTocFalseHit = pNum <= 2 && results.length === 0 && !hasQueGridRow && !ansGridRow && denseAnsRows === 0 && !hasNumberedKeyLine;
+            if (!isCoverTocFalseHit) {
+              hitAnswerKeySection = true;
+              if (ansHdrLine.y <= pageH * 0.35) {
+                skippedAnswerKeyPages++;
+                continue;
+              }
+              effectiveBottomLimit = Math.min(effectiveBottomLimit, ansHdrLine.minY - 10);
             }
-            effectiveBottomLimit = Math.min(effectiveBottomLimit, ansHdrLine.minY - 10);
           } else if (ansGridRow && (hasQueGridRow || ansGridRow.y <= pageH * 0.35)) {
             hitAnswerKeySection = true;
             skippedAnswerKeyPages++;
@@ -27641,7 +27785,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.2.9';
+      const CURRENT_APP_VERSION = 'v3.3.0';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -33030,7 +33174,7 @@ FORMAT RULES:
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.2.9.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.0.', 'info');
         }
       }
 
@@ -33397,7 +33541,7 @@ FORMAT RULES:
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.2.9',
+          appVersion: 'v3.3.0',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -33560,92 +33704,389 @@ FORMAT RULES:
       // =====================================================================
       window.downloadShareableScorecardPng = function downloadShareableScorecardPng(record) {
         if (!record) return;
+        const activeTheme = (typeof localStorage !== 'undefined' && localStorage.getItem('examforge_theme'))
+          || (document.documentElement.classList.contains('dark-mode') ? 'dark' : (document.documentElement.classList.contains('soft-mode') ? 'soft' : 'light'));
+
+        const PALETTES = {
+          dark: {
+            bg: '#0c101a',
+            card: '#131926',
+            cardBorder: '#242e42',
+            pillBg: '#161d2c',
+            pillBorder: '#2a364d',
+            divider: '#1f293d',
+            textPrimary: '#f8fafc',
+            textSecondary: '#94a3b8',
+            textMuted: '#64748b',
+            logoColor: '#f59e0b',
+            ringTrack: '#1e2638',
+            ringTick: 'rgba(148,163,184,0.38)',
+            ringGradStart: '#6366f1',
+            ringGradMid: '#3b82f6',
+            ringGradEnd: '#f59e0b',
+            denomColor: '#f59e0b',
+            accColor: '#38bdf8',
+            attColor: '#60a5fa',
+            negColor: '#fb7185',
+            paceColor: '#fbbf24',
+            subjColors: ['#3b82f6', '#10b981', '#f59e0b', '#a855f7'],
+            chipBg: 'rgba(255,255,255,0.06)'
+          },
+          light: {
+            bg: '#f8fafc',
+            card: '#ffffff',
+            cardBorder: '#e2e8f0',
+            pillBg: '#ffffff',
+            pillBorder: '#e2e8f0',
+            divider: '#e2e8f0',
+            textPrimary: '#0f172a',
+            textSecondary: '#475569',
+            textMuted: '#64748b',
+            logoColor: '#2563eb',
+            ringTrack: '#e2e8f0',
+            ringTick: 'rgba(100,116,139,0.42)',
+            ringGradStart: '#2563eb',
+            ringGradMid: '#4f46e5',
+            ringGradEnd: '#6366f1',
+            denomColor: '#2563eb',
+            accColor: '#0d9488',
+            attColor: '#2563eb',
+            negColor: '#e11d48',
+            paceColor: '#d97706',
+            subjColors: ['#2563eb', '#10b981', '#7c3aed', '#d97706'],
+            chipBg: '#f1f5f9'
+          },
+          soft: {
+            bg: '#dfe4ec',
+            card: '#edf1f7',
+            cardBorder: '#c6cfdd',
+            pillBg: '#edf1f7',
+            pillBorder: '#c6cfdd',
+            divider: '#c6cfdd',
+            textPrimary: '#1e293b',
+            textSecondary: '#475569',
+            textMuted: '#64748b',
+            logoColor: '#3b6e78',
+            ringTrack: '#cfd7e3',
+            ringTick: 'rgba(71,85,105,0.38)',
+            ringGradStart: '#3d828c',
+            ringGradMid: '#4f6d8a',
+            ringGradEnd: '#636699',
+            denomColor: '#3d828c',
+            accColor: '#2f7a82',
+            attColor: '#3b6ca8',
+            negColor: '#b84a4a',
+            paceColor: '#b07b2e',
+            subjColors: ['#4a7ca8', '#3d9970', '#c28a38', '#7a63a8'],
+            chipBg: '#e2e8f0'
+          }
+        };
+        const P = PALETTES[activeTheme] || PALETTES.dark;
+
+        const W = 1600, H = 900;
         const canvas = document.createElement('canvas');
-        canvas.width = 1200;
-        canvas.height = 630;
+        canvas.width = W;
+        canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        // Background gradient
-        const grad = ctx.createLinearGradient(0, 0, 1200, 630);
-        grad.addColorStop(0, '#0f172a');
-        grad.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 1200, 630);
+        // Clean matte background (zero muddy glow)
+        ctx.fillStyle = P.bg;
+        ctx.fillRect(0, 0, W, H);
 
-        // Card container
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.strokeStyle = 'rgba(148,163,184,0.25)';
-        ctx.lineWidth = 2;
+        // Top Header Bar
+        // Forged Anvil + Hammer Vector Mark
+        ctx.save();
+        ctx.translate(64, 42);
+        ctx.fillStyle = P.logoColor;
         ctx.beginPath();
-        ctx.roundRect(48, 44, 1104, 542, 28);
+        ctx.moveTo(4, 24);
+        ctx.lineTo(38, 24);
+        ctx.lineTo(34, 34);
+        ctx.lineTo(28, 34);
+        ctx.lineTo(31, 44);
+        ctx.lineTo(11, 44);
+        ctx.lineTo(14, 34);
+        ctx.lineTo(8, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = P.logoColor;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(22, 18);
+        ctx.lineTo(38, 6);
+        ctx.stroke();
+        ctx.fillRect(10, 6, 15, 9);
+        ctx.restore();
+
+        ctx.fillStyle = P.textPrimary;
+        ctx.font = '800 30px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText('FORGEPREP', 118, 76);
+
+        // Vertical separator
+        ctx.fillStyle = P.divider;
+        ctx.fillRect(318, 46, 2, 38);
+
+        // Test title
+        const titleStr = String(record.title || 'Mock Test Result').slice(0, 38);
+        ctx.fillStyle = P.textPrimary;
+        ctx.font = '700 28px Inter, system-ui, -apple-system, sans-serif';
+        ctx.fillText(titleStr, 342, 76);
+
+        // Date + Duration pill (top right)
+        const dateObj = record.submittedAt ? new Date(record.submittedAt) : new Date();
+        const dateLabel = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const durSec = Number(record.timeTakenSec || record.durationSec || (record.items || []).reduce((a, b) => a + Number(b.timeSpentSec || b.timeSpent || 0), 0) || 0);
+        const durH = Math.floor(durSec / 3600);
+        const durM = Math.max(1, Math.round((durSec % 3600) / 60));
+        const durStr = durH > 0 ? `${durH}h ${String(durM).padStart(2, '0')}m` : `${durM}m`;
+        const datePillTxt = `${dateLabel}  •  ${durStr}`;
+        ctx.font = '600 18px Inter, system-ui, sans-serif';
+        const dpW = ctx.measureText(datePillTxt).width + 44;
+        const dpX = W - 64 - dpW;
+        ctx.fillStyle = P.pillBg;
+        ctx.strokeStyle = P.pillBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(dpX, 44, dpW, 44, 12);
         ctx.fill();
         ctx.stroke();
+        ctx.fillStyle = P.textSecondary;
+        ctx.fillText(datePillTxt, dpX + 22, 72);
 
-        // Header
-        ctx.fillStyle = '#60a5fa';
-        ctx.font = 'bold 22px Inter, system-ui, sans-serif';
-        ctx.fillText('FORGEPREP • PDF2CBT STUDIO (v3.2)', 88, 104);
+        // Header divider
+        ctx.fillStyle = P.divider;
+        ctx.fillRect(64, 108, W - 128, 1.5);
 
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 38px Inter, system-ui, sans-serif';
-        ctx.fillText(String(record.title || 'Mock Test Result').slice(0, 46), 88, 158);
+        // Metrics computation
+        const totalQs = Number(record.totalQuestions || (record.items || []).length || ((record.correct || 0) + (record.wrong || 0) + (record.unattempted || 0)) || 0);
+        const correct = Number(record.correct || 0);
+        const wrong = Number(record.wrong || 0);
+        const skipped = Math.max(0, Number(record.unattempted ?? (totalQs - correct - wrong)));
+        const attempted = correct + wrong;
+        const acc = attempted > 0 ? Math.round((correct / attempted) * 1000) / 10 : 0;
+        const attRate = totalQs > 0 ? Math.round((attempted / totalQs) * 1000) / 10 : 0;
+        const negLost = Math.round((wrong * (record.marking?.neg ?? 1)) * 100) / 100;
+        const scoreVal = Math.round((record.score || 0) * 100) / 100;
+        const maxScoreVal = Math.max(1, Math.round((record.maxScore || 300) * 100) / 100);
+        const scoreRatio = Math.max(0, Math.min(1, scoreVal / maxScoreVal));
+        const avgPaceMin = attempted > 0 && durSec > 0 ? (Math.round((durSec / 60 / attempted) * 10) / 10) : 2.4;
 
-        // Key metrics
-        const attempted = (record.correct || 0) + (record.wrong || 0);
-        const acc = attempted > 0 ? Math.round(((record.correct || 0) / attempted) * 100) : 0;
-        const negLost = Math.round(((record.wrong || 0) * (record.marking?.neg ?? 1)) * 100) / 100;
-        const scoreStr = `${Math.round((record.score || 0) * 100) / 100} / ${Math.round((record.maxScore || 0) * 100) / 100}`;
+        // CENTER HERO RING
+        const cx = W / 2, cy = 306, r = 136;
+        // Track circle
+        ctx.strokeStyle = P.ringTrack;
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
 
-        const boxes = [
-          { label: 'TOTAL SCORE', val: scoreStr, color: '#38bdf8' },
-          { label: 'ACCURACY', val: `${acc}%`, color: '#34d399' },
-          { label: 'CORRECT / WRONG', val: `${record.correct || 0} / ${record.wrong || 0}`, color: '#fbbf24' },
-          { label: 'NEGATIVE LOST', val: `-${negLost}`, color: '#fb7185' }
-        ];
-        boxes.forEach((b, i) => {
-          const bx = 88 + i * 260;
-          ctx.fillStyle = 'rgba(15,23,42,0.7)';
+        // Inner precision tick marks
+        ctx.save();
+        ctx.strokeStyle = P.ringTick;
+        for (let t = 0; t < 60; t++) {
+          const ang = (t / 60) * Math.PI * 2 - Math.PI / 2;
+          const isMajor = t % 5 === 0;
+          const rIn = r - (isMajor ? 28 : 22);
+          const rOut = r - 14;
+          ctx.lineWidth = isMajor ? 2.2 : 1.2;
           ctx.beginPath();
-          ctx.roundRect(bx, 200, 240, 128, 18);
+          ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+          ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Progress arc with theme gradient
+        if (scoreRatio > 0.005) {
+          const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+          ringGrad.addColorStop(0, P.ringGradStart);
+          ringGrad.addColorStop(0.55, P.ringGradMid);
+          ringGrad.addColorStop(1, P.ringGradEnd);
+          ctx.strokeStyle = ringGrad;
+          ctx.lineWidth = 18;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * scoreRatio);
+          ctx.stroke();
+        }
+
+        // Center Score Typography
+        ctx.textAlign = 'center';
+        ctx.fillStyle = P.textPrimary;
+        ctx.font = '800 68px Inter, system-ui, sans-serif';
+        ctx.fillText(String(scoreVal), cx, cy - 4);
+
+        // Slanted fraction divider
+        ctx.strokeStyle = P.denomColor;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx - 58, cy + 26);
+        ctx.lineTo(cx + 58, cy + 8);
+        ctx.stroke();
+
+        ctx.fillStyle = P.denomColor;
+        ctx.font = '700 30px Inter, system-ui, sans-serif';
+        ctx.fillText(`/ ${maxScoreVal}`, cx, cy + 60);
+
+        ctx.fillStyle = P.textMuted;
+        ctx.font = '700 13px Inter, system-ui, sans-serif';
+        ctx.fillText('TOTAL SCORE', cx, cy + 88);
+        ctx.textAlign = 'left';
+
+        // Left flanking pill: ACCURACY
+        const leftPillW = 248, leftPillH = 56, leftPillX = cx - r - 294, leftPillY = cy - 28;
+        ctx.fillStyle = P.pillBg;
+        ctx.strokeStyle = P.pillBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(leftPillX, leftPillY, leftPillW, leftPillH, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = P.attColor;
+        ctx.font = '800 24px Inter, system-ui, sans-serif';
+        ctx.fillText(`${acc}%`, leftPillX + 24, leftPillY + 36);
+        ctx.fillStyle = P.textSecondary;
+        ctx.font = '700 15px Inter, system-ui, sans-serif';
+        ctx.fillText('ACCURACY', leftPillX + 118, leftPillY + 35);
+
+        // Right flanking pill: Correct / Wrong / Skipped
+        const rightPillX = cx + r + 46, rightPillY = cy - 28, rightPillW = 412, rightPillH = 56;
+        ctx.fillStyle = P.pillBg;
+        ctx.strokeStyle = P.pillBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rightPillX, rightPillY, rightPillW, rightPillH, 14);
+        ctx.fill();
+        ctx.stroke();
+        const dotItems = [
+          { color: '#10b981', txt: `${correct} Correct` },
+          { color: '#ef4444', txt: `${wrong} Wrong` },
+          { color: '#64748b', txt: `${skipped} Skipped` }
+        ];
+        let dx = rightPillX + 24;
+        ctx.font = '600 17px Inter, system-ui, sans-serif';
+        dotItems.forEach((di) => {
+          ctx.fillStyle = di.color;
+          ctx.beginPath();
+          ctx.arc(dx, rightPillY + 28, 5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 14px Inter, system-ui, sans-serif';
-          ctx.fillText(b.label, bx + 20, 236);
-          ctx.fillStyle = b.color;
-          ctx.font = 'bold 34px Inter, system-ui, sans-serif';
-          ctx.fillText(b.val, bx + 20, 294);
+          ctx.fillStyle = P.textPrimary;
+          ctx.fillText(di.txt, dx + 13, rightPillY + 34);
+          dx += ctx.measureText(di.txt).width + 38;
         });
 
-        // Subject breakdown
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = 'bold 18px Inter, system-ui, sans-serif';
-        ctx.fillText('SUBJECT BREAKDOWN', 88, 382);
-        const subjs = Object.entries(record.subjectBreakdown || {});
-        subjs.slice(0, 4).forEach(([name, st], idx) => {
-          const sx = 88 + idx * 260;
-          const sAtt = (st.correct || 0) + (st.wrong || 0);
-          const sAcc = sAtt > 0 ? Math.round((st.correct / sAtt) * 100) : 0;
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 20px Inter, system-ui, sans-serif';
-          ctx.fillText(name.slice(0, 16), sx, 422);
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '16px Inter, system-ui, sans-serif';
-          ctx.fillText(`${st.correct || 0}C • ${st.wrong || 0}W • ${sAcc}% Acc`, sx, 452);
+        // 4 STAT TILES ROW
+        const statY = 492, statH = 148, statGap = 24, statW = (W - 128 - statGap * 3) / 4;
+        const statCards = [
+          { label: 'ACCURACY', val: `${acc}%`, sub: acc >= 80 ? 'Strong Precision' : 'Keep Sharpening', color: P.accColor },
+          { label: 'ATTEMPTED', val: `${attempted} / ${totalQs}`, sub: `${attRate}% Attempt Rate`, color: P.attColor },
+          { label: 'NEGATIVE LOST', val: `-${negLost}`, sub: `${wrong} Incorrect Answer${wrong === 1 ? '' : 's'}`, color: P.negColor },
+          { label: 'AVG PACE', val: `${avgPaceMin}m/Q`, sub: 'Target: ≤ 2.4m/Q', color: P.paceColor }
+        ];
+        statCards.forEach((sc, idx) => {
+          const sx = 64 + idx * (statW + statGap);
+          ctx.fillStyle = P.card;
+          ctx.strokeStyle = P.cardBorder;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(sx, statY, statW, statH, 18);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = sc.color;
+          ctx.font = '700 15px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.label, sx + 24, statY + 36);
+
+          ctx.fillStyle = P.textPrimary;
+          ctx.font = '800 40px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.val, sx + 24, statY + 90);
+
+          ctx.fillStyle = P.textSecondary;
+          ctx.font = '500 16px Inter, system-ui, sans-serif';
+          ctx.fillText(sc.sub, sx + 24, statY + 124);
         });
 
-        // Footer watermark
-        ctx.fillStyle = '#64748b';
-        ctx.font = '16px Inter, system-ui, sans-serif';
-        ctx.fillText('Generated offline on forgeprep.vercel.app — Turn any JEE PDF into a Real CBT Mock Test', 88, 550);
+        // SUBJECT BREAKDOWN ROW
+        const subjs = Object.entries(record.subjectBreakdown || {}).slice(0, 4);
+        const subjY = 668, subjH = 132, subjGap = 24;
+        if (subjs.length > 0) {
+          const subjW = (W - 128 - subjGap * (subjs.length - 1)) / subjs.length;
+          subjs.forEach(([name, st], idx) => {
+            const bx = 64 + idx * (subjW + subjGap);
+            const sCol = P.subjColors[idx % P.subjColors.length];
+            const sCor = Number(st.correct || 0);
+            const sWrg = Number(st.wrong || 0);
+            const sTot = Number(st.total || (sCor + sWrg + (st.unattempted || 0)) || 1);
+            const sScore = Math.round((st.score ?? (sCor * (record.marking?.pos ?? 4) - sWrg * (record.marking?.neg ?? 1))) * 100) / 100;
+            const sMax = Math.max(1, Math.round((st.maxScore ?? (sTot * (record.marking?.pos ?? 4))) * 100) / 100);
+            const pct = Math.max(0, Math.min(1, sScore / sMax));
+
+            ctx.fillStyle = P.card;
+            ctx.strokeStyle = P.cardBorder;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(bx, subjY, subjW, subjH, 16);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = P.textPrimary;
+            ctx.font = '800 20px Inter, system-ui, sans-serif';
+            ctx.fillText(String(name).toUpperCase().slice(0, 18), bx + 24, subjY + 38);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = P.textPrimary;
+            ctx.font = '800 22px Inter, system-ui, sans-serif';
+            ctx.fillText(`${sScore}/${sMax}`, bx + subjW - 24, subjY + 38);
+            ctx.textAlign = 'left';
+
+            // Progress bar track
+            const barX = bx + 24, barY = subjY + 58, barW = subjW - 48, barH = 12;
+            ctx.fillStyle = P.ringTrack;
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, barW, barH, 6);
+            ctx.fill();
+            if (pct > 0.01) {
+              ctx.fillStyle = sCol;
+              ctx.beginPath();
+              ctx.roundRect(barX, barY, Math.max(12, barW * pct), barH, 6);
+              ctx.fill();
+            }
+
+            // C / W badge
+            ctx.fillStyle = P.chipBg;
+            ctx.beginPath();
+            ctx.roundRect(bx + 24, subjY + 86, 62, 26, 7);
+            ctx.fill();
+            ctx.fillStyle = sCol;
+            ctx.font = '700 14px Inter, system-ui, sans-serif';
+            ctx.fillText(`${sCor}C`, bx + 36, subjY + 104);
+
+            ctx.fillStyle = P.textSecondary;
+            ctx.font = '600 14px Inter, system-ui, sans-serif';
+            ctx.fillText(`•  ${sWrg}W`, bx + 98, subjY + 104);
+          });
+        }
+
+        // FOOTER
+        ctx.fillStyle = P.divider;
+        ctx.fillRect(64, 830, W - 128, 1.5);
+        ctx.fillStyle = P.textMuted;
+        ctx.font = '600 16px Inter, system-ui, sans-serif';
+        ctx.fillText('forgeprep.vercel.app  •  Offline JEE CBT Studio', 64, 868);
+        ctx.textAlign = 'right';
+        ctx.fillText(`OFFICIAL SCORECARD  •  ${activeTheme.toUpperCase()} EDITION`, W - 64, 868);
+        ctx.textAlign = 'left';
 
         const url = canvas.toDataURL('image/png');
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ForgePrep_Scorecard_${Date.now()}.png`;
+        a.download = `ForgePrep_Scorecard_${activeTheme}_${Date.now()}.png`;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        if (typeof showToast === 'function') showToast('Downloaded Shareable Scorecard PNG!', 'success');
+        if (typeof showToast === 'function') showToast(`Downloaded ${activeTheme.charAt(0).toUpperCase() + activeTheme.slice(1)} Scorecard PNG!`, 'success');
       };
 
       function enhanceTestAnalysisUI(record) {
@@ -33845,6 +34286,187 @@ FORMAT RULES:
       };
 
       // =====================================================================
+      // =====================================================================
+      // 11. v3.3 INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK (Practice View)
+      // =====================================================================
+      function attachInlineEdgeCropperToImg(imgEl) {
+        if (!imgEl || imgEl.dataset.fpIcropWired === '1') return;
+        if (imgEl.closest('.fp-icrop-wrap') || imgEl.id === 'lightbox-img' || imgEl.id === 'fp-nudge-preview-img') return;
+        const src = imgEl.getAttribute('src') || '';
+        if (!src.startsWith('data:image')) return;
+        imgEl.dataset.fpIcropWired = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'fp-icrop-wrap';
+        imgEl.parentNode.insertBefore(wrap, imgEl);
+        wrap.appendChild(imgEl);
+
+        const origSrc = src;
+        let zoomPct = 100;
+        let trim = { top: 0, bottom: 0, left: 0, right: 0 };
+
+        const dock = document.createElement('div');
+        dock.className = 'fp-icrop-dock';
+        dock.innerHTML = `
+          <button type="button" class="fp-icrop-btn" data-act="crop" title="Toggle 4-edge drag crop handles">Crop</button>
+          <button type="button" class="fp-icrop-btn" data-act="invert" title="Toggle Night Invert for this image">Invert</button>
+          <button type="button" class="fp-icrop-btn" data-act="zout" title="Zoom out">−</button>
+          <span class="px-1 text-[10px] text-slate-300" data-zlabel>100%</span>
+          <button type="button" class="fp-icrop-btn" data-act="zin" title="Zoom in">+</button>
+          <button type="button" class="fp-icrop-btn" data-act="reset" title="Reset crop & zoom">Reset</button>
+        `;
+        wrap.appendChild(dock);
+
+        ['top', 'bottom', 'left', 'right'].forEach((edge) => {
+          const handle = document.createElement('div');
+          handle.className = 'fp-icrop-edge';
+          handle.dataset.edge = edge;
+          handle.title = `Drag ${edge} edge to adjust crop`;
+          wrap.appendChild(handle);
+
+          handle.addEventListener('pointerdown', async (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            handle.setPointerCapture?.(ev.pointerId);
+            const startX = ev.clientX;
+            const startY = ev.clientY;
+            const rect = imgEl.getBoundingClientRect();
+            const startTrim = { ...trim };
+
+            // Try to locate matching question object in state.questions for persistence + PDF outward expansion
+            const qObj = (typeof state !== 'undefined' && Array.isArray(state.questions))
+              ? state.questions.find((q) => q && (q.imageDataUrl === imgEl.src || q.imageDataUrl === origSrc))
+              : null;
+
+            const onMove = (mv) => {
+              const dx = mv.clientX - startX;
+              const dy = mv.clientY - startY;
+              const maxX = Math.max(20, rect.width * 0.42);
+              const maxY = Math.max(20, rect.height * 0.42);
+              if (edge === 'top') trim.top = Math.max(0, Math.min(maxY, startTrim.top + dy));
+              if (edge === 'bottom') trim.bottom = Math.max(0, Math.min(maxY, startTrim.bottom - dy));
+              if (edge === 'left') trim.left = Math.max(0, Math.min(maxX, startTrim.left + dx));
+              if (edge === 'right') trim.right = Math.max(0, Math.min(maxX, startTrim.right - dx));
+              imgEl.style.clipPath = `inset(${Math.round(trim.top)}px ${Math.round(trim.right)}px ${Math.round(trim.bottom)}px ${Math.round(trim.left)}px)`;
+            };
+
+            const onUp = async (upEv) => {
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onUp);
+
+              // If user dragged outward past 0 and source PDF is loaded, expand outward from PDF page!
+              const dyOut = edge === 'top' ? (startY - upEv.clientY) : (edge === 'bottom' ? (upEv.clientY - startY) : 0);
+              const dxOut = edge === 'left' ? (startX - upEv.clientX) : (edge === 'right' ? (upEv.clientX - startX) : 0);
+              const draggedOutward = (dyOut > 12 || dxOut > 12);
+
+              if (draggedOutward && qObj && qObj.cropNorm && (state?.docs?.questions?.pdfDoc)) {
+                try {
+                  const pdfDoc = state.docs.questions.pdfDoc;
+                  const pNo = Math.min(Math.max(1, Number(qObj.pageNum || qObj.sourcePage || 1)), pdfDoc.numPages);
+                  const pg = await pdfDoc.getPage(pNo);
+                  const vp = pg.getViewport({ scale: 2.0 });
+                  const fullC = document.createElement('canvas');
+                  fullC.width = vp.width;
+                  fullC.height = vp.height;
+                  await pg.render({ canvasContext: fullC.getContext('2d'), viewport: vp }).promise;
+                  const b = { ...qObj.cropNorm };
+                  const dNormY = dyOut / Math.max(200, vp.height);
+                  const dNormX = dxOut / Math.max(200, vp.width);
+                  if (edge === 'top') { const ny = Math.max(0, b.y - dNormY); b.h += (b.y - ny); b.y = ny; }
+                  if (edge === 'bottom') { b.h = Math.min(1 - b.y, b.h + dNormY); }
+                  if (edge === 'left') { const nx = Math.max(0, b.x - dNormX); b.w += (b.x - nx); b.x = nx; }
+                  if (edge === 'right') { b.w = Math.min(1 - b.x, b.w + dNormX); }
+                  const outC = document.createElement('canvas');
+                  outC.width = Math.max(40, Math.round(b.w * vp.width));
+                  outC.height = Math.max(40, Math.round(b.h * vp.height));
+                  outC.getContext('2d').drawImage(fullC, Math.round(b.x * vp.width), Math.round(b.y * vp.height), outC.width, outC.height, 0, 0, outC.width, outC.height);
+                  const expandedUrl = outC.toDataURL('image/jpeg', 0.9);
+                  imgEl.src = expandedUrl;
+                  imgEl.style.clipPath = '';
+                  trim = { top: 0, bottom: 0, left: 0, right: 0 };
+                  qObj.imageDataUrl = expandedUrl;
+                  qObj.cropNorm = b;
+                  if (typeof idbPut === 'function' && qObj.id) await idbPut('questions', qObj);
+                  if (typeof showToast === 'function') showToast('Expanded crop from source PDF & saved!', 'success');
+                  return;
+                } catch {}
+              }
+
+              // Otherwise bake inward trim cleanly into the image & persist to IndexedDB
+              if (trim.top > 1 || trim.bottom > 1 || trim.left > 1 || trim.right > 1) {
+                try {
+                  const scaleX = (imgEl.naturalWidth || rect.width) / Math.max(1, rect.width);
+                  const scaleY = (imgEl.naturalHeight || rect.height) / Math.max(1, rect.height);
+                  const sx = Math.round(trim.left * scaleX);
+                  const sy = Math.round(trim.top * scaleY);
+                  const sw = Math.max(24, Math.round((rect.width - trim.left - trim.right) * scaleX));
+                  const sh = Math.max(24, Math.round((rect.height - trim.top - trim.bottom) * scaleY));
+                  const c = document.createElement('canvas');
+                  c.width = sw; c.height = sh;
+                  c.getContext('2d').drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
+                  const trimmedUrl = c.toDataURL('image/jpeg', 0.92);
+                  imgEl.src = trimmedUrl;
+                  imgEl.style.clipPath = '';
+                  trim = { top: 0, bottom: 0, left: 0, right: 0 };
+                  if (qObj) {
+                    qObj.imageDataUrl = trimmedUrl;
+                    if (typeof idbPut === 'function' && qObj.id) await idbPut('questions', qObj);
+                  }
+                  if (typeof showToast === 'function') showToast('Trimmed & saved question crop!', 'success');
+                } catch {}
+              }
+            };
+
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+          });
+        });
+
+        dock.addEventListener('click', async (ev) => {
+          const btn = ev.target.closest('[data-act]');
+          if (!btn) return;
+          ev.stopPropagation();
+          const act = btn.dataset.act;
+          const zLab = dock.querySelector('[data-zlabel]');
+          if (act === 'crop') {
+            const on = wrap.classList.toggle('fp-icrop-active');
+            btn.classList.toggle('active', on);
+          } else if (act === 'invert') {
+            const on = imgEl.classList.toggle('fp-per-img-invert');
+            btn.classList.toggle('active', on);
+          } else if (act === 'zin') {
+            zoomPct = Math.min(180, zoomPct + 15);
+            imgEl.style.width = `${zoomPct}%`;
+            imgEl.style.maxWidth = zoomPct > 100 ? 'none' : '100%';
+            if (zLab) zLab.textContent = `${zoomPct}%`;
+          } else if (act === 'zout') {
+            zoomPct = Math.max(60, zoomPct - 15);
+            imgEl.style.width = `${zoomPct}%`;
+            imgEl.style.maxWidth = zoomPct > 100 ? 'none' : '100%';
+            if (zLab) zLab.textContent = `${zoomPct}%`;
+          } else if (act === 'reset') {
+            zoomPct = 100;
+            trim = { top: 0, bottom: 0, left: 0, right: 0 };
+            imgEl.src = origSrc;
+            imgEl.style.clipPath = '';
+            imgEl.style.width = '';
+            imgEl.style.maxWidth = '';
+            imgEl.classList.remove('fp-per-img-invert');
+            wrap.classList.remove('fp-icrop-active');
+            dock.querySelectorAll('.fp-icrop-btn.active').forEach((b) => b.classList.remove('active'));
+            if (zLab) zLab.textContent = '100%';
+            if (typeof showToast === 'function') showToast('Reset question crop & zoom.', 'info');
+          }
+        });
+      }
+
+      const inlineCropObserver = new MutationObserver(() => {
+        document.querySelectorAll('#practice-container img, #cbt-result-view img').forEach(attachInlineEdgeCropperToImg);
+      });
+      inlineCropObserver.observe(document.body, { childList: true, subtree: true });
+
       // BOOTSTRAP v3.2 MODULE
       // =====================================================================
       window.addEventListener('online', updateNetworkPill);

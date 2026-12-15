@@ -87,7 +87,7 @@ test('Main app HTML inline <script> blocks compile cleanly with zero syntax erro
 
 test('App version bumped to v3.2.x and offline profile + gap-recovery hooks are wired', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
-  assert.match(html, /v3\.2\.\d+/, 'Expected v3.2.x version tag');
+  assert.match(html, /v3\.[23]\.\d+/, 'Expected v3.2.x or v3.3.x version tag');
   assert.ok(!html.includes('v3.1.10'), 'Found leftover v3.1.10 reference');
   assert.ok(html.includes('application/ld+json'), 'Expected JSON-LD structured data');
   assert.ok(html.includes('rel="canonical"'), 'Expected canonical link tag');
@@ -176,6 +176,45 @@ test('Pooled Answer Key header matches GUIDED REVISION # 07 and GR # 07', () => 
   const m2 = 'GR # 07 (Conic section)'.match(raceHdrLineRe);
   assert.ok(m1 && m1[2] === '7');
   assert.ok(m2 && m2[2] === '7');
+});
+
+test('RCT # 1E-2/5 matches RCT # 01 and excludes RCT # 01 to 14 range footer', () => {
+  const re = /\b(RACE|DPP|GRP|RCT|GUIDED\s*REVISION)\s*(?:#|No\.?|[-–—:])?\s*(\d{1,3})(?=(?:\b|E-\d))(?!\s*(?:to|-)\s*\d)/i;
+  const m1 = 'INORGANIC CHEMISTRY/ RCT # 1E-2/5'.match(re);
+  const m2 = 'IOC / RCT # 01 to 14 E-1/4'.match(re);
+  assert.ok(m1 && m1[1].toUpperCase() === 'RCT' && m1[2] === '1');
+  assert.equal(m2, null);
+});
+
+test('ExamGOAL cover line "Answer key at the end" is ignored & compact keys "84.8 85.2000 95.15 or 75" parse', () => {
+  const tocGuard = /\b(?:at\s+the\s+end|is\s+on\s+the|on\s+the\s+last|given\s+at|inside\s+this\s+pdf)\b/i;
+  assert.equal(tocGuard.test('Answer key at the end'), true);
+  assert.equal(tocGuard.test('Answer Key'), false);
+  const body = '1.A 2.B 3.4.50 4.2000 5.15 or 75';
+  const mkRe = /(?:^|\s|(?<=\))|(?<=[A-Za-z]))\*?(\d{1,3})(?:\.(?=\s|$|\(|[A-D]|-?\d|Scan\s*QR)|\s+(?=(?:Ans\.?\s*)?\([A-D0-9]))/gi;
+  const markers = [];
+  let mm;
+  while ((mm = mkRe.exec(body)) !== null) {
+    const qn = parseInt(mm[1], 10);
+    const exp = markers.length === 0 ? 1 : markers[markers.length - 1].qNum + 1;
+    const nextChar = body[mm.index + mm[0].length] || '';
+    const isNoSpaceDigit = mm[0].endsWith('.') && /[-\d]/.test(nextChar);
+    if (markers.length === 0 ? qn === 1 : (isNoSpaceDigit ? qn === exp : (qn >= exp && qn <= exp + 2))) {
+      markers.push({ qNum: qn, start: mm.index, end: mm.index + mm[0].length });
+    }
+  }
+  assert.deepEqual(markers.map((m) => m.qNum), [1, 2, 3, 4, 5]);
+  const vals = markers.map((m, i) => body.slice(m.end, i + 1 < markers.length ? markers[i + 1].start : body.length).trim());
+  assert.deepEqual(vals, ['A', 'B', '4.50', '2000', '15 or 75']);
+});
+
+test('v3.3.0 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('"@type": "WebSite"'), 'Expected WebSite JSON-LD for ForgePrep site name');
+  assert.ok(html.includes('https://forgeprep.vercel.app/forgeprep-icon-512.png'), 'Expected crawlable HTTPS favicon link');
+  assert.ok(html.includes('OFFICIAL SCORECARD'), 'Expected 3-theme Shareable Scorecard PNG renderer');
+  assert.ok(html.includes('attachInlineEdgeCropperToImg'), 'Expected inline 4-edge drag cropper in Practice View');
+  assert.ok(html.includes('profileSkipPageRes'), 'Expected declarative skipPagePatterns knob');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);

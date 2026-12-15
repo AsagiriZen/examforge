@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T19:05:49.910Z",
+  "updatedAt": "2026-12-14T00:00:00Z",
   "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
   "profiles": [
     {
@@ -137,66 +137,6 @@
         "supportsNumericalRanges": true,
         "skipWatermarkPatterns": [
           "ALLEN\\s+CAREER\\s+INSTITUTE"
-        ]
-      }
-    },
-    {
-      "id": "vector-3d-matrix-match-custom",
-      "name": "Vector 3D Matrix Match Custom Profile",
-      "match": {
-        "filenamePatterns": [
-          "vector.*3d",
-          "gr.*vector",
-          "cleaned\\.pdf"
-        ],
-        "textPatterns": [
-          "Matrix",
-          "Column-I",
-          "Column-II"
-        ]
-      },
-      "layout": {
-        "columns": 2,
-        "headerCropRatio": 0.08,
-        "footerCropRatio": 0.08,
-        "questionAnchorPattern": "^(Q\\.?\\d+|\\d+\\.)",
-        "maxStartXRatio": 0.35,
-        "answerKeyMode": "universal_fallback",
-        "supportsAsteriskMultiCorrect": true,
-        "supportsNumericalRanges": false,
-        "skipWatermarkPatterns": [
-          "CONFIDENTIAL",
-          "RACE"
-        ]
-      }
-    },
-    {
-      "id": "examgoal-pyq-single-col-standard-key",
-      "name": "ExamGOAL PYQ PDF with Standard Answer Key Table",
-      "match": {
-        "filenamePatterns": [
-          "motion.*plane",
-          "previous.*year.*questions",
-          "examgoal",
-          "pyq.*pdf"
-        ],
-        "textPatterns": [
-          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F",
-          "MCQ\\s*\\(Single\\s*Correct\\s*Answer\\)",
-          "Answer\\s*Key\\s*MCQ"
-        ]
-      },
-      "layout": {
-        "columns": 1,
-        "headerCropRatio": 0.12,
-        "footerCropRatio": 0.08,
-        "questionAnchorPattern": "Q\\d+\\.",
-        "maxStartXRatio": 0.35,
-        "answerKeyMode": "standard_table",
-        "supportsAsteriskMultiCorrect": false,
-        "supportsNumericalRanges": false,
-        "skipWatermarkPatterns": [
-          "Exam\\s*GOAL\\s*P\\s*Y\\s*Q\\s*P\\s*D\\s*F"
         ]
       }
     }
