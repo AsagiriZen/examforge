@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-14T00:00:00Z",
+  "updatedAt": "2026-12-17T04:15:00Z",
   "description": "Declarative JSON-only PDF layout profiles for ForgePrep. No executable JavaScript allowed.",
   "profiles": [
     {
@@ -137,6 +137,131 @@
         "supportsNumericalRanges": true,
         "skipWatermarkPatterns": [
           "ALLEN\\s+CAREER\\s+INSTITUTE"
+        ]
+      }
+    },
+    {
+      "id": "allen-rct-booklet",
+      "name": "Allen Revision Class Test (RCT) Booklet",
+      "match": {
+        "filenamePatterns": [
+          "rct[\\s_-]*\\d+",
+          "revision[\\s_-]*class[\\s_-]*test"
+        ],
+        "textPatterns": [
+          "REVISION\\s+CLASS\\s+TEST",
+          "RCT\\s*#\\s*\\d+"
+        ]
+      },
+      "layout": {
+        "columns": 1,
+        "headerCropRatio": 0.1,
+        "footerCropRatio": 0.06,
+        "questionAnchorPattern": "^(\\d{1,2})\\s*\\.",
+        "answerKeyMode": "standard_table",
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "REVISION\\s+CLASS\\s+TEST",
+          "ENTHUSE\\+LEADER\\s+COURSE",
+          "ALLEN\\s+CAREER\\s+INSTITUTE"
+        ]
+      }
+    },
+    {
+      "id": "eduniti-hcv-2col",
+      "name": "Eduniti Selected HCV Questions (2-Col Image Body + Handwritten Key)",
+      "match": {
+        "filenamePatterns": [
+          "selected.*hcv",
+          "hcv.*selected"
+        ],
+        "textPatterns": [
+          "SELECTED\\s+HCV\\s+QUESTIONS"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.075,
+        "footerCropRatio": 0.085,
+        "questionAnchorPattern": "^(\\d{1,3})\\s*\\.",
+        "answerKeyMode": "universal_fallback",
+        "edunitiImageBodyMode": true,
+        "edunitiHcvBook": true,
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipWatermarkPatterns": [
+          "YouTube\\s+Channel\\s*-\\s*EDUNITI",
+          "Mohit\\s+Goenka",
+          "CLICK\\s+FOR\\s+SOLUTION",
+          "CLICK\\s+FOR\\s+EDUNITI",
+          "To\\s+access\\s+free\\s+material"
+        ]
+      }
+    },
+    {
+      "id": "eduniti-graph-slides-16x9",
+      "name": "Eduniti Top 100 Graphical Questions (16:9 Dark Lecture Slides)",
+      "match": {
+        "filenamePatterns": [
+          "top\\s*100\\s*graph",
+          "graphical\\s*questions",
+          "challenge\\s*13"
+        ],
+        "textPatterns": [
+          "TOP\\s+100\\s+GRAPH\\s+QUESTIONS"
+        ]
+      },
+      "layout": {
+        "columns": 1,
+        "headerCropRatio": 0.055,
+        "footerCropRatio": 0.085,
+        "questionAnchorPattern": "^(\\d{1,3})\\s*\\.",
+        "answerKeyMode": "universal_fallback",
+        "edunitiDarkSlideMode": true,
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipPagePatterns": [
+          "TOP\\s+100\\s+GRAPH\\s+QUESTIONS"
+        ]
+      }
+    },
+    {
+      "id": "eduniti-challenge-2col",
+      "name": "Eduniti Challenge PYQs / Rank Booster / Circuits / Experiments (2-Col Image Body)",
+      "match": {
+        "filenamePatterns": [
+          "challenge\\s*\\d+.*(?:pyq|jee|physics|rank\\s*booster|circuit|experiment|theoretical)",
+          "eduniti.*(?:pyq|physics|experiment|circuit|booster)"
+        ],
+        "textPatterns": [
+          "Mohit\\s+Goenka\\s*\\|\\s*Founder\\s+of\\s+Eduniti",
+          "RANK\\s+BOOSTER\\s+SERIES",
+          "30\\s+REPEATED\\s+QUESTIONS\\s*[\u2013\\-]\\s*EXPERIMENTS"
+        ]
+      },
+      "layout": {
+        "columns": 2,
+        "headerCropRatio": 0.075,
+        "footerCropRatio": 0.085,
+        "questionAnchorPattern": "^(\\d{1,3})\\s*\\.",
+        "answerKeyMode": "vertical_column_pairs",
+        "edunitiImageBodyMode": true,
+        "supportsAsteriskMultiCorrect": false,
+        "supportsNumericalRanges": true,
+        "skipPagePatterns": [
+          "\\bFILL\\s+YOUR\\s+ANSWER\\b",
+          "^\\s*INTRODUCTION\\b",
+          "To\\s+Join\\s+Mohit\\s+Sir.{0,20}Full\\s+Physics\\s+Batch"
+        ],
+        "skipWatermarkPatterns": [
+          "YouTube\\s+Channel\\s*-\\s*EDUNITI",
+          "Mohit\\s+Goenka",
+          "Video\\s+Solution\\s+Link",
+          "CLICK\\s+FOR\\s+SOLUTION",
+          "SOLUTION\\s+CLICK",
+          "LEARN\\s+LIKE\\s+NEVER\\s+BEFORE",
+          "^INDEX$"
         ]
       }
     }
