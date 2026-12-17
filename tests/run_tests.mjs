@@ -208,7 +208,7 @@ test('ExamGOAL cover line "Answer key at the end" is ignored & compact keys "84.
   assert.deepEqual(vals, ['A', 'B', '4.50', '2000', '15 or 75']);
 });
 
-test('v3.3.41 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
+test('v3.3.42 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard & inline cropper present', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('"@type": "WebSite"'), 'Expected WebSite JSON-LD for ForgePrep site name');
   assert.ok(html.includes('https://forgeprep.vercel.app/forgeprep-icon-512.png'), 'Expected crawlable HTTPS favicon link');
@@ -217,7 +217,7 @@ test('v3.3.41 Google Search WebSite JSON-LD, static favicon, 3-theme scorecard &
   assert.ok(html.includes('profileSkipPageRes'), 'Expected declarative skipPagePatterns knob');
 });
 
-test('v3.3.41 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
+test('v3.3.42 zero-flash pre-paint restores accent & collapsed sidebar and defers heavy libs', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("localStorage.getItem('examforge_accent')"), 'Pre-paint script must restore examforge_accent');
   assert.ok(html.includes('fp-sidebar-init-collapsed'), 'Pre-paint CSS/JS must lock collapsed sidebar before first paint');
@@ -225,7 +225,7 @@ test('v3.3.41 zero-flash pre-paint restores accent & collapsed sidebar and defer
   assert.ok(html.includes('<script defer src="https://cdn.jsdelivr.net/npm/chart.js@'), 'chart.js should be deferred');
 });
 
-test('v3.3.41 eye-saver dark parity, invert XOR override, always-on handles & IndexedDB PDF crop expansion', () => {
+test('v3.3.42 eye-saver dark parity, invert XOR override, always-on handles & IndexedDB PDF crop expansion', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('fp-per-img-uninvert'), 'Invert button must support un-inverting when Eye-Saver is ON');
   assert.ok(html.includes('invert(0.95) hue-rotate(180deg) contrast(1.08)'), 'Eye-Saver and Invert must share deep dark filter');
@@ -233,7 +233,7 @@ test('v3.3.41 eye-saver dark parity, invert XOR override, always-on handles & In
   assert.ok(!html.includes('data-act="crop"'), 'Edge handles should be always available without a Crop toggle button');
 });
 
-test('v3.3.41 mobile responsiveness guardrails (overflow clip, wrapping toolbars, touch crop dock)', () => {
+test('v3.3.42 mobile responsiveness guardrails (overflow clip, wrapping toolbars, touch crop dock)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('overflow-x: clip;'), 'Global horizontal overflow guard must be present');
   assert.ok(html.includes('.fp-icrop-wrap.fp-icrop-touch-reveal .fp-icrop-dock'), 'Crop dock must reveal on mobile touch');
@@ -241,7 +241,7 @@ test('v3.3.41 mobile responsiveness guardrails (overflow clip, wrapping toolbars
   assert.ok(html.includes('inline-block max-w-full overflow-x-auto border border-slate-300'), 'Matrix match grid must scroll horizontally on narrow phones');
 });
 
-test('v3.3.41 Tests Hub .forgeprep importer + reload persistence for Practice Qs & Test Scorecards', () => {
+test('v3.3.42 Tests Hub .forgeprep importer + reload persistence for Practice Qs & Test Scorecards', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('id="tests-import-pack-btn"'), 'Tests Hub must have Import .forgeprep button');
   assert.ok(html.includes('window.importForgePrepTestPack'), 'Shared .forgeprep importer must create a Saved Test');
@@ -249,14 +249,14 @@ test('v3.3.41 Tests Hub .forgeprep importer + reload persistence for Practice Qs
   assert.ok(html.includes('forgeprep_active_result_id'), 'Active test scorecard must persist across reload');
 });
 
-test('v3.3.41 9-palette Theme × Accent scorecards, prominent domain pills & exact forgeprep-icon Path2D', () => {
+test('v3.3.42 9-palette Theme × Accent scorecards, prominent domain pills & exact forgeprep-icon Path2D', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const ACCENT_TOKENS = {'), 'Expected 9-variant Theme x Accent scorecard palettes');
   assert.ok(html.includes('Free Offline JEE CBT'), 'Expected centered bottom domain CTA pill');
   assert.ok(html.includes('M60 19 L67 19 L74 71 L67 71 Z'), 'Expected exact upright hammer-beside-anvil Path2D icon');
 });
 
-test('v3.3.41 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, Batch Queue)', () => {
+test('v3.3.42 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, Batch Queue)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(/id="pdf-file-input"[^>]*multiple/.test(html), 'pdf-file-input must allow multiple file selection');
   assert.ok(/id="pdf-folder-input"[^>]*webkitdirectory/.test(html), 'pdf-folder-input must support webkitdirectory folder selection');
@@ -264,7 +264,7 @@ test('v3.3.41 PDF2CBT multi-file selection + folder picker (toolbar, dropzone, B
   assert.ok(html.includes('id="trigger-folder-btn"'), 'Dropzone empty state must include Choose Folder button');
 });
 
-test('v3.3.41 Batch Queue & AI Auto segregate Practice Bank questions into exercises (O-1, S-1, JM, etc.)', () => {
+test('v3.3.42 Batch Queue & AI Auto segregate Practice Bank questions into exercises (O-1, S-1, JM, etc.)', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.resolveExerciseLabelForBank = function'), 'Missing shared resolveExerciseLabelForBank helper');
   assert.ok(html.includes('exercise: resolvedEx,'), 'saveStagedDirectlyFromQueue must assign resolvedEx instead of empty string');
@@ -272,7 +272,7 @@ test('v3.3.41 Batch Queue & AI Auto segregate Practice Bank questions into exerc
   assert.ok(!html.includes("exercise: defs.exercise || (/^(?:O-\\d+"), 'AI Auto must prioritize detected section exercise over default defs.exercise');
 });
 
-test('v3.3.41 Gemini rate-limit cooldown + circuit breaker + attached solution image reading in AI Fix', () => {
+test('v3.3.42 Gemini rate-limit cooldown + circuit breaker + attached solution image reading in AI Fix', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('state._modelCooldownUntil'), 'Missing per-model rate-limit cooldown map');
   assert.ok(html.includes('consecutiveQuotaFails >= 2'), 'Missing quota circuit breaker in solveMissingAnswerKeysOnlyWithAi');
@@ -280,14 +280,14 @@ test('v3.3.41 Gemini rate-limit cooldown + circuit breaker + attached solution i
   assert.ok(html.includes('extractGeminiResponseText(data)'), 'AI key solver must skip thought parts via extractGeminiResponseText');
 });
 
-test('v3.3.41 AI Fix prevents duplicate question inflation & skips fake Q# gaps on multi-PDF Batch Faults', () => {
+test('v3.3.42 AI Fix prevents duplicate question inflation & skips fake Q# gaps on multi-PDF Batch Faults', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const isBatchFaultView = distinctPdfs.size > 1'), 'auditStagedIssues must detect multi-PDF Batch Fault view');
   assert.ok(html.includes('const isSurgicalRepairPass = Array.isArray(overridePages)'), 'Surgical AI repair must dedupe by (pageNum, origQNum) regardless of section label');
   assert.ok(html.includes('if (batchGroups.size === 1 && itemsWithoutAttachedSol.length > 0)'), 'Multi-PDF Batch Faults must go straight to direct key solving instead of re-scanning 16 PDFs');
 });
 
-test('v3.3.41 Eduniti layouts (2-col image-body, HCV, 16:9 dark slides), Batch auto-book & Dual-Axis Books filter', () => {
+test('v3.3.42 Eduniti layouts (2-col image-body, HCV, 16:9 dark slides), Batch auto-book & Dual-Axis Books filter', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.detectEdunitiMeta = function'), 'Missing detectEdunitiMeta helper');
   assert.ok(html.includes('window.parseEdunitiIndexFromDoc = async function'), 'Missing parseEdunitiIndexFromDoc helper');
@@ -298,7 +298,7 @@ test('v3.3.41 Eduniti layouts (2-col image-body, HCV, 16:9 dark slides), Batch a
 });
 
 
-test('v3.3.41 Allen Kota Modules: multi-chapter .p65 margin detection, section-scoped keys, watermark strip & AK variants', () => {
+test('v3.3.42 Allen Kota Modules: multi-chapter .p65 margin detection, section-scoped keys, watermark strip & AK variants', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.detectAllenMarginChapter = function'), 'Missing detectAllenMarginChapter helper');
   assert.ok(html.includes("currentSectionName = 'DO-YOURSELF'"), 'Missing Do yourself AK isolation');
@@ -312,7 +312,7 @@ test('v3.3.41 Allen Kota Modules: multi-chapter .p65 margin detection, section-s
 });
 
 
-test('v3.3.41 Vector-outlined PDFs auto-route to AI Scan + multi-chapter AI categorization + Allen-only chapters', () => {
+test('v3.3.42 Vector-outlined PDFs auto-route to AI Scan + multi-chapter AI categorization + Allen-only chapters', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const isHugeScannedPdf = isScannedImageOnly && qPageCountNow > 450'), 'Batch Queue must route up to 450p vector-outlined PDFs to AI Scan instead of skipping');
   assert.ok(html.includes('hasInlineAnswerKey: { type: \'BOOLEAN\' }'), 'AI Vision schema must detect inline Answer Keys on question pages');
@@ -326,7 +326,7 @@ test('v3.3.41 Vector-outlined PDFs auto-route to AI Scan + multi-chapter AI cate
 });
 
 
-test('v3.3.41 Chemistry Consolidates: dedicated book, Block-N Dual-Axis, independent chapter auto-segregation, inline Ans/Sol split & mixed-PDF hybrid routing', () => {
+test('v3.3.42 Chemistry Consolidates: dedicated book, Block-N Dual-Axis, independent chapter auto-segregation, inline Ans/Sol split & mixed-PDF hybrid routing', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.detectChemConsolidateMeta = function'), 'Missing detectChemConsolidateMeta helper');
   assert.ok(html.includes('window.parseConsolidateBlockHeader = function'), 'Missing parseConsolidateBlockHeader helper');
@@ -340,7 +340,7 @@ test('v3.3.41 Chemistry Consolidates: dedicated book, Block-N Dual-Axis, indepen
 });
 
 
-test('v3.3.41 Allen Kota module error fixes: no S1/S2/L1/E0 section hijack, no false 2-col flip, wide EXERCISE-S tolerance & SECTION-I->O-1 fallback', () => {
+test('v3.3.42 Allen Kota module error fixes: no S1/S2/L1/E0 section hijack, no false 2-col flip, wide EXERCISE-S tolerance & SECTION-I->O-1 fallback', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("if (/^SELECTED\\s+PROBLEMS\\s+FROM\\s+JEE[\\s-]*MAINS?/i.test(str)) return 'EXERCISE-JM';"), 'Must normalize SELECTED PROBLEMS FROM JEE-MAINS ONLINE PAPERS to EXERCISE-JM');
   assert.ok(html.includes('const isAllenSingleColPage ='), 'autoDetectedTwoColEnglish must guard against flipping 1-column Allen modules');
@@ -350,27 +350,27 @@ test('v3.3.41 Allen Kota module error fixes: no S1/S2/L1/E0 section hijack, no f
 });
 
 
-test('v3.3.41 Chemistry Consolidates AI Vision fixes: no 1-char vector page skip, required inlineAnswer/solutionBox_2d, zero-overlap crop clamp & 250-Q key fallback', () => {
+test('v3.3.42 Chemistry Consolidates AI Vision fixes: no 1-char vector page skip, required inlineAnswer/solutionBox_2d, zero-overlap crop clamp & 250-Q key fallback', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('if (rawTxt.length >= 25 && txt.length < 25) return true;'), 'isSkippableNonQuestionPage must NOT skip 1-char vector-outlined pages');
   assert.ok(html.includes('if (!aiChemConsMeta && await isSkippableNonQuestionPage(qSlot, pNum))'), 'Chemistry Consolidates must bypass isSkippableNonQuestionPage');
   assert.ok(html.includes("'inlineAnswer', 'solutionBox_2d', 'blockNum', 'consolidateChapter'"), 'questionSchema must require inlineAnswer, solutionBox_2d, blockNum & consolidateChapter for Consolidates');
   assert.ok(html.includes('q._normRect.b = Math.max(q._normRect.t + 0.035, sRect.t - 0.004)'), 'Question crop must clamp strictly above solutionBox_2d to prevent Ans. spoilers');
   assert.ok(html.includes('if (unkeyed.length > 0 && unkeyed.length <= 250)'), 'Unkeyed fallback cap must be raised to 250');
-  assert.ok(html.includes('const BATCH_SIZE = 8;') && html.includes('batchAnsSchema'), 'v3.3.41 8-question batched AI key solver must be present');
-  assert.ok(html.includes('function refineAiCropsWithInkSnap('), 'v3.3.41 pixel-projection ink crop refiner must be present');
-  assert.ok(html.includes('const autoContinuation = Boolean('), 'v3.3.41 deterministic cross-page continuation stitching must be present');
-  assert.ok(html.includes('GAP RECOVERY: A previous scan missed question number(s)'), 'v3.3.41 targeted Consolidate gap recovery must be present');
-  assert.ok(html.includes("paragraphRange: { type: 'STRING' }") && html.includes("isParagraphOnly: { type: 'BOOLEAN' }"), 'v3.3.41 cross-page paragraph range & paragraph-only carry-over must be present');
-  assert.ok(html.includes('folderIds: targetBookFolderId') && html.includes('bookOnly: Boolean(targetBookFolderId'), 'v3.3.41 Save-as-Book must write plural folderIds[] & bookOnly');
-  assert.ok(html.includes('const isDedicatedBookQ = (q) =>'), 'v3.3.41 Subjects tab must keep dedicated Book questions inside Books & Folders');
+  assert.ok(html.includes('const BATCH_SIZE = 8;') && html.includes('batchAnsSchema'), 'v3.3.42 8-question batched AI key solver must be present');
+  assert.ok(html.includes('function refineAiCropsWithInkSnap('), 'v3.3.42 pixel-projection ink crop refiner must be present');
+  assert.ok(html.includes('const autoContinuation = Boolean('), 'v3.3.42 deterministic cross-page continuation stitching must be present');
+  assert.ok(html.includes('GAP RECOVERY: A previous scan missed question number(s)'), 'v3.3.42 targeted Consolidate gap recovery must be present');
+  assert.ok(html.includes("paragraphRange: { type: 'STRING' }") && html.includes("isParagraphOnly: { type: 'BOOLEAN' }"), 'v3.3.42 cross-page paragraph range & paragraph-only carry-over must be present');
+  assert.ok(html.includes('folderIds: targetBookFolderId') && html.includes('bookOnly: Boolean(targetBookFolderId'), 'v3.3.42 Save-as-Book must write plural folderIds[] & bookOnly');
+  assert.ok(html.includes('const isDedicatedBookQ = (q) =>'), 'v3.3.42 Subjects tab must keep dedicated Book questions inside Books & Folders');
   assert.ok(!html.includes('\x08'), 'pdf_to_cbt.html must contain zero literal backspace characters in regexes');
-  assert.ok(html.includes('if (edunitiIndexData && pNum <= edunitiIndexData.indexPage) continue;'), 'v3.3.41 Eduniti parser must skip cover + index pages');
-  assert.ok(html.includes('folderIds: autoBookFolderId ? [autoBookFolderId] : []'), 'v3.3.41 Batch Queue must write plural folderIds[] for Books');
-  assert.ok(html.includes('const isSelectedNonContigPdf = Boolean('), 'v3.3.41 auditStagedIssues must skip fake Q# gap re-crops on Eduniti/HCV selected PDFs');
+  assert.ok(html.includes('if (edunitiIndexData && pNum <= edunitiIndexData.indexPage) continue;'), 'v3.3.42 Eduniti parser must skip cover + index pages');
+  assert.ok(html.includes('folderIds: autoBookFolderId ? [autoBookFolderId] : []'), 'v3.3.42 Batch Queue must write plural folderIds[] for Books');
+  assert.ok(html.includes('const isSelectedNonContigPdf = Boolean('), 'v3.3.42 auditStagedIssues must skip fake Q# gap re-crops on Eduniti/HCV selected PDFs');
 });
 
-test('v3.3.41: Exact PDF.js embedded-image box extractor wired & broken darkPx Col-2 expansion removed', () => {
+test('v3.3.42: Exact PDF.js embedded-image box extractor wired & broken darkPx Col-2 expansion removed', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('window.extractEmbeddedImageBoxes = async function extractEmbeddedImageBoxes'), 'extractEmbeddedImageBoxes helper must exist');
   assert.ok(html.includes('OPS.paintImageXObject'), 'Must read OPS.paintImageXObject from PDF.js operator list');
@@ -380,7 +380,7 @@ test('v3.3.41: Exact PDF.js embedded-image box extractor wired & broken darkPx C
   assert.ok(html.includes('const isSamePageNextCol = numCols === 2 && col === colBounds[1]'), 'Same-page Col-1 -> Col-2 continuation stitching must run in Question Mode too');
 });
 
-test('v3.3.41: Trailing Eduniti Answer Key parser handles bare numeric answers (4. 4, 8. 150) and per-chapter Q# resets', () => {
+test('v3.3.42: Trailing Eduniti Answer Key parser handles bare numeric answers (4. 4, 8. 150) and per-chapter Q# resets', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const simpleKeyPairLines = lineTexts.filter'), 'findAnswerKeyPagesInDoc must detect vertical/2-col simple key pair pages');
   assert.ok(html.includes('if (qNum === 1 && lastFbQNum >= 3) fbBlockIdx++;'), 'Universal fallback must increment fbBlockIdx on per-chapter Q# resets');
@@ -392,7 +392,7 @@ test('v3.3.41: Trailing Eduniti Answer Key parser handles bare numeric answers (
   assert.deepStrictEqual(got, [[1, 'c'], [2, 'd'], [4, '4'], [8, '150'], [13, 'B'], [19, '32'], [20, '2']]);
 });
 
-test('v3.3.41: Auto-restore missing Book folders, force Books to Bank in Batch Queue & block Circle/Physics hijack', () => {
+test('v3.3.42: Auto-restore missing Book folders, force Books to Bank in Batch Queue & block Circle/Physics hijack', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const inferBookNameForQ = (q) =>'), 'finalizeQuestionsLoaded must auto-restore missing Book folders for orphaned book questions');
   assert.ok(html.includes("const _earlyBookMeta = window.detectChemConsolidateMeta?.(pdfName, '')"), 'Batch Queue must route dedicated Eduniti/Consolidates books to Bank instead of Tests tab');
@@ -400,26 +400,26 @@ test('v3.3.41: Auto-restore missing Book folders, force Books to Bank in Batch Q
   assert.ok(html.includes('const looksLikeQuestionSentence ='), 'detectPageTestGroup must reject question body sentences from chapter heading matching');
 });
 
-test('v3.3.41: MCQ numeric option key (1-4 -> A-D), inline Solution PDF fallback & Solution drag-cropper', () => {
+test('v3.3.42: MCQ numeric option key (1-4 -> A-D), inline Solution PDF fallback & Solution drag-cropper', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("const dMap = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' };"), 'normalizeMultiCorrect must map numeric option keys 1-4 -> A-D');
   assert.ok(html.includes("if (role === 'solutions' && q?.sourcePdfId)"), 'getStoredPdfRecordForQuestion must fall back to sourcePdfId for inline-solution PDFs instead of unrelated Solutions PDF');
   assert.ok(html.includes('function isSolutionImgEl(imgEl, qObj, origSrc)'), 'Inline 4-edge drag cropper must detect and commit Worked Solution images to solutionImageDataUrl + solutionCropRect');
 });
 
-test('v3.3.41: Auto-select Eduniti/Consolidates Book on PDF load & parse "<Chapter> – JEE Main YYYY" headers', () => {
+test('v3.3.42: Auto-select Eduniti/Consolidates Book on PDF load & parse "<Chapter> – JEE Main YYYY" headers', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const autoBookMeta = window.detectChemConsolidateMeta?.(fileName, sampleHdr) || window.detectEdunitiMeta?.(fileName, sampleHdr)'), 'loadPdfBytesIntoSlot must auto-detect Eduniti/Consolidates book metadata and check Save PDF as Book');
   assert.ok(html.includes('const edPyqM = t.match(/^([A-Za-z][A-Za-z0-9\\s&\\/,\\-]{2,55}?)\\s*[–\\-—]\\s*JEE\\s*(?:Main|Adv'), 'detectPageTestGroup must extract chapter names from "<Chapter> – JEE Main YYYY" Eduniti headers');
 });
 
-test('v3.3.41: Primary file-picker PDF loader & Pattern Auto-Crop both auto-check Save PDF as Book for Eduniti/Consolidates', () => {
+test('v3.3.42: Primary file-picker PDF loader & Pattern Auto-Crop both auto-check Save PDF as Book for Eduniti/Consolidates', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("const autoBookMeta = window.detectChemConsolidateMeta?.(fileName || '', sampleHdr) || window.detectEdunitiMeta?.(fileName || '', sampleHdr)"), 'Primary file-picker PDF loader must auto-check Save PDF as Book for Eduniti/Consolidates');
   assert.ok(html.includes("const cropBookMeta = window.detectChemConsolidateMeta?.(doc.name || '', sampleHeaderText) || window.detectEdunitiMeta?.(doc.name || '', sampleHeaderText)"), 'runPatternQuestionCrop must also sync Save PDF as Book UI for Eduniti/Consolidates');
 });
 
-test('v3.3.41: Batch Queue displays Book badges + Auto-Split Chapters & preserves multi-chapter topics', () => {
+test('v3.3.42: Batch Queue displays Book badges + Auto-Split Chapters & preserves multi-chapter topics', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('Book: ${escapeHtml(bMeta.bookName)}'), 'Batch Queue rows must display Book categorization badge for Eduniti/Consolidates PDFs');
   assert.ok(html.includes('value="__auto_chapters__"'), 'Batch Queue must offer Auto-Split Chapters for multi-chapter Book PDFs');
@@ -427,15 +427,15 @@ test('v3.3.41: Batch Queue displays Book badges + Auto-Split Chapters & preserve
 });
 
 
-test('v3.3.41: Rejects INDEX/TOC & FILL YOUR ANSWER pages, parses vertical Q ANS tables & unsectioned SECTION-I keys', () => {
+test('v3.3.42: Rejects INDEX/TOC & FILL YOUR ANSWER pages, parses vertical Q ANS tables & unsectioned SECTION-I keys', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('isTocOrIndexPage'), 'findAnswerKeyPagesInDoc must reject INDEX/TOC pages');
   assert.ok(html.includes('isFillYourAnswerPage'), 'findAnswerKeyPagesInDoc must reject blank FILL YOUR ANSWER sheets');
-  assert.ok(html.includes('Fast-path 0 (v3.3.41): Column-First Vertical Multi-Column'), 'parseAnswerKeyGridFromDoc must include vertical Q ANS multi-column fast-path');
+  assert.ok(html.includes('Fast-path 0 (v3.3.42): Column-First Vertical Multi-Column'), 'parseAnswerKeyGridFromDoc must include vertical Q ANS multi-column fast-path');
   assert.ok(html.includes('stagedHasAnyNamedSection'), 'applyParsedAnswerKeysToStaged must allow default SECTION-I keys when staged questions have no named sections');
 });
 
-test('v3.3.41: Column-first vertical Q ANS parser handles multi-line notes, BONUS/Dropped, ranges, fractions, multi-numeric & typo normalization', () => {
+test('v3.3.42: Column-first vertical Q ANS parser handles multi-line notes, BONUS/Dropped, ranges, fractions, multi-numeric & typo normalization', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('parseAnnotatedVerticalAnsCell'), 'Fast-path 0 must parse annotated multi-line vertical cells (Dropped, NTA gave X, parenthetical notes, G/20)');
   assert.ok(html.includes('const noWmItems = items.filter((it) => !/^EDUNITI$/i.test'), 'Fast-path 0 must strip EDUNITI watermarks inside tables');
@@ -445,7 +445,7 @@ test('v3.3.41: Column-first vertical Q ANS parser handles multi-line notes, BONU
   assert.ok(html.includes('isCoverBlurPage'), 'findAnswerKeyPagesInDoc must ignore cover blurb pages on p.1');
 });
 
-test('v3.3.41: Eduniti image-box cropper merges small centered/side diagrams & stitches cross-column/cross-page continuations', () => {
+test('v3.3.42: Eduniti image-box cropper merges small centered/side diagrams & stitches cross-column/cross-page continuations', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('if (w < 0.06 || h < 0.022) continue;'), 'extractEmbeddedImageBoxes must retain small companion diagrams (w>=0.06)');
   assert.ok(html.includes('if (t > 0.85 && l > 0.74 && w < 0.20 && h < 0.12) continue;'), 'extractEmbeddedImageBoxes must filter bottom-right QR/solution badges');
@@ -454,14 +454,14 @@ test('v3.3.41: Eduniti image-box cropper merges small centered/side diagrams & s
   assert.ok(html.includes('prevPageLastRes.dataUrl = await stitchImagesVertically(prevPageLastRes.dataUrl, contUrl);'), 'Cross-page continuations must stitch vertically onto previous question crop');
 });
 
-test('v3.3.41: Question cropper skips FILL YOUR ANSWER sheets, vertical Q ANS tables & INDEX/TOC pages', () => {
+test('v3.3.42: Question cropper skips FILL YOUR ANSWER sheets, vertical Q ANS tables & INDEX/TOC pages', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('const isFillYourAnswerSheet = allLines.some'), 'runPatternQuestionCrop must skip FILL YOUR ANSWER self-check sheets');
   assert.ok(html.includes('const isVerticalQAnsTablePage = pageMcqOptCount === 0'), 'runPatternQuestionCrop must skip vertical Q ANS tables');
   assert.ok(html.includes('const isIndexTocSheet = allLines.some'), 'runPatternQuestionCrop must skip INDEX/TOC pages');
 });
 
-test('v3.3.41: Video-solution-only PDFs (Rank Booster 260) & scanned-key slide decks (Top 100 Graphs) save cleanly offline without burning AI calls', () => {
+test('v3.3.42: Video-solution-only PDFs (Rank Booster 260) & scanned-key slide decks (Top 100 Graphs) save cleanly offline without burning AI calls', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes("detectedKey: edunitiHandwrittenKeyUrl ? 'See Handwritten Key' : ''"), 'Challenge 13 dark slides with scanned last-page AK must set See Handwritten Key');
   assert.ok(html.includes("? 'See Video Solution' : ''"), 'Challenge 11 Rank Booster (260) must set See Video Solution when videoSolutionUrl is present');
@@ -469,13 +469,19 @@ test('v3.3.41: Video-solution-only PDFs (Rank Booster 260) & scanned-key slide d
   assert.ok(html.includes("!/^Video\\s+Solution\\s*:\\s*https?:\\/\\//i.test(it.solution.trim())"), 'AI Repair allHaveSol must not treat bare YouTube URLs as readable text solutions');
 });
 
-test('v3.3.41: Batch Queue supports immediate Abort Now and closing/minimizing to PDF2CBT Studio while running', () => {
+test('v3.3.42: Batch Queue supports immediate Abort Now and closing/minimizing to PDF2CBT Studio while running', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.ok(html.includes('id="bq-abort-btn"'), 'Batch Queue footer must include Abort Now button');
   assert.ok(html.includes('id="bq-floating-pill"'), 'Minimized running Batch Queue must show floating status pill');
   assert.ok(html.includes('function closeOrMinimizeBatchModal()'), 'Batch Queue close button must allow minimizing while running');
   assert.ok(html.includes('function triggerImmediateAbort()'), 'Batch Queue must support immediate abort via window._efAbortBatchNow');
   assert.ok(html.includes('if (window._efAbortBatchNow) break;'), 'AI Repair loop must exit immediately on batch abort');
+});
+
+test('v3.3.42: No undefined state.stagedQuestions reference anywhere (Batch Queue uses state.staged)', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(!html.includes('state.stagedQuestions'), 'Must never reference undefined state.stagedQuestions — use state.staged');
+  assert.ok(html.includes('if (Array.isArray(state.staged) && state.staged.length >= 10)'), 'Batch Queue video-solution-only safeguard must guard and read state.staged');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
