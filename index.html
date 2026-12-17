@@ -1060,7 +1060,7 @@
     }
 
 
-    /* v3.3.26 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    /* v3.3.30 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
     .fp-icrop-wrap {
       position: relative;
       display: inline-block;
@@ -1204,7 +1204,7 @@
       filter: invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
       background-color: #ffffff !important;
     }
-    /* v3.3.26 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
+    /* v3.3.30 Eye-Saver Night Mode for white PDF crops (matches deep dark Invert) */
     html.fp-eye-saver-crops img.fp-crop-img,
     html.fp-eye-saver-crops #practice-container img,
     html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
@@ -1303,7 +1303,7 @@
           <div class="sidebar-label leading-tight truncate">
             <div class="flex items-center gap-1.5">
               <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.26</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.30</span>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
           </div>
@@ -7103,6 +7103,10 @@
       delete stub.solutionImageDataUrl;
       delete stub.paragraphImageDataUrl;
       delete stub.answerKeyImageDataUrl;
+      if (Array.isArray(stub.extraImages) && stub.extraImages.length > 0) {
+        stub._hasExtraImages = true;
+        delete stub.extraImages;
+      }
       stub._isLightStub = true;
       stub._hasImage = hasImg;
       stub._hasSolImg = hasSolImg;
@@ -7577,6 +7581,52 @@
         }
         state.questions.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         state.dbHydrated = true;
+        // v3.3.30: Auto-migrate any already-saved book questions that had singular folderId/bookName into plural folderIds[]
+        const migratedBookQs = [];
+        const bookFolders = (state.folders || []).filter((f) => f && f.isBook);
+        const bookById = new Map(bookFolders.map((f) => [f.id, f]));
+        const bookByName = new Map(bookFolders.map((f) => [String(f.name || '').trim().toLowerCase(), f]));
+        for (const q of state.questions) {
+          if (!q || q.isTestOnly || q.savedTestId) continue;
+          let matchedBook = null;
+          if (q.folderId && bookById.has(q.folderId)) matchedBook = bookById.get(q.folderId);
+          else if (q.bookName && bookByName.has(String(q.bookName).trim().toLowerCase())) matchedBook = bookByName.get(String(q.bookName).trim().toLowerCase());
+          else if (q.module && bookByName.has(String(q.module).trim().toLowerCase())) matchedBook = bookByName.get(String(q.module).trim().toLowerCase());
+          if (matchedBook) {
+            const curIds = Array.isArray(q.folderIds) ? q.folderIds : [];
+            let changed = false;
+            if (!curIds.includes(matchedBook.id)) {
+              q.folderIds = [...curIds, matchedBook.id];
+              changed = true;
+            }
+            if (!q.bookOnly) { q.bookOnly = true; changed = true; }
+            if (!q.bookName) { q.bookName = matchedBook.name; changed = true; }
+            if (!q.collection && q.exercise && /^Block-\d+$/i.test(String(q.exercise).trim())) {
+              q.collection = String(q.exercise).trim();
+              changed = true;
+            }
+            if (changed) migratedBookQs.push(q);
+          }
+        }
+        if (migratedBookQs.length > 0) {
+          buildIndexNow = true;
+          if (storageMode === 'indexeddb') {
+            (async () => {
+              for (const mq of migratedBookQs) {
+                try {
+                  const full = await idbGet('questions', mq.id);
+                  if (full) {
+                    full.folderIds = mq.folderIds;
+                    full.bookOnly = true;
+                    full.bookName = mq.bookName;
+                    if (mq.collection) full.collection = mq.collection;
+                    await idbPut('questions', full);
+                  }
+                } catch {}
+              }
+            })();
+          }
+        }
         const recoveredCnt = recoverMissingSavedTestsFromQuestions();
         const sequencedCnt = autoSequenceDuplicateTestTitles(true);
         if (storageMode === 'indexeddb') {
@@ -8277,7 +8327,7 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(srcCanvas, sx, sy, sw, sh, marginX, marginY, sw, sh);
-      return c.toDataURL('image/png');
+      return (sw * sh > 160000) ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png');
     }
 
     // ==================== NAVIGATION ====================
@@ -12446,7 +12496,7 @@
           return;
         }
         const clientPayloadStr = JSON.stringify({
-          appVersion: 'v3.3.26',
+          appVersion: 'v3.3.30',
           issueType: issueMeta.issueType,
           affectedQuestions: issueMeta.affectedQuestions,
           userNote: issueMeta.userNote,
@@ -12533,7 +12583,7 @@
       if (/^SELECTED\s+PROBLEMS\s+FROM\s+JEE[\s-]*MAINS?/i.test(str)) return 'EXERCISE-JM';
       if (/^SELECTED\s+PROBLEMS\s+FROM\s+JEE[\s-]*ADV/i.test(str)) return 'EXERCISE-JA';
       // Recognize concise canonical exercise codes directly (e.g. "O-1", "O-2", "S-1", "JM", "JA", "JEE-MAIN", "JEE-ADVANCED")
-      // v3.3.26: Require explicit hyphen for bare O-1/S-1/O-2/S-2 (digits 1-6 or I-V) so bare diagram labels S1, S2, L1, L2, E0, OX, LX NEVER hijack activeSectionName!
+      // v3.3.30: Require explicit hyphen for bare O-1/S-1/O-2/S-2 (digits 1-6 or I-V) so bare diagram labels S1, S2, L1, L2, E0, OX, LX NEVER hijack activeSectionName!
       const shortCode = str.match(/^(?:(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O|S)\b|(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O[-\s]*(?:[1-6]|I{1,3}|IV|V)|S[-\s]*(?:[1-6]|I{1,3}|IV|V)|E[-\s]*(?:[1-6]|I{1,3}|IV|V)|L[-\s]*(?:[1-6]|I{1,3}|IV|V))|(O\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|S\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCE[D]?)?))\)?$/i);
       if (shortCode) {
         let tag = (shortCode[1] || shortCode[2] || shortCode[3] || '').toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '');
@@ -13011,7 +13061,7 @@
     function detectPdfMetadata(pdfName = '', sampleText = '') {
       const hay = `${pdfName} ${sampleText}`.toLowerCase();
       let subject = '';
-      // v3.3.26: Prioritize explicit subject banners (e.g. "JEE-Chemistry" on Thermodynamics-01/02) before cross-subject chapter keywords
+      // v3.3.30: Prioritize explicit subject banners (e.g. "JEE-Chemistry" on Thermodynamics-01/02) before cross-subject chapter keywords
       if (/\b(?:jee[-\s]*chem(?:istry)?|chemistry|physical\s*chemistry|organic\s*chemistry|inorganic\s*chemistry|thermochemistry|thermo\s*chem|td\s*[12]|cb\s*[12]|d[-\s]*block|f[-\s]*block|p[-\s]*block|s[-\s]*block|chemical\s*bonding|coordination)\b/i.test(hay)) {
         subject = 'Chemistry';
       } else if (/\b(?:jee[-\s]*math(?:ematics|s)?|mathematics|maths)\b/i.test(hay)) {
@@ -13233,13 +13283,13 @@
         .trim();
     }
 
-    // ==================== v3.3.26 EDUNITI + MULTI-CHAPTER AUTO-CATEGORIZATION ENGINE ====================
+    // ==================== v3.3.30 EDUNITI + MULTI-CHAPTER AUTO-CATEGORIZATION ENGINE ====================
     window.detectEdunitiMeta = function detectEdunitiMeta(pdfName = '', sampleText = '') {
       const fn = String(pdfName || '');
       const txt = String(sampleText || '');
       const hay = `${fn} ${txt}`;
       const isHcv = /selected\s+hcv\s+questions|hcv[\s_-]*selected|selected[\s_-]*hcv/i.test(hay);
-      const isEduniti = isHcv || /eduniti|mohit\s+goenka|rank\s+booster\s+series\s*1\.0|top\s+100\s+graph\s+questions|30\s+repeated\s+questions\s*[–\-]\s*experiments|top\s+50\s+circuit\s+questions|challenge\s*\d+[_-\s]+(?:all\s+pyqs|top\s+\d+|theoretical|rank\s+booster|30\s+experiment)/i.test(hay);
+      const isEduniti = isHcv || /\beduniti\b|mohit\s+goenka|rank\s+booster\s+series\s*1\.0|top\s+100\s+graph\s+questions|30\s+repeated\s+questions\s*[–\-]\s*experiments|top\s+50\s+circuit\s+questions|challenge\s*\d+[_-\s]+(?:all\s+pyqs|top\s+\d+|theoretical|rank\s+booster|30\s+experiment)/i.test(hay);
       if (!isEduniti) return null;
 
       const isDarkSlides = /top\s*100\s*graph|graphical\s*questions|challenge\s*13/i.test(hay);
@@ -13257,7 +13307,7 @@
       } else if (/theoretical/i.test(hay)) {
         collection = 'Theoretical (2020-23)';
       } else {
-        const yrM = hay.match(/(?:jee\s*main\s*|pyqs?\s*(?:of\s*)?(?:jee\s*main\s*)?)(20(?:19|2[0-6]))/i) || fn.match(/(20(?:19|2[0-6]))/);
+        const yrM = hay.match(/(?:jee\s*main\s*|pyqs?\s*(?:of\s*)?(?:jee\s*main\s*)?)(20(?:19|2[0-6]))/i) || fn.match(/\b(20(?:19|2[0-6]))\b/);
         if (yrM) collection = yrM[1];
         else collection = fn.replace(/\.pdf$/i, '').replace(/^challenge\s*\d+[_\s-]*/i, '').trim() || 'Eduniti Challenge';
       }
@@ -13291,6 +13341,75 @@
       };
     };
 
+    // v3.3.30 Exact PDF.js Embedded-Image Bounding Box Extractor (OPS.paintImageXObject + CTM stack)
+    window.extractEmbeddedImageBoxes = async function extractEmbeddedImageBoxes(page, viewport) {
+      if (!page || !viewport || !window.pdfjsLib?.OPS || !window.pdfjsLib?.Util) return [];
+      try {
+        const opList = await page.getOperatorList();
+        const OPS = window.pdfjsLib.OPS;
+        const Util = window.pdfjsLib.Util;
+        const vpW = viewport.width || 1;
+        const vpH = viewport.height || 1;
+        let ctm = [1, 0, 0, 1, 0, 0];
+        const stack = [];
+        const rawBoxes = [];
+        const fnArray = opList.fnArray || [];
+        const argsArray = opList.argsArray || [];
+        for (let i = 0; i < fnArray.length; i++) {
+          const fn = fnArray[i];
+          if (fn === OPS.save) {
+            stack.push(ctm.slice());
+          } else if (fn === OPS.restore) {
+            ctm = stack.length > 0 ? stack.pop() : [1, 0, 0, 1, 0, 0];
+          } else if (fn === OPS.transform) {
+            const a = argsArray[i];
+            if (Array.isArray(a) && a.length === 6) ctm = Util.transform(ctm, a);
+          } else if (
+            fn === OPS.paintImageXObject ||
+            fn === OPS.paintInlineImageXObject ||
+            fn === OPS.paintImageXObjectRepeat ||
+            fn === OPS.paintJpegXObject
+          ) {
+            const m = Util.transform(viewport.transform, ctm);
+            const xs = [m[4], m[0] + m[4], m[2] + m[4], m[0] + m[2] + m[4]];
+            const ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
+            const l = Math.max(0, Math.min(...xs) / vpW);
+            const r = Math.min(1, Math.max(...xs) / vpW);
+            const t = Math.max(0, Math.min(...ys) / vpH);
+            const b = Math.min(1, Math.max(...ys) / vpH);
+            const w = r - l;
+            const h = b - t;
+            // Filter out corner logos, footer badges, and full-page watermarks/backgrounds
+            if (w < 0.18 || h < 0.032) continue;
+            if (w > 0.96 && h > 0.90) continue;
+            if (t > 0.85 && w < 0.28) continue;
+            rawBoxes.push({ l, t, r, b, w, h });
+          }
+        }
+        // Deduplicate near-identical overlapping boxes (e.g. image + soft-mask painted at same coords)
+        const deduped = [];
+        for (const bx of rawBoxes) {
+          let merged = false;
+          for (let j = 0; j < deduped.length; j++) {
+            const ex = deduped[j];
+            const ox = Math.max(0, Math.min(bx.r, ex.r) - Math.max(bx.l, ex.l));
+            const oy = Math.max(0, Math.min(bx.b, ex.b) - Math.max(bx.t, ex.t));
+            const inter = ox * oy;
+            const union = (bx.w * bx.h) + (ex.w * ex.h) - inter;
+            if (union > 0 && (inter / union) > 0.82) {
+              if ((bx.w * bx.h) > (ex.w * ex.h)) deduped[j] = bx;
+              merged = true;
+              break;
+            }
+          }
+          if (!merged) deduped.push(bx);
+        }
+        return deduped;
+      } catch {
+        return [];
+      }
+    };
+
     window.parseEdunitiIndexFromDoc = async function parseEdunitiIndexFromDoc(pdfDoc) {
       if (!pdfDoc) return null;
       const maxProbe = Math.min(4, pdfDoc.numPages || 0);
@@ -13312,7 +13431,7 @@
           }
           const lines = rows.map((r) => r.parts.join(' ').replace(/\s+/g, ' ').trim());
           const full = lines.join(' ');
-          if (!/INDEX/i.test(full) || !/Chapter/i.test(full)) continue;
+          if (!/\bINDEX\b/i.test(full) || !/\bChapter\b/i.test(full)) continue;
           const entries = [];
           for (const ln of lines) {
             // Matches e.g. "1. Kinematics 15 4 CLICK" or "2. Laws of Motion 12 6" or "1. Units & Dimensions 10 4-6"
@@ -13363,7 +13482,7 @@
       return folderObj;
     };
 
-    // ==================== v3.3.26 CHEMISTRY CONSOLIDATES ENGINE (DUAL-AXIS BLOCK + INDEPENDENT CHAPTER AUTO-SEGREGATOR) ====================
+    // ==================== v3.3.30 CHEMISTRY CONSOLIDATES ENGINE (DUAL-AXIS BLOCK + INDEPENDENT CHAPTER AUTO-SEGREGATOR) ====================
     window.CHEM_CONSOLIDATE_BLOCKS = {
       'Block-1': ['General Chemistry', 'Atomic Structure', 'Stoichiometry', 'Periodic Table'],
       'Block-2': ['Chemical Bonding'],
@@ -13715,7 +13834,7 @@
     };
 
 
-    // v3.3.26: Detect exact chapter from Allen Kota PageMaker vertical margin path (e.g. "07-DE.p65", "06-AUC.p65", "02_Function.p65", "03_INVERSE.p65")
+    // v3.3.30: Detect exact chapter from Allen Kota PageMaker vertical margin path (e.g. "07-DE.p65", "06-AUC.p65", "02_Function.p65", "03_INVERSE.p65")
     // Works on BOTH even and odd pages AND Answer Key pages where top running headers omit the chapter title!
     window.detectAllenMarginChapter = function detectAllenMarginChapter(textContentOrRaw, subjectHint = '') {
       const rawStr = typeof textContentOrRaw === 'string'
@@ -13808,12 +13927,12 @@
         }
         const advPkgM = t.match(/^Advanced\s+Problem\s+Package\s+(.{3,65})$/i);
         if (advPkgM) return advPkgM[1].replace(/\s+/g, ' ').trim();
-        // v3.3.26 Eduniti running headers (Rank Booster / Selected HCV / PYQ chapter headers)
+        // v3.3.30 Eduniti running headers (Rank Booster / Selected HCV / PYQ chapter headers)
         const edRbM = t.match(/^RANK\s+BOOSTER\s+SERIES\s*[\d.]*\s*:\s*(.{3,60}?)(?:\s+INDEX)?$/i);
         if (edRbM) return edRbM[1].replace(/\s+PART\s*\d+$/i, '').replace(/\s+/g, ' ').trim();
         const edHcvM = t.match(/^([A-Z][A-Z0-9\s&\/,\-]{2,50}?)\s*[–\-—]\s*SELECTED\s+HCV\s+QUESTIONS$/i);
         if (edHcvM) return edHcvM[1].replace(/\s+/g, ' ').trim();
-        // v3.3.26 Kota multi-chapter combined module transitions (e.g. Differential Equations -> Area Under The Curves)
+        // v3.3.30 Kota multi-chapter combined module transitions (e.g. Differential Equations -> Area Under The Curves)
         if (t.length >= 4 && t.length <= 58 && !/^(?:EXERCISE|SECTION|PART|PAGE|ANSWER|SOLUTION|INSTRUCTION|INDEX|CONTENTS?|Q\.?\s*\d|\d+[\.\)])/i.test(t) && !/ALLEN|RESONANCE|FIITJEE|EDUNITI|NODE\d+|\b(?:JEE|MAIN|ADV|TARGET|COURSE|NURTURE|ENTHUSIAST|LEADER)\b/i.test(t)) {
           const canonHdr = matchCanonicalJeeChapter(t, '');
           if (canonHdr && canonHdr.score >= 22) {
@@ -15078,19 +15197,25 @@
         if (entries.length === entriesBeforeThisPage && rows.length > 0) {
           const fallbackEntries = [];
           const seenFallbackQ = new Set();
-          const addFallback = (qNum, rawAns, partSubj, secName) => {
+          let fbBlockIdx = 0;
+          let lastFbQNum = 0;
+          let fbGroup = activeBookChapter || pageTestGroup || '';
+          const addFallback = (qNum, rawAns, partSubj, secName, grpName = '') => {
             if (!Number.isInteger(qNum) || qNum < 1 || qNum > 300) return;
             const cleaned = cleanAnsCell(rawAns);
             if (!cleaned) return;
-            const keySig = `${partSubj || ''}||${secName || ''}||${qNum}`;
+            if (qNum === 1 && lastFbQNum >= 3) fbBlockIdx++;
+            lastFbQNum = qNum;
+            const effGrp = grpName || fbGroup || '';
+            const keySig = `${partSubj || ''}||${secName || ''}||${effGrp}||${fbBlockIdx}||${qNum}`;
             if (seenFallbackQ.has(keySig)) return;
             seenFallbackQ.add(keySig);
             fallbackEntries.push({
-              sectionIdx: currentSectionIdx,
+              sectionIdx: currentSectionIdx + fbBlockIdx,
               section: secName || currentSectionName,
               partSubject: partSubj || currentPartSubject,
               sectionPos: nextPartSecPos(partSubj || currentPartSubject, secName || currentSectionName),
-              testGroup: activeBookChapter || pageTestGroup || '',
+              testGroup: effGrp,
               qNum,
               answer: cleaned,
               isSubjectiveKey: false,
@@ -15098,10 +15223,10 @@
             });
           };
 
-          // Pass 1: Explicit inline key pairs ("Q1: A", "1. (B)", "1) (3)", "1 - A,C", "1 -> 42.5", "1. BONUS")
+          // Pass 1: Explicit inline key pairs ("Q1: A", "1. (B)", "1) (3)", "4. 4", "8. 150", "1 - A,C", "1 -> 42.5", "1. BONUS")
           let fbPartSubj = currentPartSubject;
           let fbSecName = currentSectionName;
-          const explicitPairRe = /(?:^|\s)(?:Q\.?\s*)?(\d{1,3})\s*(?:(?:->|[\.\)\:\-–—>→])\s*(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)\s*\)|(?:->|[\.\)\:\-–—>→])\s+(?:Ans\.?\s*)?([A-D](?:\s*,\s*[A-D])*|BONUS|DROP)(?=\s|$)|(?:->|[:\-–—>→])\s*(-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$))/gi;
+          const explicitPairRe = /(?:^|\s)(?:Q\.?\s*)?(\d{1,3})\s*(?:(?:->|[\.\)\:\-–—>→])\s*(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)\s*\)|(?:->|[\.\)\:\-–—>→])\s+(?:Ans\.?\s*)?([A-D](?:\s*,\s*[A-D])*|BONUS|DROP)(?=\s|$)|(?:->|[\.\)\:\-–—>→])\s+(-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$)|(?:->|[:\-–—>→])\s*(-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$))/gi;
           for (const r of rows) {
             const rt = String(r.text || '').trim();
             if (!rt) continue;
@@ -15109,12 +15234,17 @@
             if (ps) { fbPartSubj = ps; continue; }
             const sn = normalizeSectionName(rt);
             if (sn && rt.length <= 70) { fbSecName = sn; continue; }
+            // Detect chapter heading lines on multi-chapter Answer Key pages (e.g. Eduniti Top 200 trailing keys)
+            if (rt.length >= 4 && rt.length <= 68 && !/\d/.test(rt) && !/^(?:ANSWER\s*KEY|EDUNITI|LEARN\s+LIKE|MOHIT\s+GOENKA|CLICK\s+FOR|SOLUTION)/i.test(rt)) {
+              const maybeChap = typeof window.detectPageTestGroup === 'function' ? window.detectPageTestGroup([{ text: rt, y: 10 }], 800) : '';
+              if (maybeChap) { fbGroup = maybeChap; lastFbQNum = 0; continue; }
+            }
             let em;
             explicitPairRe.lastIndex = 0;
             while ((em = explicitPairRe.exec(rt)) !== null) {
               const qn = parseInt(em[1], 10);
-              const av = em[2] || em[3] || em[4] || '';
-              if (av) addFallback(qn, av, fbPartSubj, fbSecName);
+              const av = em[2] || em[3] || em[4] || em[5] || '';
+              if (av) addFallback(qn, av, fbPartSubj, fbSecName, fbGroup);
             }
           }
 
@@ -15308,7 +15438,7 @@
               && normalizeSectionName(s.section) === entNormSec
               && s.qNum === ent.qNum);
           }
-          // 1d. v3.3.26: Allow AI-scanned default "SECTION-I" to match EXERCISE-O-1 / EXERCISE-O when no SECTION-I exists in the Answer Key
+          // 1d. v3.3.30: Allow AI-scanned default "SECTION-I" to match EXERCISE-O-1 / EXERCISE-O when no SECTION-I exists in the Answer Key
           if (!target && /^EXERCISE-O(?:-1)?$/i.test(entNormSec)) {
             target = orderedStaged.find((s) => !usedQNums.has(s.qNum)
               && (!ent.partSubject || (s.subject || '').toLowerCase() === ent.partSubject.toLowerCase())
@@ -16156,7 +16286,7 @@
         const builtPage = buildPageLines(textContent, viewport);
         let pageAllItems = builtPage.items;
         let allLines = builtPage.lines;
-        // v3.3.26 Eduniti 16:9 Dark-Slide Video-Screenshot Mode (e.g. Challenge 13 Top 100 Graphical Questions)
+        // v3.3.30 Eduniti 16:9 Dark-Slide Video-Screenshot Mode (e.g. Challenge 13 Top 100 Graphical Questions)
         if (!isSolutionMode && isEdunitiDarkSlides) {
           if (pNum === 1 || pNum === pdfDoc.numPages) {
             if (pNum === pdfDoc.numPages) skippedAnswerKeyPages++;
@@ -16191,7 +16321,14 @@
 
         let pageTestGroup = '';
         if (!isSolutionMode) {
-          if (edunitiIndexData && pNum === edunitiIndexData.indexPage) continue;
+          if (edunitiIndexData && pNum <= edunitiIndexData.indexPage) continue;
+          if (isEdunitiImageBody && pNum === 1) {
+            const p1Txt = allLines.map((l) => l.text).join(' ').trim();
+            const p1QAnchors = allLines.filter((l) => /^(?:Q\.?\s*\d{1,3}|\d{1,3}\s*[\.\)])\s+/i.test(String(l.text || '').trim())).length;
+            if (p1QAnchors < 2 && (p1Txt.length < 40 || /(?:ALL\s+PYQ|TOP\s+\d+\s+QUESTION|JAN\s*&\s*APRIL|ATTEMPT|MOHIT\s+GOENKA|EDUNITI|RANK\s+BOOSTER|CHALLENGE\s+\d+)/i.test(p1Txt))) {
+              continue;
+            }
+          }
           if (edunitiIndexData && edunitiIndexData.pageMap.has(pNum)) {
             pageTestGroup = edunitiIndexData.pageMap.get(pNum);
           }
@@ -16202,7 +16339,7 @@
               continue;
             }
           }
-          pageTestGroup = detectPageTestGroup(allLines, pageH) || (typeof window.detectAllenMarginChapter === 'function' ? window.detectAllenMarginChapter(textContent) : '');
+          if (!pageTestGroup) pageTestGroup = detectPageTestGroup(allLines, pageH) || (typeof window.detectAllenMarginChapter === 'function' ? window.detectAllenMarginChapter(textContent) : '');
           if (!pageTestGroup && profileTestGroupRe) {
             const topTxt = allLines.filter((l) => l.y <= pageH * 0.25 || l.y >= pageH * 0.80).map((l) => l.text).join(' ');
             const pm = topTxt.match(profileTestGroupRe);
@@ -16234,12 +16371,18 @@
             return /^Solutions?\s*[-–—]\s*(?:Advanced|Problem|Package|Chapter|Exercise|Sheet|Module|Assignment|DPP|RACE)/i.test(t)
               || (/^Solutions?\s*[:\-–—]?$/i.test(t) && pageHasSolMarkers);
           });
-          if (bareIntLinesOnPage >= 2 || isEmbeddedSolBanner) {
-            hitAnswerKeySection = true;
+          const simpleKeyPairRe = /^(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)(?:\s+(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP))*$/i;
+          const simpleKeyLinesOnPage = allLines.filter((ln) => {
+            const lt = String(ln.text || '').trim();
+            return lt.length >= 3 && lt.length <= 80 && simpleKeyPairRe.test(lt);
+          }).length;
+          if (bareIntLinesOnPage >= 2 || isEmbeddedSolBanner || (isEdunitiImageBody && simpleKeyLinesOnPage >= 5 && pageMcqOptCount === 0)) {
+            if (!isEdunitiImageBody) hitAnswerKeySection = true;
             skippedAnswerKeyPages++;
+            skippedAnswerKeyPageNums.push(pNum);
             continue;
           }
-          // v3.3.26: In multi-chapter combined Kota modules, a new chapter can start right after an embedded Answer Key!
+          // v3.3.30: In multi-chapter combined Kota modules, a new chapter can start right after an embedded Answer Key!
           // If this page starts a fresh Exercise (with question/option lines and NO Answer Key header), resume extraction cleanly.
           if (hitAnswerKeySection) {
             const hasFreshExHdr = allLines.some((ln) => /\b(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*(?:O[-\s]*(?:1|I)|S[-\s]*(?:1|I)|I\b|1\b)|CHECK\s+YOUR\s+GRASP)\b/i.test(ln.text));
@@ -16261,6 +16404,110 @@
         offCtx.fillStyle = '#ffffff';
         offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
         await page.render({ canvasContext: offCtx, viewport }).promise;
+
+        // v3.3.30 Eduniti Embedded-Image Bounding Box Fast-Path (pixel-exact crops via PDF.js OPS.paintImageXObject)
+        let pageEmbeddedImgs = [];
+        if (!isSolutionMode && isEdunitiImageBody && typeof window.extractEmbeddedImageBoxes === 'function') {
+          pageEmbeddedImgs = await window.extractEmbeddedImageBoxes(page, viewport);
+          if (pageEmbeddedImgs.length >= 1) {
+            const edAnchors = [];
+            for (const it of pageAllItems) {
+              const s = String(it.str || '').trim();
+              const m = s.match(/^(\d{1,3})\.$/);
+              if (!m) continue;
+              const ax = it.x / pageW;
+              const ay = it.y / pageH;
+              if (ay < 0.03 || ay > 0.93) continue;
+              edAnchors.push({ qNum: parseInt(m[1], 10), x: ax, y: ay });
+            }
+            const nonAnchorChars = allLines
+              .filter((ln) => ln.y >= pageH * 0.06 && ln.y <= pageH * 0.90)
+              .map((ln) => String(ln.text || '').trim())
+              .filter((t) => t && !/(?:EDUNITI|Mohit\s+Goenka|Video\s+Solution|CLICK\s+FOR\s+SOLUTION|SOLUTION\s+CLICK|RANK\s+BOOSTER|^INDEX$|REPEATED\s+QUESTIONS|SELECTED\s+HCV)/i.test(t))
+              .join(' ')
+              .replace(/\b\d{1,3}\./g, '')
+              .replace(/\s+/g, '')
+              .length;
+            const isPureEmbeddedImgPage = edAnchors.length >= 1
+              && pageEmbeddedImgs.length >= Math.max(1, Math.floor(edAnchors.length * 0.7))
+              && (nonAnchorChars / Math.max(1, edAnchors.length)) < 65;
+            if (isPureEmbeddedImgPage) {
+              const sortedAnchors = [...edAnchors].sort((a, b) => ((a.x < 0.45 ? 0 : 1) - (b.x < 0.45 ? 0 : 1)) || (a.y - b.y));
+              const usedImgIdx = new Set();
+              const matchedPairs = [];
+              for (const anc of sortedAnchors) {
+                let bestI = -1, bestScore = Infinity;
+                for (let ii = 0; ii < pageEmbeddedImgs.length; ii++) {
+                  if (usedImgIdx.has(ii)) continue;
+                  const im = pageEmbeddedImgs[ii];
+                  const dx = im.l - anc.x;
+                  if (dx < -0.05 || dx > 0.16) continue;
+                  if (anc.y < im.t - 0.10 || anc.y > im.b + 0.015) continue;
+                  const sc = Math.abs(im.t - anc.y) * 3.0 + Math.abs(dx);
+                  if (sc < bestScore) { bestScore = sc; bestI = ii; }
+                }
+                if (bestI >= 0) {
+                  usedImgIdx.add(bestI);
+                  const im = pageEmbeddedImgs[bestI];
+                  matchedPairs.push({ anc, box: { l: im.l, t: im.t, r: im.r, b: im.b } });
+                }
+              }
+              // Merge any secondary stacked diagram image directly below a matched question into its parent box
+              for (let ii = 0; ii < pageEmbeddedImgs.length; ii++) {
+                if (usedImgIdx.has(ii)) continue;
+                const rem = pageEmbeddedImgs[ii];
+                let parentPair = null, bestGap = 0.085;
+                for (const mp of matchedPairs) {
+                  if (Math.abs(rem.l - mp.box.l) > 0.15) continue;
+                  const gap = rem.t - mp.box.b;
+                  if (gap >= -0.02 && gap < bestGap) {
+                    const blocked = matchedPairs.some((other) => other !== mp && Math.abs(other.box.l - mp.box.l) <= 0.15 && other.box.t > mp.box.b - 0.01 && other.box.t < rem.t + 0.01);
+                    if (!blocked) { bestGap = gap; parentPair = mp; }
+                  }
+                }
+                if (parentPair) {
+                  parentPair.box.l = Math.min(parentPair.box.l, rem.l);
+                  parentPair.box.t = Math.min(parentPair.box.t, rem.t);
+                  parentPair.box.r = Math.max(parentPair.box.r, rem.r);
+                  parentPair.box.b = Math.max(parentPair.box.b, rem.b);
+                  usedImgIdx.add(ii);
+                }
+              }
+              if (matchedPairs.length >= 1) {
+                const pageVidUrl = (allLines.map((l) => l.text).join(' ').match(/https?:\/\/(?:youtu\.be|www\.youtube\.com)\/[A-Za-z0-9_\-?=&]+/i) || [])[0] || '';
+                for (const mp of matchedPairs) {
+                  const normRect = {
+                    l: Math.max(0.005, Math.min(mp.anc.x - 0.008, mp.box.l - 0.006)),
+                    r: Math.min(0.995, mp.box.r + 0.006),
+                    t: Math.max(0.01, Math.min(mp.anc.y - 0.012, mp.box.t - 0.005)),
+                    b: Math.min(0.985, mp.box.b + 0.006)
+                  };
+                  const dataUrl = cropCanvasNormalized(offCanvas, normRect, { isSolution: false });
+                  results.push({
+                    qNum: mp.anc.qNum,
+                    qCode: '',
+                    section: '',
+                    partSubject: activePartSubject || (edunitiMeta ? edunitiMeta.subject : 'Physics'),
+                    testGroup: activeTestGroup || (edunitiMeta?.chapter || ''),
+                    pageNum: pNum,
+                    normRect,
+                    dataUrl,
+                    text: `${mp.anc.qNum}.`,
+                    detectedKey: edunitiMeta?.isHcv && edunitiHandwrittenKeyUrl ? 'See Handwritten Key' : '',
+                    edunitiBookName: edunitiMeta ? edunitiMeta.bookName : 'Eduniti Physics PYQs',
+                    edunitiCollection: edunitiMeta ? edunitiMeta.collection : '',
+                    edunitiIsHcv: Boolean(edunitiMeta?.isHcv),
+                    isChemConsolidate: false,
+                    consIndependentChap: '',
+                    videoSolutionUrl: pageVidUrl,
+                    solutionImageDataUrl: edunitiHandwrittenKeyUrl || ''
+                  });
+                }
+                continue;
+              }
+            }
+          }
+        }
 
         let visualStartHeaderBottomY = 0;
         const nonPageNumChars = allLines.map((l) => l.text).join(' ').replace(/[\(\[\{]?\d{1,3}[\)\]\}]?/g, '').replace(/\s+/g, '').length;
@@ -16308,7 +16555,7 @@
           }
         }
 
-        // v3.3.26 Chemistry Consolidates: parse Block-N, chapter list, section banner, and clip top header cleanly
+        // v3.3.30 Chemistry Consolidates: parse Block-N, chapter list, section banner, and clip top header cleanly
         if (!isSolutionMode && chemConsMeta) {
           const topLinesText = allLines.slice(0, 12).map((l) => l.text);
           const hdrParsed = window.parseConsolidateBlockHeader?.(topLinesText);
@@ -16452,7 +16699,7 @@
             colBounds = [{ l: 0.505, r: 0.98 }];
           } else if (numCols === 1 && !autoDetectedTwoColEnglish && !chemConsMeta && !leftIsHindi && !rightIsHindi && leftLatin >= 120 && rightLatin >= 120) {
             // Check for right-column English numbered question starts ("1.", "1)", or PW "Q1".."Q100") with no lines crossing the center gutter
-            // v3.3.26: Never flip single-column Allen Kota modules into 2-column mode on stray mid-line numbers!
+            // v3.3.30: Never flip single-column Allen Kota modules into 2-column mode on stray mid-line numbers!
             const isAllenSingleColPage = /\b(?:ALLEN|EXERCISE\s*(?:#|\()\s*(?:O|S|JM|JA|JEE)|[A-Z]{2}\d{4})\b/.test(fullBodyText);
             const rightColQStarts = rightHalfItems.filter((it) =>
               it.x >= pageW * 0.49 && it.x <= pageW * 0.58 && /^(?:Q\.?\s*\d{1,3}|\d{1,3}\s*[\.\)])(?:\s|$)/i.test(String(it.str || '').trim())
@@ -16691,7 +16938,7 @@
                 .map((ln) => ln.text)
                 .join(' ')
             );
-            const isNotesOrRoughPage = /(?:important\s+notes?|space\s+for\s+rough\s+work|rough\s+work)/i.test(uniqueMeaningfulText) && uniqueMeaningfulText.length < 80;
+            const isNotesOrRoughPage = /\b(?:important\s+notes?|space\s+for\s+rough\s+work|rough\s+work)\b/i.test(uniqueMeaningfulText) && uniqueMeaningfulText.length < 80;
             const uniqueMeaningfulChars = uniqueMeaningfulText.length;
             if (!isNotesOrRoughPage && uniqueMeaningfulChars < 80) {
               try {
@@ -16712,7 +16959,7 @@
                     skippedAnswerKeyPageNums.push(pNum);
                     continue;
                   }
-                  // v3.3.26: Also detect chapter transition headers on vector-outlined multi-chapter PDFs (e.g. Relation/Stats/Reasoning)
+                  // v3.3.30: Also detect chapter transition headers on vector-outlined multi-chapter PDFs (e.g. Relation/Stats/Reasoning)
                   for (const hLn of hText.split(/\r?\n/)) {
                     const cleanHLn = hLn.trim();
                     if (cleanHLn.length >= 4 && cleanHLn.length <= 58 && !/ALLEN|JEE|EXERCISE|ANSWER/i.test(cleanHLn)) {
@@ -16863,7 +17110,7 @@
           if (results.length > 0 && lines.length > 0) {
             const prevRes = results[results.length - 1];
             const isConsecutivePage = prevRes.pageNum === pNum - 1 && (prevRes.testGroup || '') === (activeTestGroup || '');
-            const isSamePageNextCol = isSolutionMode && numCols === 2 && col === colBounds[1] && prevRes.pageNum === pNum && (prevRes.testGroup || '') === (activeTestGroup || '');
+            const isSamePageNextCol = numCols === 2 && col === colBounds[1] && prevRes.pageNum === pNum && (prevRes.testGroup || '') === (activeTestGroup || '');
             if ((isConsecutivePage && col === colBounds[0]) || isSamePageNextCol) {
               const firstMatchIdx = matches.length > 0 ? matches[0].lineIdx : lines.length;
               const firstBreakIdx = structuralBreaks.length > 0 ? structuralBreaks[0].lineIdx : lines.length;
@@ -16996,7 +17243,7 @@
             const fullBlockText = blockLines.map((l) => l.text).join('\n');
             if (!isSolutionMode && isHindiDominantText(fullBlockText)) continue;
 
-            // v3.3.26 Chemistry Consolidates: split question crop strictly ABOVE inline Ans./Sol. so answers are never spoiled!
+            // v3.3.30 Chemistry Consolidates: split question crop strictly ABOVE inline Ans./Sol. so answers are never spoiled!
             let consSolImageUrl = '';
             let consHasInlineSol = false;
             let qOnlyBlockLines = blockLines;
@@ -17048,26 +17295,15 @@
 
             const qCodeMatch = blockText.match(/\b([A-Z]{2}\d{4})\b/);
             let cropL = col.l, cropR = col.r;
-            // v3.3.26 Eduniti Smart Mixed 1-Col / 2-Col Expansion (e.g. Rank Booster full-width Qs on 2-col pages)
-            if (!isSolutionMode && isEdunitiImageBody && colBounds.length === 2 && col === colBounds[0]) {
-              const rightColAnchors = pageAllItems.filter((it) =>
-                it.x >= pageW * 0.48 && it.x <= pageW * 0.65 && it.y >= cur.yTop - 16 && it.y <= yBottom + 10
-                && /^\d{1,3}\s*\.$/.test(String(it.str || '').trim())
+            // v3.3.30 Exact Embedded-Image Gutter-Crossing Expansion (ONLY expands Col 1 -> full-width when a real embedded image crosses the gutter)
+            if (!isSolutionMode && isEdunitiImageBody && colBounds.length === 2 && col === colBounds[0] && pageEmbeddedImgs.length > 0) {
+              const qTopNorm = cur.yTop / pageH;
+              const qBotNorm = yBottom / pageH;
+              const spanningImg = pageEmbeddedImgs.find((im) =>
+                im.l < 0.45 && im.r > 0.58 && im.t < qBotNorm && im.b > qTopNorm
               );
-              if (rightColAnchors.length === 0) {
-                // Check if right half in this vertical band actually has dark ink (meaning full-width question)
-                try {
-                  const rx0 = Math.floor(pageW * 0.54), rx1 = Math.floor(pageW * 0.94);
-                  const ry0 = Math.max(0, Math.floor(cur.yTop + 4)), ry1 = Math.min(offCanvas.height - 1, Math.floor(yBottom - 4));
-                  if (ry1 > ry0 + 8 && rx1 > rx0 + 20) {
-                    const rDat = offCtx.getImageData(rx0, ry0, rx1 - rx0, ry1 - ry0).data;
-                    let darkPx = 0;
-                    for (let k = 0; k < rDat.length; k += 16) {
-                      if (rDat[k] < 160 && rDat[k + 1] < 160 && rDat[k + 2] < 160) { darkPx++; if (darkPx >= 18) break; }
-                    }
-                    if (darkPx >= 18) cropR = 0.98;
-                  }
-                } catch {}
+              if (spanningImg) {
+                cropR = Math.min(0.99, spanningImg.r + 0.008);
               }
             }
             const pageVidUrl = isEdunitiImageBody ? ((allLines.map((l) => l.text).join(' ').match(/https?:\/\/(?:youtu\.be|www\.youtube\.com)\/[A-Za-z0-9_\-?=&]+/i) || [])[0] || '') : '';
@@ -17261,10 +17497,12 @@
         const durEl = document.getElementById('pdf-test-duration');
         if (durEl) durEl.value = String(Math.max(1, Math.round(state.staged.length * state.testMinsPerQ)));
       }
-      renderPdfTestSectionSchemes();
-      renderMultiTestSplitBanner();
-      renderAllVisibleOverlays();
-      renderStagedQueue();
+      if (!opts.batchMode) {
+        renderPdfTestSectionSchemes();
+        renderMultiTestSplitBanner();
+        renderAllVisibleOverlays();
+        renderStagedQueue();
+      }
       const notes = [];
       if (extracted.visualFallbackPages > 0) notes.push(`scanned PDF detected — used visual splitter on ${extracted.visualFallbackPages} page${extracted.visualFallbackPages === 1 ? '' : 's'}`);
       if (extracted.skippedAnswerKeyPages > 0) notes.push(`skipped ${extracted.skippedAnswerKeyPages} Answer Key page${extracted.skippedAnswerKeyPages === 1 ? '' : 's'}`);
@@ -17379,14 +17617,16 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const hasNumKeyLine = lineTexts.some((t) => /^\d{1,3}\.\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(t));
         const hasQueAnsGrid = hasQueRow && hasAnsRow;
         const denseAnsRows = lineTexts.filter((t) => isInlineAnswerKeyLine(t)).length;
+        const simplePairLineRe = /^(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)(?:\s+(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP))*$/i;
+        const simpleKeyPairLines = lineTexts.filter((t) => t.length >= 3 && t.length <= 80 && simplePairLineRe.test(t)).length;
         const bareSeqRows = lineTexts.filter((t) => isBareConsecutiveIntRow(t) && t.split(/\s+/).length >= 4).length;
         const hasBareSeqKeyGrid = bareSeqRows >= 2;
         // Never classify worked-solution / Hint-Sheet pages (which have math derivations + "SOLUTION" / "HINT - SHEET" header) as pure Answer Key Grid pages
-        const isWorkedSolPage = !hasHdr && !hasQueAnsGrid && !hasBareSeqKeyGrid && denseAnsRows < 2 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
-        const isContinuation = !isWorkedSolPage && detected.length > 0 && detected[detected.length - 1] === p - 1 && (hasQueAnsGrid || hasBareSeqKeyGrid || bareSeqRows >= 1 || hasAnsRow || denseAnsRows >= 1 || (hasSolLine && hasNumKeyLine) || lineTexts.some((t) => /\b(?:EXERCISE\s*#|Do\s+yourself\b)/i.test(t)));
-        if (!isWorkedSolPage && (hasHdr || hasQueAnsGrid || hasBareSeqKeyGrid || denseAnsRows >= 2 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
+        const isWorkedSolPage = !hasHdr && !hasQueAnsGrid && !hasBareSeqKeyGrid && denseAnsRows < 2 && simpleKeyPairLines < 5 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
+        const isContinuation = !isWorkedSolPage && detected.length > 0 && detected[detected.length - 1] === p - 1 && (hasQueAnsGrid || hasBareSeqKeyGrid || bareSeqRows >= 1 || hasAnsRow || denseAnsRows >= 1 || simpleKeyPairLines >= 3 || (hasSolLine && hasNumKeyLine) || lineTexts.some((t) => /\b(?:EXERCISE\s*#|Do\s+yourself\b)/i.test(t)));
+        if (!isWorkedSolPage && (hasHdr || hasQueAnsGrid || hasBareSeqKeyGrid || denseAnsRows >= 2 || simpleKeyPairLines >= 5 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
       }
-      // v3.3.26: Merge any scanned/outlined Answer Key pages discovered during question extraction (e.g. multi-chapter outlined PDFs)
+      // v3.3.30: Merge any scanned/outlined Answer Key pages discovered during question extraction (e.g. multi-chapter outlined PDFs)
       if (Array.isArray(pdfDoc._efSkippedAkPages) && pdfDoc._efSkippedAkPages.length > 0) {
         for (const sp of pdfDoc._efSkippedAkPages) {
           if (!detected.includes(sp)) detected.push(sp);
@@ -18270,7 +18510,7 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new Error('You are currently offline. Connect to the internet to use Gemini AI.');
       }
-      // v3.3.26 Active Free-Tier Vision Fallback Chain + Per-Model Rate-Limit Cooldown Memory
+      // v3.3.30 Active Free-Tier Vision Fallback Chain + Per-Model Rate-Limit Cooldown Memory
       if (!state._modelCooldownUntil) state._modelCooldownUntil = {};
       const primary = state._lastHealthyGeminiModel || preferredModel;
       const rawCandidates = Array.from(new Set([
@@ -19568,7 +19808,11 @@ CRITICAL RULES FOR ZERO MISTAKES:
       const subj = state.bankOpenSubject;
       const showKeys = document.getElementById('bank-show-answers')?.checked ?? true;
       // Practice-bank questions ONLY (Saved Tests appear exclusively in the Tests tab!)
-      const practiceQsAll = state.questions.filter((q) => !q.isTestOnly && !q.savedTestId && !q.sourceTestId);
+      const bookIdSet = new Set((state.folders || []).filter((f) => f && f.isBook).map((f) => f.id));
+      const isDedicatedBookQ = (q) => Boolean(
+        q && (q.bookOnly || q.bookName || (Array.isArray(q.folderIds) && q.folderIds.some((fid) => bookIdSet.has(fid))))
+      );
+      const practiceQsAll = state.questions.filter((q) => !q.isTestOnly && !q.savedTestId && !q.sourceTestId && !isDedicatedBookQ(q));
       const savedTestsAll = [];
 
       if (!subj) {
@@ -24362,7 +24606,13 @@ CRITICAL RULES FOR ZERO MISTAKES:
             negMarks: resolvedNeg,
             partialMarking: resolvedPartial,
             folderId: targetBookFolderId || item.folderId || '',
+            folderIds: targetBookFolderId
+              ? [targetBookFolderId]
+              : (Array.isArray(item.folderIds) ? [...item.folderIds] : (item.folderId ? [item.folderId] : [])),
             bookName: targetBookName || item.bookName || '',
+            bookOnly: Boolean(targetBookFolderId || targetBookName || item.bookName),
+            collection: item.collection || '',
+            extraImages: Array.isArray(item.extraImages) ? item.extraImages : [],
             bookmarked: false, stats: { attempts: 0, correct: 0 }, createdAt: Date.now() + idxOrder
           };
         };
@@ -24475,7 +24725,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 const rec = buildQuestionRecord(sItem, qid, '', saved);
                 rec.isTestOnly = false;
                 rec.savedTestId = '';
-                rec.folderId = subjFld.id;
+                rec.folderId = subjFld.id; rec.folderIds = [subjFld.id];
                 rec.module = rec.module || grpTitle;
                 await saveQuestionToDB(rec);
                 saved++;
@@ -24544,7 +24794,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               const rec = buildQuestionRecord(item, qid, '', saved);
               rec.isTestOnly = false;
               rec.savedTestId = '';
-              if (subjFld) rec.folderId = subjFld.id;
+              if (subjFld) { rec.folderId = subjFld.id; rec.folderIds = [subjFld.id]; } rec.folderIds = [subjFld.id];
               rec.module = rec.module || testTitle;
               if (manualDupIndex.isDuplicate(rec, curPdfName)) {
                 duplicateSkipped++;
@@ -28981,7 +29231,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.26';
+      const CURRENT_APP_VERSION = 'v3.3.30';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -32341,8 +32591,8 @@ CRITICAL RULES FOR ZERO MISTAKES:
         const chemConsBatchMeta = window.detectChemConsolidateMeta?.(pdfName, '') || null;
         const edunitiBatchMeta = chemConsBatchMeta || window.detectEdunitiMeta?.(pdfName, '') || null;
         let autoBookFolderId = '';
+        const targetBookName = destMode === 'bank' ? (edunitiBatchMeta?.bookName || (allItems.find((x) => x.bookName)?.bookName || '')) : '';
         if (destMode === 'bank') {
-          const targetBookName = edunitiBatchMeta?.bookName || (allItems.find((x) => x.bookName)?.bookName || '');
           if (targetBookName && typeof window.ensureBookFolderInDB === 'function') {
             const bk = await window.ensureBookFolderInDB(
               targetBookName,
@@ -32387,6 +32637,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
             pageNum: item.pageNum || 1,
             cropRect: item.cropRect || (item.overlays?.[0] ? { l: item.overlays[0].l, r: item.overlays[0].r, t: item.overlays[0].t, b: item.overlays[0].b } : null),
             folderId: autoBookFolderId || '',
+            folderIds: autoBookFolderId ? [autoBookFolderId] : [],
+            bookName: targetBookName || item.bookName || '',
+            bookOnly: Boolean(autoBookFolderId || targetBookName || item.bookName),
+            extraImages: Array.isArray(item.extraImages) ? item.extraImages : [],
             isTestOnly: destMode === 'test' && item.type !== 'Subjective',
             savedTestId: assignedTestId || '',
             marksPos: (detectedSec && typeof detectedSec.pos === 'number') ? detectedSec.pos : defMark.pos,
@@ -32682,7 +32936,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
               const isOnlineNow = (typeof navigator === 'undefined' || navigator.onLine !== false);
               const qPageCountNow = state.docs.questions.pageCount || 0;
               const bqKey = (document.getElementById('ai-api-key')?.value || state.savedGeminiApiKey || '').trim();
-              // v3.3.26: Allow up to 450p vector-outlined PDFs (e.g. 168p Organic Consolidate & 309p Physical vector pages) via checkpointed AI Vision Scan!
+              // v3.3.30: Allow up to 450p vector-outlined PDFs (e.g. 168p Organic Consolidate & 309p Physical vector pages) via checkpointed AI Vision Scan!
               const isHugeScannedPdf = isScannedImageOnly && qPageCountNow > 450;
               if (isScannedImageOnly) {
                 if (bqKey && isOnlineNow && !isHugeScannedPdf && typeof window.runV30AiScanAndRepair === 'function') {
@@ -32720,7 +32974,15 @@ CRITICAL RULES FOR ZERO MISTAKES:
                 const patPgInp = document.getElementById('pat-pages');
                 if (patPgInp) patPgInp.value = window.formatCompactPageRanges?.(coverage.textPages) || `1-${qPageCountNow}`;
               }
-              const cropped = handledByFullAiScan ? 0 : await runPatternQuestionCrop('questions', { suppressToast: true, skipCoverageCheck: true });
+              const cropped = handledByFullAiScan ? 0 : await runPatternQuestionCrop('questions', {
+                suppressToast: true,
+                skipCoverageCheck: true,
+                batchMode: true,
+                onProgress: (pgIdx, pgTotal, qFound) => {
+                  const subFrac = pgTotal > 0 ? (0.15 + 0.45 * (pgIdx / pgTotal)) : 0.25;
+                  setQueueProgress(true, `Cropping ${doneCount + 1}/${totalCount}: ${item.name}`, ((doneCount + subFrac) / totalCount) * 100, `Page ${pgIdx}/${pgTotal} (${qFound || 0} Qs found)...`);
+                }
+              });
               if (isMixedVectorPdf && coverage.zeroTextPages.length > 0) {
                 if (bqKey && isOnlineNow && coverage.zeroTextPages.length <= 450 && typeof window.runV30AiScanAndRepair === 'function') {
                   item.statusLabel = `Hybrid AI Scan (${coverage.zeroTextPages.length} vector p.)...`;
@@ -32787,6 +33049,9 @@ CRITICAL RULES FOR ZERO MISTAKES:
                       showToast('You are offline — skipped AI Auto-Fix in Batch Queue. All offline-extracted questions are still being saved.', 'info');
                     }
                   } else if (bqAudit && bqAudit.totalIssues > 0) {
+                    if (Array.isArray(bqAudit.gapPages) && bqAudit.gapPages.length > 6) {
+                      bqAudit.gapPages = bqAudit.gapPages.slice(0, 6);
+                    }
                     const issueParts = [];
                     if (bqAudit.gapPages?.length) issueParts.push(`${bqAudit.gapPages.length} gap page${bqAudit.gapPages.length === 1 ? '' : 's'}`);
                     if (bqAudit.missingKeyItems?.length) issueParts.push(`${bqAudit.missingKeyItems.length} missing key${bqAudit.missingKeyItems.length === 1 ? '' : 's'}`);
@@ -33371,7 +33636,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           const tc = await page.getTextContent();
           const rawTxt = (tc.items || []).map((i) => i.str || '').join(' ').trim();
           const txt = stripWatermarkNoiseText(rawTxt);
-          // v3.3.26: Only skip watermark/promo-only pages where rawTxt was substantial (>=25 chars) and stripped down to <25 chars.
+          // v3.3.30: Only skip watermark/promo-only pages where rawTxt was substantial (>=25 chars) and stripped down to <25 chars.
           // NEVER skip vector-outlined pages with 1-24 stray pen-stroke chars (e.g. 'O', '-' on Organic Consolidates pp. 2,5,6,7,8,10...)!
           if (rawTxt.length >= 25 && txt.length < 25) return true;
           if ((rawTxt.match(/\.{8,}/g) || []).length >= 4 && !/\(\s*A\s*\)/.test(txt)) {
@@ -33452,7 +33717,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
       }
 
       function refineAiCropsWithInkSnap(offC, items, trim, isChemConsolidate) {
-        // v3.3.26: Zero-AI pixel-projection crop refiner — eliminates left/right text clipping,
+        // v3.3.30: Zero-AI pixel-projection crop refiner — eliminates left/right text clipping,
         // top/bottom line slicing, and truncated last-question options on single-column & Consolidate pages.
         if (!offC || !Array.isArray(items) || !items.length || !trim || !trim.w || !trim.h) return;
         const w = offC.width;
@@ -33557,7 +33822,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
           const y1 = Math.min(h - 1, Math.ceil(bNorm * h));
           let cnt = 0;
           for (let y = y0; y <= y1; y++) {
-            if (rowInk[y]) { cnt++; if (cnt >= 4) return true; }
+            if (rowInk[y]) { cnt++; if (cnt >= 2) return true; }
           }
           return false;
         };
@@ -33618,7 +33883,7 @@ CRITICAL RULES FOR ZERO MISTAKES:
             r.b = Math.max(r.b, trimB);
           }
           // (b) Question with solution below it, but orphaned option(s) (like (D)) sitting in the gap above Ans.
-          if (isChemConsolidate && sRect && (sRect.t - r.b) > 0.022 && hasInkInBand(r.b + 0.006, sRect.t - 0.006)) {
+          if (isChemConsolidate && sRect && (sRect.t - r.b) > 0.008 && hasInkInBand(r.b + 0.003, sRect.t - 0.003)) {
             r.b = Math.max(r.b, sRect.t - 0.004);
           }
           // (c) Snap solution box bottom downward if it slices through solution diagram ink
@@ -33774,10 +34039,10 @@ CRITICAL RULES FOR ZERO MISTAKES:
           if (/^(?:JM|JEE[\s\-]*MAIN(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JM';
           if (/^(?:JA|JEE[\s\-]*ADV(?:ANCED)?(?:\s*PYQ|\s*ARCHIVE)?)$/i.test(s)) return 'JA';
           // Reject topic/subtopic headings like "A. Elasticity", "B. Thermal Expansion", "D. Conduction", "1. Heat Transfer"
-          if (/^[A-H]\s*[\.\):\-]\s*[A-Za-z]{3,}/i.test(s) && !/(?:SECTION|EXERCISE|PART|LEVEL|SHEET|DPP|O-\d|S-\d|JM|JA|JEE)/i.test(s)) {
+          if (/^[A-H]\s*[\.\):\-]\s*[A-Za-z]{3,}/i.test(s) && !/\b(?:SECTION|EXERCISE|PART|LEVEL|SHEET|DPP|O-\d|S-\d|JM|JA|JEE)\b/i.test(s)) {
             return '';
           }
-          if (/^\d+\s*[\.\):\-]\s*[A-Za-z]{4,}/i.test(s) && !/(?:SECTION|EXERCISE|PART|LEVEL|O-\d|S-\d|JM|JA|JEE)/i.test(s)) {
+          if (/^\d+\s*[\.\):\-]\s*[A-Za-z]{4,}/i.test(s) && !/\b(?:SECTION|EXERCISE|PART|LEVEL|O-\d|S-\d|JM|JA|JEE)\b/i.test(s)) {
             return '';
           }
           return s;
@@ -33964,7 +34229,7 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
                       || rawIa.replace(/^Ans\.?\s*/i, '').replace(/^\(\s*|\s*\)$/g, '').trim();
                   }
 
-                  // v3.3.26: Deterministic cross-page continuation stitching — if the first item on pNum repeats
+                  // v3.3.30: Deterministic cross-page continuation stitching — if the first item on pNum repeats
                   // the exact origQNum of the last item on pNum - 1 (even if the model forgot isContinuation: true),
                   // stitch it onto prevPageTarget AND carry over its answer key, solution crop, and question type!
                   const lastStagedItem = state.staged.length > 0 ? state.staged[state.staged.length - 1] : null;
@@ -34050,7 +34315,7 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
                 trailingZeroQPages = [];
               } else if (extractedCount > 0 || state.staged.length > 0) {
                 if (isTrailingZone) answerKeyZoneActive = true;
-                // v3.3.26: Capture BOTH mid-PDF (e.g. Relation/Stats/Reasoning p.15, p.32-35) AND trailing Answer Key pages!
+                // v3.3.30: Capture BOTH mid-PDF (e.g. Relation/Stats/Reasoning p.15, p.32-35) AND trailing Answer Key pages!
                 if (pNum >= 4 && !detectedAnswerKeyPages.includes(pNum)) detectedAnswerKeyPages.push(pNum);
                 trailingZeroQPages.push(pNum);
               }
@@ -34065,7 +34330,7 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
             }
           }
 
-          // v3.3.26: Targeted Consolidate gap-page recovery — catches short questions sandwiched between Sol. and a tall Q
+          // v3.3.30: Targeted Consolidate gap-page recovery — catches short questions sandwiched between Sol. and a tall Q
           if (aiChemConsMeta && (!Array.isArray(overridePages) || overridePages.length === 0) && state.staged.length >= 10) {
             const gapTargets = [];
             for (let gi = 1; gi < state.staged.length; gi++) {
@@ -34270,8 +34535,13 @@ ${hasSyllabus ? `7. Pick the single best matching "chapter" name strictly from: 
           }
         });
 
+        const isSelectedNonContigPdf = Boolean(
+          window.detectEdunitiMeta?.(activePdfName, '') ||
+          state.staged.some((s) => s.bookName && /eduniti|hc\s*verma/i.test(s.bookName)) ||
+          /\b(?:selected|top\s*\d+|rank\s*booster|eduniti|hcv|challenge\s*\d+)\b/i.test(activePdfName)
+        );
         let missingQCount = 0;
-        if (!isBatchFaultView) {
+        if (!isBatchFaultView && !isSelectedNonContigPdf) {
           bySec.forEach((arr) => {
             const sorted = arr.filter((x) => Number(x.origQNum) > 0).sort((a, b) => a.origQNum - b.origQNum);
             for (let i = 1; i < sorted.length; i++) {
@@ -34339,7 +34609,7 @@ FORMAT RULES:
           return a;
         };
 
-        // v3.3.26: Batched 8-question key extraction (8x fewer API calls & 8x less likely to hit free-tier RPM/RPD limits)
+        // v3.3.30: Batched 8-question key extraction (8x fewer API calls & 8x less likely to hit free-tier RPM/RPD limits)
         const remainingForSingle = [];
         if (targets.length >= 4) {
           const BATCH_SIZE = 8;
@@ -35042,7 +35312,7 @@ Return an entry for EVERY item in the batch.`;
         } catch {}
       }
 
-      // v3.3.26 Dual-Axis Book Filter UI (Multi-select Year/Set pills + Chapter drill-down in ForgePrep's native style)
+      // v3.3.30 Dual-Axis Book Filter UI (Multi-select Year/Set pills + Chapter drill-down in ForgePrep's native style)
       window._bookDualAxisState = window._bookDualAxisState || {};
       window.mountBookDualAxisFilterUI = function mountBookDualAxisFilterUI(slotEl, folder, allQs, ctx = 'practice') {
         if (!slotEl || !folder || !Array.isArray(allQs) || allQs.length === 0) return;
@@ -35199,7 +35469,7 @@ Return an entry for EVERY item in the batch.`;
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.26.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.30.', 'info');
         }
       }
 
@@ -35566,7 +35836,7 @@ Return an entry for EVERY item in the batch.`;
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.26',
+          appVersion: 'v3.3.30',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -36400,7 +36670,7 @@ Return an entry for EVERY item in the batch.`;
 
       // =====================================================================
       // =====================================================================
-      // 11. v3.3.26 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
+      // 11. v3.3.30 LIVE-PREVIEW INLINE 4-EDGE DRAG CROPPER + FORGEPREP CORNER DOCK
       // =====================================================================
       window._fpInlinePdfCache = window._fpInlinePdfCache || new Map();
       window._fpInlinePageCanvasCache = window._fpInlinePageCanvasCache || new Map();
