@@ -85,12 +85,15 @@
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Daily Question Goal</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Daily Question Goal</p>
+                <span id="home-streak-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">0d streak</span>
+              </div>
               <h2 class="text-base font-bold text-slate-900 mt-0.5"><span id="home-today-solved">0</span> / <span id="home-daily-goal">25</span> Qs today</h2>
             </div>
             <button type="button" id="home-edit-goal-btn2" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">Set Goal</button>
           </div>
-          <div class="my-4 space-y-2">
+          <div class="my-3.5 space-y-2">
             <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
               <div id="home-goal-bar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
             </div>
@@ -98,6 +101,7 @@
               <span id="home-goal-pct" class="font-bold text-slate-700">0% completed</span>
               <span id="home-goal-rem">25 remaining today</span>
             </div>
+            <div id="home-subject-balance-wrap" class="pt-1.5 space-y-1"></div>
           </div>
           <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
             <div>
@@ -1281,11 +1285,16 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Format &amp; Timing</h2>
-              <p class="text-[11px] text-slate-500">Choose Custom sliders or official JEE Main section structure.</p>
+              <p class="text-[11px] text-slate-500">Choose Custom sliders or official JEE Main / JEE Advanced structure.</p>
             </div>
-            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-              <button type="button" id="ctb-pat-custom" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-2xs transition">Custom</button>
-              <button type="button" id="ctb-pat-jeemain" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">JEE Main</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                <button type="button" id="ctb-pat-custom" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-2xs transition">Custom</button>
+                <button type="button" id="ctb-pat-jeemain" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">JEE Main</button>
+                <button type="button" id="ctb-pat-jeeadv" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">JEE Adv</button>
+              </div>
+              <button type="button" id="ctb-preset-jeemain-full" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition" title="Select all PCM chapters in JEE Main 75-Q pattern">1-Click PCM Main</button>
+              <button type="button" id="ctb-preset-jeeadv-full" class="px-2.5 py-1.5 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-700 text-[11px] font-bold transition" title="Select all PCM chapters in JEE Advanced 54-Q pattern">1-Click PCM Adv</button>
             </div>
           </div>
 
@@ -1297,6 +1306,16 @@
             </div>
             <p class="text-[11px] text-indigo-800/90 leading-relaxed">Per selected subject: <strong>Section 1</strong> includes up to <strong>20 Single Correct</strong> (MCQ + Paragraph Single Correct) grouped together, followed by <strong>Section 2</strong> with up to <strong>5 Numerical</strong> questions (+4 / -1).</p>
             <div id="ctb-jeemain-breakdown" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+          </div>
+
+          <!-- JEE Advanced Pattern Summary Box (shown only in JEE Adv mode) -->
+          <div id="ctb-jeeadv-info" class="hidden rounded-xl border border-violet-200 bg-violet-50/60 p-3.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-violet-950">JEE Advanced Pattern — 18 Objective Questions per Subject</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800">Single • Multi-Correct (Partial) • Numerical/Matrix</span>
+            </div>
+            <p class="text-[11px] text-violet-800/90 leading-relaxed">Per selected subject: up to <strong>6 Single Correct</strong> (+3/-1), <strong>6 Multiple Correct</strong> (+4/-2 with +3/+2/+1 partial), and <strong>6 Numerical / Matrix</strong> questions. Subjective questions are always excluded.</p>
+            <div id="ctb-jeeadv-breakdown" class="flex flex-wrap gap-1.5 pt-0.5"></div>
           </div>
 
           <!-- Custom Mode: Number of Questions Slider -->
@@ -1342,22 +1361,32 @@
             </div>
           </div>
 
-          <!-- Marking & Order Row -->
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 items-end">
-            <div class="sm:col-span-3">
-              <label for="ctb-pos-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Correct Marks (+)</label>
-              <input id="ctb-pos-marks" type="number" step="0.25" min="0.25" value="4" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <!-- Marking Presets + Marking & Order Row -->
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-600">Marking Scheme Preset</span>
+              <div id="ctb-marking-presets" class="flex flex-wrap gap-1.5">
+                <button type="button" data-ctb-mark-preset="jeemain" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-blue-50 border-blue-400 text-blue-700 transition">JEE Main (+4 / -1)</button>
+                <button type="button" data-ctb-mark-preset="jeeadv" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">JEE Adv Partial (+4/-2 Multi, +3/-1 Single)</button>
+                <button type="button" data-ctb-mark-preset="noneg" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Zero Negative (+4 / 0)</button>
+              </div>
             </div>
-            <div class="sm:col-span-3">
-              <label for="ctb-neg-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Negative Marks (-)</label>
-              <input id="ctb-neg-marks" type="number" step="0.25" min="0" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div class="sm:col-span-6">
-              <label class="block text-[11px] font-bold text-slate-600 mb-1">Question Order</label>
-              <div id="ctb-order-pills" class="flex flex-wrap gap-1.5">
-                <button type="button" data-ctb-order="random" class="px-3 py-1.5 rounded-lg text-xs font-bold border bg-blue-50 border-blue-400 text-blue-700 transition">Random</button>
-                <button type="button" data-ctb-order="mistakes" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Mistakes First</button>
-                <button type="button" data-ctb-order="newest" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Newest First</button>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-3">
+                <label for="ctb-pos-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Correct Marks (+)</label>
+                <input id="ctb-pos-marks" type="number" step="0.25" min="0.25" value="4" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="ctb-neg-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Negative Marks (-)</label>
+                <input id="ctb-neg-marks" type="number" step="0.25" min="0" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Question Order</label>
+                <div id="ctb-order-pills" class="flex flex-wrap gap-1.5">
+                  <button type="button" data-ctb-order="random" class="px-3 py-1.5 rounded-lg text-xs font-bold border bg-blue-50 border-blue-400 text-blue-700 transition">Random</button>
+                  <button type="button" data-ctb-order="mistakes" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Mistakes First</button>
+                  <button type="button" data-ctb-order="newest" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Newest First</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1646,9 +1675,12 @@
         <!-- Detailed Performance Overview + Subject Table + Weak Chapters + Question Map -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Performance Overview</h3>
-              <span id="res-neg-marks" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Negative: 0</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="res-potential-score-pill" class="hidden text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full"></span>
+                <span id="res-neg-marks" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Negative: 0</span>
+              </div>
             </div>
             <div id="res-overview-bars" class="space-y-2.5"></div>
           </div>
@@ -1660,9 +1692,12 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Weak Chapters &amp; Topics to Cover</h3>
-              <button type="button" id="res-practice-mistakes-btn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">Practice Wrong Qs →</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="res-practice-mistakes-btn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">Practice Wrong Qs →</button>
+                <button type="button" id="res-practice-missed-btn" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition">Fix Wrong + Skipped →</button>
+              </div>
             </div>
             <div id="res-weak-chapters" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin"></div>
           </div>

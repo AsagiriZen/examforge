@@ -408,6 +408,27 @@
       return { totalNotes, groups };
     }
 
+    function compileRevisionFlashcards(questions = (typeof state !== 'undefined' ? state.questions : []), filters = {}) {
+      const sheet = compileChapterRevisionSheet(questions, filters);
+      const cards = [];
+      for (const grp of sheet.groups) {
+        for (const q of grp.items) {
+          cards.push({
+            id: q.id,
+            subject: grp.subject,
+            topic: grp.topic,
+            note: String(q.notes || '').trim(),
+            text: String(q.text || '').trim(),
+            imageDataUrl: q.imageDataUrl || '',
+            qNum: q.qNum || 0,
+            pyqYear: q.pyqYear || '',
+            subtopic: q.subtopic || ''
+          });
+        }
+      }
+      return cards;
+    }
+
     function openChapterRevisionSheetModal({ subject = 'ALL', chapter = 'ALL' } = {}) {
       const modal = document.getElementById('fp-revision-sheet-modal');
       if (!modal) return;
@@ -435,12 +456,75 @@
         chapSel.value = chaps.includes(prev) ? prev : (chaps.includes(chapter) ? chapter : 'ALL');
       };
 
+      let flashcardMode = false;
+      let flashcardIdx = 0;
+      let flashcardFlipped = false;
+
+      const fcView = document.getElementById('fp-rev-flashcard-view');
+      const fcBtn = document.getElementById('fp-rev-flashcard-btn');
+      const fcProg = document.getElementById('fp-fc-progress');
+      const fcMeta = document.getElementById('fp-fc-meta');
+      const fcPrompt = document.getElementById('fp-fc-prompt');
+      const fcAnswerBox = document.getElementById('fp-fc-answer-box');
+      const fcNote = document.getElementById('fp-fc-note');
+      const fcFlipBtn = document.getElementById('fp-fc-flip-btn');
+      const fcPrevBtn = document.getElementById('fp-fc-prev-btn');
+      const fcNextBtn = document.getElementById('fp-fc-next-btn');
+      const fcOpenQBtn = document.getElementById('fp-fc-open-q-btn');
+
+      const getCurrentFilters = () => ({
+        subject: subjSel?.value || 'ALL',
+        chapter: chapSel?.value || 'ALL',
+        query: searchInp?.value || ''
+      });
+
+      const renderFlashcards = () => {
+        const cards = compileRevisionFlashcards(state.questions, getCurrentFilters());
+        if (fcView) fcView.classList.toggle('hidden', !flashcardMode);
+        if (listEl) listEl.classList.toggle('hidden', flashcardMode);
+        if (fcBtn) fcBtn.textContent = flashcardMode ? 'List View' : 'Flashcard Drill';
+        if (!flashcardMode) return;
+        if (cards.length === 0) {
+          if (fcProg) fcProg.textContent = '0 / 0';
+          if (fcMeta) fcMeta.textContent = '';
+          if (fcPrompt) fcPrompt.innerHTML = '<p class="text-slate-500">No takeaway notes match this filter yet.</p>';
+          if (fcAnswerBox) fcAnswerBox.classList.add('hidden');
+          if (fcOpenQBtn) fcOpenQBtn.disabled = true;
+          return;
+        }
+        flashcardIdx = Math.max(0, Math.min(cards.length - 1, flashcardIdx));
+        const card = cards[flashcardIdx];
+        if (fcProg) fcProg.textContent = `Card ${flashcardIdx + 1} / ${cards.length}`;
+        if (fcMeta) fcMeta.textContent = [card.subject, card.topic, card.pyqYear, card.subtopic].filter(Boolean).join(' › ');
+        if (fcPrompt) {
+          fcPrompt.innerHTML = card.imageDataUrl
+            ? `<img src="${card.imageDataUrl}" class="fp-crop-img max-h-56 mx-auto rounded-lg border border-slate-200 object-contain" alt="Flashcard question" />`
+            : `<p class="leading-relaxed">${escapeHtml(card.text || `${card.subject} › ${card.topic} (Q${card.qNum || flashcardIdx + 1})`)}</p>`;
+        }
+        if (fcNote) fcNote.textContent = card.note;
+        if (fcAnswerBox) fcAnswerBox.classList.toggle('hidden', !flashcardFlipped);
+        if (fcFlipBtn) fcFlipBtn.textContent = flashcardFlipped ? 'Hide Takeaway (Space)' : 'Reveal Takeaway (Space)';
+        if (fcPrevBtn) fcPrevBtn.disabled = flashcardIdx === 0;
+        if (fcNextBtn) fcNextBtn.disabled = flashcardIdx >= cards.length - 1;
+        if (fcOpenQBtn) {
+          fcOpenQBtn.disabled = false;
+          fcOpenQBtn.onclick = () => {
+            const targetQ = (state.questions || []).find((x) => x.id === card.id);
+            if (!targetQ) return;
+            modal.classList.add('hidden');
+            startPracticeWithList([targetQ], `${card.subject} › ${card.topic}`);
+          };
+        }
+      };
+
       const render = () => {
-        const sVal = subjSel?.value || 'ALL';
-        const cVal = chapSel?.value || 'ALL';
-        const qVal = searchInp?.value || '';
-        const sheet = compileChapterRevisionSheet(state.questions, { subject: sVal, chapter: cVal, query: qVal });
+        const filters = getCurrentFilters();
+        const sheet = compileChapterRevisionSheet(state.questions, filters);
         if (countEl) countEl.textContent = `${sheet.totalNotes} takeaway note${sheet.totalNotes === 1 ? '' : 's'} across ${sheet.groups.length} chapter${sheet.groups.length === 1 ? '' : 's'}`;
+        if (flashcardMode) {
+          renderFlashcards();
+          return;
+        }
         if (!listEl) return;
         if (sheet.groups.length === 0) {
           listEl.innerHTML = `<div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No 1-line takeaway notes saved yet for this filter. Solve a question in Practice Mode and save a short takeaway/formula note to build your revision sheet automatically.</div>`;
@@ -500,12 +584,58 @@
       syncChapters();
       render();
 
-      if (subjSel) subjSel.onchange = () => { syncChapters(); render(); };
-      if (chapSel) chapSel.onchange = () => render();
-      if (searchInp) searchInp.oninput = () => render();
+      if (fcBtn) {
+        fcBtn.onclick = () => {
+          flashcardMode = !flashcardMode;
+          flashcardIdx = 0;
+          flashcardFlipped = false;
+          render();
+        };
+      }
+      if (fcFlipBtn) {
+        fcFlipBtn.onclick = () => {
+          flashcardFlipped = !flashcardFlipped;
+          renderFlashcards();
+        };
+      }
+      if (fcPrevBtn) {
+        fcPrevBtn.onclick = () => {
+          if (flashcardIdx > 0) {
+            flashcardIdx--;
+            flashcardFlipped = false;
+            renderFlashcards();
+          }
+        };
+      }
+      if (fcNextBtn) {
+        fcNextBtn.onclick = () => {
+          const cards = compileRevisionFlashcards(state.questions, getCurrentFilters());
+          if (flashcardIdx < cards.length - 1) {
+            flashcardIdx++;
+            flashcardFlipped = false;
+            renderFlashcards();
+          }
+        };
+      }
+
+      if (subjSel) subjSel.onchange = () => { syncChapters(); flashcardIdx = 0; flashcardFlipped = false; render(); };
+      if (chapSel) chapSel.onchange = () => { flashcardIdx = 0; flashcardFlipped = false; render(); };
+      if (searchInp) searchInp.oninput = () => { flashcardIdx = 0; flashcardFlipped = false; render(); };
+
+      const onFcKey = (e) => {
+        if (modal.classList.contains('hidden') || !flashcardMode) return;
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+        if (e.key === ' ') { e.preventDefault(); fcFlipBtn?.click(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); fcPrevBtn?.click(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); fcNextBtn?.click(); }
+      };
+      modal._fcKeyHandler && document.removeEventListener('keydown', modal._fcKeyHandler);
+      modal._fcKeyHandler = onFcKey;
+      document.addEventListener('keydown', onFcKey);
 
       const closeBtn = document.getElementById('fp-rev-close-btn');
-      if (closeBtn) closeBtn.onclick = () => modal.classList.add('hidden');
+      if (closeBtn) closeBtn.onclick = () => { flashcardMode = false; modal.classList.add('hidden'); };
       const exportBtn = document.getElementById('fp-rev-export-md-btn');
       if (exportBtn) {
         exportBtn.onclick = () => {

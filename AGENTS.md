@@ -10,8 +10,8 @@
 - **Production URL:** `https://forgeprep.vercel.app/`
 - **GitHub Repository:** `AsagiriZen/examforge`
 - **Hosting:** Vercel Hobby (project name: `examforge`, auto-deploys from `main`)
-- **Current Version:** **`v3.3.44`** (**46/46** unit & regression tests passing)
-- **Architecture:** Offline-first Progressive Web App (PWA). The entire front-end currently lives in a single self-contained HTML file (`index.html`, developed locally as `pdf_to_cbt.html`, **37,759 lines / ~2.18 MB**), paired with a Service Worker (`sw.js`, **169 lines**), declarative parser profiles (`profiles.json`), a Node regression suite (`tests/run_tests.mjs`, **503 lines / 46 tests**), and a single Vercel serverless error-reporting endpoint (`api/report-error.js`).
+- **Current Version:** **`v3.3.49`** (**71/71** unit & regression tests passing, **7/7** Playwright E2E smoke tests passing)
+- **Architecture:** Offline-first Progressive Web App (PWA). Source modules live cleanly under `src/` (`src/html/*.html`, `src/js/*.js`, `src/styles.css`, `src/tailwind.input.css`) and assemble into `index.html` via `node scripts/build.mjs` (including pre-compiled Tailwind CSS), paired with a Service Worker (`sw.js`), declarative parser profiles (`profiles.json`), Node regression suite (`tests/run_tests.mjs`), Playwright E2E suite (`tests/e2e.spec.mjs`), and a single Vercel serverless error-reporting endpoint (`api/report-error.js`).
 - **Developer Environment:** Windows 11 laptop — **Intel Core i3 (13th Gen)**, **8 GB DDR4 RAM**, Intel UHD Graphics, **Brave browser** (Shields lowered for `forgeprep.vercel.app`), Python 3.11 + Node.js LTS + Git for Windows. Keep local workflows, dev servers, and tests lightweight for 8 GB RAM.
 
 ---
@@ -20,10 +20,11 @@
 
 | File | Role | Notes |
 | --- | --- | --- |
-| `index.html` (`pdf_to_cbt.html`) | Complete PWA UI, CSS, IndexedDB store, PDF.js parser, AI Vision pipeline, CBT engine, Practice Bank, Scorecards, P2P Sync | 37,759 lines (~2.18 MB). Inline `<script>` blocks must pass `node --check`. |
-| `sw.js` | Offline Service Worker cache | `CACHE_NAME = 'examforge-offline-v3.3.44'`. Must stay in exact lockstep with `index.html`. |
+| `index.html` (built from `src/`) | Assembled PWA UI, pre-compiled Tailwind + CSS, IndexedDB store, PDF.js parser, AI Vision, CBT engine, Practice Bank, Scorecards, P2P Sync | Edit `src/` modules and run `node scripts/build.mjs` to assemble `index.html`. Inline `<script>` blocks must pass `node --check`. |
+| `sw.js` | Offline Service Worker cache | `CACHE_NAME = 'examforge-offline-v3.3.49'`. Must stay in exact lockstep with `index.html`. |
 | `profiles.json` | Declarative coaching/book PDF layout rules | Validated by strict schema + security gates in `tests/run_tests.mjs`. |
-| `tests/run_tests.mjs` | Node.js automated regression & syntax test suite | Run `node tests/run_tests.mjs` before **every** commit/push. Currently **46/46 PASS**. |
+| `tests/run_tests.mjs` | Node.js automated regression & syntax test suite | Run `node tests/run_tests.mjs` before **every** commit/push. Currently **71/71 PASS**. |
+| `tests/e2e.spec.mjs` | Playwright Chromium-only E2E smoke suite | Run `npm run test:e2e` on-demand (`workers: 1`). Currently **7/7 PASS**. |
 | `api/report-error.js` | Vercel serverless endpoint for user error-ZIP reports | 45 MB cap, 5/hr per-IP rate limit, prompt-injection sanitization, Discord webhook + GitHub `repository_dispatch`. |
 | `vercel.json` | Security headers & Vercel routing config | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `CSP`. |
 | `scripts/auto_improve_profiles.mjs` | GitHub Actions script for JSON-only profile auto-improvement | Prioritizes `gemini-3.5-flash-lite` with live model discovery & 35s fetch timeouts. |

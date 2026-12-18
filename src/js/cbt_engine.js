@@ -80,6 +80,24 @@
       if (sRing) sRing.setAttribute('stroke-dashoffset', String((188.5 * (1 - secs / 60)).toFixed(2)));
     }
 
+    function computeActivityStreakDays(actMap = {}, now = new Date()) {
+      let streak = 0;
+      const d = new Date(now);
+      const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      if ((actMap[iso(d)] || 0) === 0) {
+        d.setDate(d.getDate() - 1);
+      }
+      for (let i = 0; i < 365; i++) {
+        if ((actMap[iso(d)] || 0) > 0) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
     function renderHomeDashboard() {
       const cfg = getHomeSettings();
       updateJeeCountdownUI();
@@ -91,6 +109,11 @@
       document.getElementById('home-goal-bar').style.width = `${pct}%`;
       document.getElementById('home-goal-pct').textContent = `${pct}% completed`;
       document.getElementById('home-goal-rem').textContent = todayCount >= cfg.dailyGoal ? 'Goal achieved today!' : `${cfg.dailyGoal - todayCount} remaining today`;
+      const streakEl = document.getElementById('home-streak-badge');
+      if (streakEl) {
+        const streakDays = computeActivityStreakDays(actMap);
+        streakEl.textContent = `${streakDays}d streak`;
+      }
 
       const qs = state.questions || [];
       const totalAtt = qs.reduce((s, q) => s + (q.stats?.attempts || 0), 0);
@@ -113,6 +136,36 @@
       document.getElementById('home-kpi-topics-left').textContent = topicsLeft;
       document.getElementById('home-kpi-accuracy').textContent = totalAtt > 0 ? `${Math.round((totalCor / totalAtt) * 100)}%` : '—';
       document.getElementById('home-days-active').textContent = Object.values(actMap).filter((v) => v > 0).length;
+
+      // PCM Subject Balance Bar (solved distribution across Physics, Chemistry, Mathematics)
+      const balWrap = document.getElementById('home-subject-balance-wrap');
+      if (balWrap) {
+        const pcmMeta = [
+          { name: 'Physics', short: 'Phy', cls: 'bg-blue-500', txt: 'text-blue-700' },
+          { name: 'Chemistry', short: 'Chem', cls: 'bg-emerald-500', txt: 'text-emerald-700' },
+          { name: 'Mathematics', short: 'Math', cls: 'bg-violet-500', txt: 'text-violet-700' }
+        ];
+        const pcmCounts = pcmMeta.map((m) => ({
+          ...m,
+          solved: qs.filter((q) => (q.subject || '') === m.name && (q.stats?.attempts || 0) > 0).length
+        }));
+        const totalPcmSolved = pcmCounts.reduce((a, b) => a + b.solved, 0);
+        if (totalPcmSolved > 0) {
+          balWrap.innerHTML = `
+            <div class="flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+              <span>Subject Balance</span>
+              <span class="flex items-center gap-2">${pcmCounts.map((c) => `<span class="${c.txt}">${c.short}: ${c.solved}</span>`).join('')}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden flex">
+              ${pcmCounts.map((c) => {
+                const w = Math.round((c.solved / totalPcmSolved) * 100);
+                return w > 0 ? `<div class="${c.cls} h-full" style="width:${w}%" title="${c.name}: ${c.solved} solved (${w}%)"></div>` : '';
+              }).join('')}
+            </div>`;
+        } else {
+          balWrap.innerHTML = `<p class="text-[10px] text-slate-400">Solve questions across Physics, Chemistry &amp; Math to see your subject balance.</p>`;
+        }
+      }
 
       // 90-day activity grid
       const grid = document.getElementById('home-activity-grid');
@@ -464,6 +517,27 @@
       const negEl = document.getElementById('res-neg-marks');
       if (negEl) negEl.textContent = `Negative: -${Math.round(posNeg * 100) / 100}`;
 
+      const potEl = document.getElementById('res-potential-score-pill');
+      if (potEl) {
+        const defaultPos = record.marking?.pos ?? 4;
+        const defaultNeg = record.marking?.neg ?? 1;
+        let sillyGain = 0;
+        let sillyCnt = 0;
+        record.items.forEach((it) => {
+          if (it.status === 'WRONG' && (it.timeSpent || 0) > 0 && (it.timeSpent || 0) < 30) {
+            sillyCnt++;
+            sillyGain += defaultPos + Math.abs(defaultNeg);
+          }
+        });
+        if (sillyCnt > 0) {
+          const potScore = Math.round(((record.score || 0) + sillyGain) * 100) / 100;
+          potEl.textContent = `Without ${sillyCnt} <30s slip${sillyCnt === 1 ? '' : 's'}: ${potScore}/${record.maxScore} (+${Math.round(sillyGain * 100) / 100})`;
+          potEl.classList.remove('hidden');
+        } else {
+          potEl.classList.add('hidden');
+        }
+      }
+
       const ovEl = document.getElementById('res-overview-bars');
       if (ovEl) {
         const rows = [
@@ -568,6 +642,15 @@
         pracWrongBtn.onclick = () => {
           const wrongQs = state.questions.filter((q) => wrongIds.has(q.id));
           if (wrongQs.length > 0) startPracticeWithList(wrongQs, `${record.title} (Mistakes)`);
+        };
+      }
+      const pracMissedBtn = document.getElementById('res-practice-missed-btn');
+      if (pracMissedBtn) {
+        const missedIds = new Set(record.items.filter((it) => it.status === 'WRONG' || it.status === 'SKIPPED').map((it) => it.questionId));
+        pracMissedBtn.classList.toggle('hidden', missedIds.size === 0);
+        pracMissedBtn.onclick = () => {
+          const missedQs = state.questions.filter((q) => missedIds.has(q.id));
+          if (missedQs.length > 0) startPracticeWithList(missedQs, `${record.title} (Wrong + Skipped)`);
         };
       }
 

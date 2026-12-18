@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = process.cwd();
 const SRC_DIR = path.join(ROOT, 'src');
@@ -73,10 +74,25 @@ function replaceExact(haystack, token, value) {
   return haystack.replace(token, () => value);
 }
 
-function assembleHtml() {
+function maybeCompileTailwindCss() {
+  const inputCss = path.join(ROOT, 'src/tailwind.input.css');
+  const outCss = path.join(ROOT, 'src/tailwind.generated.css');
+  const twCli = path.join(ROOT, 'node_modules/tailwindcss/lib/cli.js');
+  if (!fs.existsSync(twCli) || !fs.existsSync(inputCss)) {
+    return;
+  }
+  execFileSync(process.execPath, [twCli, '-i', inputCss, '-o', outCss, '--minify'], {
+    cwd: ROOT,
+    stdio: 'pipe'
+  });
+}
+
+function assembleHtml(isCheck = false) {
+  if (!isCheck) maybeCompileTailwindCss();
   const template = readSrc('src/index.template.html');
   const eol = template.includes('\r\n') ? '\r\n' : '\n';
 
+  const tailwindCss = readSrc('src/tailwind.generated.css');
   const inlineStyles = readSrc('src/styles.css');
   const sidebarAndHeader = readSrc('src/html/sidebar_and_header.html');
   const views = readSrc('src/html/views.html');
@@ -88,6 +104,7 @@ function assembleHtml() {
   const v32ModuleScript = loadAndCheckJsModules(V32_JS_MODULES, eol);
 
   let html = template;
+  html = replaceExact(html, '{{TAILWIND_CSS}}', tailwindCss);
   html = replaceExact(html, '{{INLINE_STYLES}}', inlineStyles);
   html = replaceExact(html, '{{HTML_SIDEBAR_AND_HEADER}}', sidebarAndHeader);
   html = replaceExact(html, '{{HTML_VIEWS}}', views);
@@ -113,7 +130,7 @@ function assembleHtml() {
 
 function main() {
   const isCheck = process.argv.includes('--check');
-  const assembled = assembleHtml();
+  const assembled = assembleHtml(isCheck);
   const assembledBuf = Buffer.from(assembled, 'utf8');
   const assembledSha = crypto.createHash('sha256').update(assembledBuf).digest('hex');
 

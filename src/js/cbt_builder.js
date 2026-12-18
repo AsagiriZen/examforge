@@ -8,7 +8,8 @@
       statuses: new Set(),     // 'new' | 'mistakes' | 'solved'
       difficulties: new Set(), // 'Easy' | 'Medium' | 'Hard'
       types: new Set(),        // objective types
-      pattern: 'custom',       // 'custom' | 'jeemain'
+      pattern: 'custom',       // 'custom' | 'jeemain' | 'jeeadv'
+      markingPreset: 'jeemain', // 'jeemain' | 'jeeadv' | 'noneg' | 'custom'
       qCount: 25,
       timePerQ: 2.4,
       order: 'random',         // 'random' | 'mistakes' | 'newest'
@@ -124,6 +125,7 @@
 
     function buildCtbSelectionPlan() {
       const matched = getCtbFilteredQuestions();
+      const isPatterned = ctbState.pattern === 'jeemain' || ctbState.pattern === 'jeeadv';
       if (ctbState.pattern === 'jeemain') {
         const subjs = Array.from(ctbState.selectedSubjects);
         const selected = [];
@@ -149,6 +151,30 @@
         });
         return { matchedCount: matched.length, selected, sectionOverrides, breakdown, preserveOrder: true };
       }
+      if (ctbState.pattern === 'jeeadv') {
+        const subjs = Array.from(ctbState.selectedSubjects);
+        const selected = [];
+        const sectionOverrides = {};
+        const breakdown = [];
+        subjs.forEach((subj, sIdx) => {
+          const partNum = sIdx + 1;
+          const subjUpper = subj.toUpperCase();
+          const subjPool = matched.filter((q) => (q.subject || 'General') === subj && q.type !== 'Subjective');
+          const singles = sortCtbPool(subjPool.filter(isJeeMainSingleType)).slice(0, 6);
+          const multis = sortCtbPool(subjPool.filter(isMultipleCorrectQuestion)).slice(0, 6);
+          const pickedIds = new Set([...singles, ...multis].map((q) => q.id));
+          const nums = sortCtbPool(subjPool.filter((q) => !pickedIds.has(q.id) && (q.type === 'Numerical' || q.type === 'Matrix Match'))).slice(0, 6);
+          const sec1Label = `PART-${partNum} : ${subjUpper} (SEC-I SINGLE)`;
+          const sec2Label = `PART-${partNum} : ${subjUpper} (SEC-II MULTI)`;
+          const sec3Label = `PART-${partNum} : ${subjUpper} (SEC-III NUM/MATRIX)`;
+          singles.forEach((q) => { selected.push({ ...q, sectionLabel: sec1Label }); sectionOverrides[q.id] = sec1Label; });
+          multis.forEach((q) => { selected.push({ ...q, sectionLabel: sec2Label }); sectionOverrides[q.id] = sec2Label; });
+          nums.forEach((q) => { selected.push({ ...q, sectionLabel: sec3Label }); sectionOverrides[q.id] = sec3Label; });
+          breakdown.push({ subj, singles: singles.length, multis: multis.length, nums: nums.length });
+        });
+        return { matchedCount: matched.length, selected, sectionOverrides, breakdown, preserveOrder: true };
+      }
+      if (isPatterned) return { matchedCount: 0, selected: [], sectionOverrides: null, breakdown: [], preserveOrder: true };
       const req = Math.max(1, Math.min(ctbState.qCount, matched.length));
       const selected = orderQuestionsByCbtSections(sortCtbPool(matched).slice(0, req));
       return { matchedCount: matched.length, selected, sectionOverrides: null, breakdown: [], preserveOrder: false };
@@ -398,20 +424,28 @@
       }
 
       // Pattern Toggle UI
+      const isLockPattern = ctbState.pattern === 'jeemain' || ctbState.pattern === 'jeeadv';
       const patCustomBtn = document.getElementById('ctb-pat-custom');
       const patJeeBtn = document.getElementById('ctb-pat-jeemain');
+      const patAdvBtn = document.getElementById('ctb-pat-jeeadv');
       if (patCustomBtn && patJeeBtn) {
         patCustomBtn.className = ctbState.pattern === 'custom'
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-2xs transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-2xs transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
         patJeeBtn.className = ctbState.pattern === 'jeemain'
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-2xs transition'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-2xs transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        if (patAdvBtn) {
+          patAdvBtn.className = ctbState.pattern === 'jeeadv'
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white shadow-2xs transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
       }
       document.getElementById('ctb-jeemain-info')?.classList.toggle('hidden', ctbState.pattern !== 'jeemain');
-      document.getElementById('ctb-custom-qcount-wrap')?.classList.toggle('hidden', ctbState.pattern === 'jeemain');
-      document.getElementById('ctb-custom-time-wrap')?.classList.toggle('hidden', ctbState.pattern === 'jeemain');
-      document.getElementById('ctb-jeemain-time-wrap')?.classList.toggle('hidden', ctbState.pattern !== 'jeemain');
+      document.getElementById('ctb-jeeadv-info')?.classList.toggle('hidden', ctbState.pattern !== 'jeeadv');
+      document.getElementById('ctb-custom-qcount-wrap')?.classList.toggle('hidden', isLockPattern);
+      document.getElementById('ctb-custom-time-wrap')?.classList.toggle('hidden', isLockPattern);
+      document.getElementById('ctb-jeemain-time-wrap')?.classList.toggle('hidden', !isLockPattern);
 
       // Compute Live Selection Plan & Sync Sliders
       const matched = getCtbFilteredQuestions();
@@ -438,7 +472,7 @@
       const plan = buildCtbSelectionPlan();
       const plannedCount = plan.selected.length;
       const selectedSubjCount = allSubjects.filter((s) => ctbState.selectedSubjects.has(s)).length;
-      const totalDurMin = ctbState.pattern === 'jeemain'
+      const totalDurMin = isLockPattern
         ? Math.max(60, selectedSubjCount * 60)
         : Math.max(1, Math.round(plannedCount * ctbState.timePerQ));
 
@@ -450,6 +484,16 @@
             return `<span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${full ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-indigo-200 text-indigo-900'}">${escapeHtml(b.subj)}: <strong>${b.singles}/20</strong> Sec-1 + <strong>${b.nums}/5</strong> Sec-2</span>`;
           }).join('');
         }
+      } else if (ctbState.pattern === 'jeeadv') {
+        const advEl = document.getElementById('ctb-jeeadv-breakdown');
+        if (advEl) {
+          advEl.innerHTML = plan.breakdown.map((b) => {
+            const full = b.singles === 6 && b.multis === 6 && b.nums === 6;
+            return `<span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${full ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-white border-violet-200 text-violet-900'}">${escapeHtml(b.subj)}: <strong>${b.singles}/6</strong> Single + <strong>${b.multis}/6</strong> Multi + <strong>${b.nums}/6</strong> Num</span>`;
+          }).join('');
+        }
+      }
+      if (isLockPattern) {
         const jmDurBadge = document.getElementById('ctb-jeemain-dur-badge');
         if (jmDurBadge) {
           jmDurBadge.textContent = `${selectedSubjCount * 60} min (${selectedSubjCount} subject${selectedSubjCount === 1 ? '' : 's'})`;
@@ -467,11 +511,12 @@
       const saveOnlyBtn = document.getElementById('ctb-save-only-btn');
       if (matchSum) matchSum.textContent = `${matched.length} question${matched.length === 1 ? '' : 's'} match`;
       if (planSum) {
-        planSum.textContent = plannedCount > 0
-          ? (ctbState.pattern === 'jeemain'
-            ? `JEE Main Pattern • ${plannedCount} Qs • ${totalDurMin} min (60 min/subject)`
-            : `Custom Pattern • ${plannedCount} Qs • ${totalDurMin} min (${ctbState.timePerQ} min/Q)`)
-          : 'Select subjects & chapters with available questions to continue';
+        const patLabel = ctbState.pattern === 'jeemain'
+          ? `JEE Main Pattern • ${plannedCount} Qs • ${totalDurMin} min (60 min/subject)`
+          : ctbState.pattern === 'jeeadv'
+            ? `JEE Advanced Pattern • ${plannedCount} Qs • ${totalDurMin} min (60 min/subject)`
+            : `Custom Pattern • ${plannedCount} Qs • ${totalDurMin} min (${ctbState.timePerQ} min/Q)`;
+        planSum.textContent = plannedCount > 0 ? patLabel : 'Select subjects & chapters with available questions to continue';
       }
       if (startBtn) startBtn.disabled = plannedCount === 0;
       if (saveOnlyBtn) saveOnlyBtn.disabled = plannedCount === 0;
@@ -488,13 +533,17 @@
       const customName = (document.getElementById('ctb-title')?.value || '').trim();
       const autoName = ctbState.pattern === 'jeemain'
         ? `JEE Main Custom (${subjs.join(', ')})`
-        : `Custom Test — ${subjs.slice(0, 2).join(' + ')}${subjs.length > 2 ? ' +' : ''} (${plan.selected.length} Qs)`;
+        : ctbState.pattern === 'jeeadv'
+          ? `JEE Adv Mock (${subjs.join(', ')})`
+          : `Custom Test — ${subjs.slice(0, 2).join(' + ')}${subjs.length > 2 ? ' +' : ''} (${plan.selected.length} Qs)`;
       const title = customName || autoName;
-      const durationMin = ctbState.pattern === 'jeemain'
+      const isLockPattern = ctbState.pattern === 'jeemain' || ctbState.pattern === 'jeeadv';
+      const durationMin = isLockPattern
         ? Math.max(60, subjs.length * 60)
         : Math.max(1, Math.round(plan.selected.length * ctbState.timePerQ));
       const pos = parseFloat(document.getElementById('ctb-pos-marks')?.value) || 4;
-      const neg = Math.max(0, parseFloat(document.getElementById('ctb-neg-marks')?.value) || 1);
+      const negRaw = parseFloat(document.getElementById('ctb-neg-marks')?.value);
+      const neg = Number.isFinite(negRaw) ? Math.max(0, negRaw) : 1;
 
       const savedTestObj = {
         id: 'st_custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -502,9 +551,10 @@
         folderId: '',
         category: 'custom',
         pattern: ctbState.pattern,
+        markingPreset: ctbState.markingPreset || 'custom',
         subject: subjs.length === 1 ? subjs[0] : 'All Subjects (PCM)',
         topic: '',
-        module: ctbState.pattern === 'jeemain' ? 'JEE Main Pattern' : 'Custom Builder',
+        module: ctbState.pattern === 'jeemain' ? 'JEE Main Pattern' : ctbState.pattern === 'jeeadv' ? 'JEE Advanced Pattern' : 'Custom Builder',
         exercise: '',
         durationMin,
         marksPos: pos,
@@ -512,7 +562,7 @@
         maxMarks: Math.round(plan.selected.length * pos),
         sectionOverrides: plan.sectionOverrides || null,
         preserveOrder: Boolean(plan.preserveOrder),
-        syllabus: ctbState.pattern === 'jeemain'
+        syllabus: isLockPattern
           ? `Subjects: ${subjs.join(', ')} • ${plan.selected.length} Qs • ${durationMin} min (60 min/subject)`
           : `Subjects: ${subjs.join(', ')} • ${plan.selected.length} Qs • ${ctbState.timePerQ} min/Q`,
         questionIds: plan.selected.map((q) => q.id),
@@ -529,6 +579,52 @@
       }
       showToast(`Saved "${title}" to Custom Tests!`);
       launchSavedTest(savedTestObj, 'cbt');
+    }
+
+    function applyCtbMarkingPreset(preset) {
+      ctbState.markingPreset = preset || 'custom';
+      const posEl = document.getElementById('ctb-pos-marks');
+      const negEl = document.getElementById('ctb-neg-marks');
+      if (preset === 'jeemain') {
+        if (posEl) posEl.value = '4';
+        if (negEl) negEl.value = '1';
+      } else if (preset === 'jeeadv') {
+        if (posEl) posEl.value = '3';
+        if (negEl) negEl.value = '1';
+      } else if (preset === 'noneg') {
+        if (posEl) posEl.value = '4';
+        if (negEl) negEl.value = '0';
+      }
+      document.querySelectorAll('[data-ctb-mark-preset]').forEach((btn) => {
+        const act = btn.dataset.ctbMarkPreset === ctbState.markingPreset;
+        btn.className = act
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-blue-50 border-blue-400 text-blue-700 transition'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition';
+      });
+    }
+
+    function activateFullPcmMockPreset(pattern) {
+      ctbState.pattern = pattern === 'jeeadv' ? 'jeeadv' : 'jeemain';
+      ctbState.source = 'all';
+      ctbState.statuses.clear();
+      ctbState.difficulties.clear();
+      ctbState.types.clear();
+      ctbState.selectedSubjects.clear();
+      ctbState.selectedChapters.clear();
+      const basePool = getCtbBaseQuestions();
+      const pcmSet = new Set(['Physics', 'Chemistry', 'Mathematics']);
+      const availableSubjs = new Set(basePool.map((q) => q.subject || 'General'));
+      const targetSubjs = ['Physics', 'Chemistry', 'Mathematics'].filter((s) => availableSubjs.has(s));
+      const finalSubjs = targetSubjs.length > 0 ? targetSubjs : Array.from(availableSubjs).filter((s) => !pcmSet.size || s);
+      finalSubjs.forEach((s) => ctbState.selectedSubjects.add(s));
+      basePool.forEach((q) => {
+        const s = q.subject || 'General';
+        if (ctbState.selectedSubjects.has(s)) ctbState.selectedChapters.add(`${s}|||${q.topic || 'General'}`);
+      });
+      ctbState.initialized = true;
+      applyCtbMarkingPreset(ctbState.pattern === 'jeeadv' ? 'jeeadv' : 'jeemain');
+      renderCustomTestBuilder();
+      showToast(ctbState.pattern === 'jeeadv' ? 'Loaded 1-Click JEE Advanced PCM Mock!' : 'Loaded 1-Click JEE Main PCM Mock!', 'info');
     }
 
     function initCustomTestBuilder() {
@@ -569,8 +665,21 @@
       });
       document.getElementById('ctb-pat-jeemain')?.addEventListener('click', () => {
         ctbState.pattern = 'jeemain';
+        applyCtbMarkingPreset('jeemain');
         renderCustomTestBuilder();
       });
+      document.getElementById('ctb-pat-jeeadv')?.addEventListener('click', () => {
+        ctbState.pattern = 'jeeadv';
+        applyCtbMarkingPreset('jeeadv');
+        renderCustomTestBuilder();
+      });
+      document.getElementById('ctb-preset-jeemain-full')?.addEventListener('click', () => activateFullPcmMockPreset('jeemain'));
+      document.getElementById('ctb-preset-jeeadv-full')?.addEventListener('click', () => activateFullPcmMockPreset('jeeadv'));
+      document.querySelectorAll('[data-ctb-mark-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => applyCtbMarkingPreset(btn.dataset.ctbMarkPreset));
+      });
+      document.getElementById('ctb-pos-marks')?.addEventListener('input', () => applyCtbMarkingPreset('custom'));
+      document.getElementById('ctb-neg-marks')?.addEventListener('input', () => applyCtbMarkingPreset('custom'));
       document.getElementById('ctb-qcount-slider')?.addEventListener('input', (e) => {
         ctbState.qCount = Math.max(1, parseInt(e.target.value, 10) || 1);
         renderCustomTestBuilder();
@@ -682,8 +791,16 @@
         };
       }
       const def = getDefaultMarkingForQuestionType(q);
-      // For Saved Mock Tests without an explicit PDF marking scheme, apply JEE default rules per question type
-      if (cbt?.savedTestId) return def;
+      const preset = cbt?.marking?.preset || '';
+      if (preset === 'noneg') {
+        return { pos: cbt?.marking?.pos ?? 4, neg: 0, partialMarking: false };
+      }
+      if (preset === 'jeeadv') {
+        if (def.partialMarking) return { pos: 4, neg: 2, partialMarking: true };
+        return { pos: cbt?.marking?.pos ?? 3, neg: cbt?.marking?.neg ?? 1, partialMarking: false };
+      }
+      // For Saved Mock Tests (non-custom) without an explicit PDF marking scheme, apply JEE default rules per question type
+      if (cbt?.savedTestId && !cbt?.marking?.isCustom) return def;
       // For Custom Tests, respect custom test pos/neg while enabling JEE Advanced partial marking for Multiple Correct
       if (def.partialMarking) return { pos: cbt?.marking?.pos ?? 4, neg: Math.max(2, cbt?.marking?.neg ?? 2), partialMarking: true };
       return { pos: cbt?.marking?.pos ?? 4, neg: cbt?.marking?.neg ?? 1, partialMarking: false };

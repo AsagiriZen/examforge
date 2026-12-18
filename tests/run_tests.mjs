@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.48 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.49 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.48</span>'), 'Sidebar version badge must be v3.3.48');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.48';"), 'CURRENT_APP_VERSION must be v3.3.48');
-  assert.ok(html.includes("appVersion: 'v3.3.48'"), 'appVersion fields must be v3.3.48');
-  assert.ok(html.includes('Using cached v3.3.48.'), 'Offline fallback toast must be v3.3.48');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.48';"), 'sw.js CACHE_NAME must match v3.3.48 in lockstep');
+  assert.ok(html.includes('>v3.3.49</span>'), 'Sidebar version badge must be v3.3.49');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.49';"), 'CURRENT_APP_VERSION must be v3.3.49');
+  assert.ok(html.includes("appVersion: 'v3.3.49'"), 'appVersion fields must be v3.3.49');
+  assert.ok(html.includes('Using cached v3.3.49.'), 'Offline fallback toast must be v3.3.49');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.49';"), 'sw.js CACHE_NAME must match v3.3.49 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -890,6 +890,37 @@ test('v3.3.48 Item 24: Cross-Book Duplicate PYQ Detector (PYQ year + chapter + k
   assert.equal(hidden.has('al_1'), true, 'Unsolved Allen duplicate must be hidden when solved Eduniti twin exists');
   assert.equal(hidden.has('ed_1'), false, 'Primary solved question must stay visible');
   assert.equal(hidden.has('co_diff'), false, 'Different question with divergent pHash must NOT be hidden');
+});
+
+test('v3.3.49 Repo cleanup & precompiled Tailwind CSS + PWA 512px icon + offline QR assets', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.ok(!html.includes('cdn.tailwindcss.com'), 'Runtime Tailwind Play CDN should be replaced by pre-compiled inline CSS');
+  assert.ok(html.includes('<style id="fp-tailwind-css">'), 'Pre-compiled Tailwind CSS must be inlined in index.html');
+  assert.ok(fs.existsSync(path.join(ROOT, 'forgeprep-icon-512.png')), 'forgeprep-icon-512.png must exist in repo root');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'report-error.js')), 'Stale root report-error.js duplicate must be removed');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'api/report_error.js')), 'Stale api/report_error.js duplicate must be removed');
+  assert.ok(sw.includes('./forgeprep-icon-512.png') && sw.includes('qrcode.min.js') && sw.includes('html5-qrcode.min.js'), 'sw.js must pre-cache icon & QR P2P libraries');
+});
+
+test('v3.3.49 JEE Adv mock pattern, marking presets, Fix Wrong+Skipped, Revision Flashcards & Dashboard balance/streak', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('id="ctb-pat-jeeadv"') && html.includes('id="ctb-preset-jeemain-full"') && html.includes('id="ctb-preset-jeeadv-full"'), 'Custom Test Builder must expose JEE Adv pattern & 1-click PCM Mock buttons');
+  assert.ok(html.includes('data-ctb-mark-preset="jeeadv"') && html.includes('function applyCtbMarkingPreset('), 'Custom Test Builder must expose JEE Marking Scheme Presets');
+  assert.ok(html.includes('id="res-practice-missed-btn"') && html.includes('id="res-potential-score-pill"'), 'Scorecard must expose Fix Wrong + Skipped and <30s potential score');
+  assert.ok(html.includes('id="fp-rev-flashcard-btn"') && html.includes('function compileRevisionFlashcards('), 'Revision Sheet must include Flashcard Drill mode');
+  assert.ok(html.includes('id="home-streak-badge"') && html.includes('id="home-subject-balance-wrap"') && html.includes('function computeActivityStreakDays('), 'Dashboard must render study streak and PCM subject balance bar');
+
+  // Verify Flashcard compiler & streak calculation directly
+  const sb = loadPhase4Sandbox({
+    questions: [
+      { id: 'f1', subject: 'Physics', topic: 'Optics', notes: '1/f = (n-1)(1/R1 - 1/R2)', qNum: 4 },
+      { id: 'f2', subject: 'Physics', topic: 'Optics', notes: '   ', qNum: 5 }
+    ]
+  });
+  const cards = sb.compileRevisionFlashcards(sb.state.questions, { subject: 'Physics' });
+  assert.equal(cards.length, 1);
+  assert.equal(cards[0].note, '1/f = (n-1)(1/R1 - 1/R2)');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);

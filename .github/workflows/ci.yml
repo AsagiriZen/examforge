@@ -1,0 +1,23 @@
+name: ForgePrep CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify index.html matches src/
+        run: node scripts/build.mjs --check
+
+      - name: Run ForgePrep Regression Test Suite
+        run: node tests/run_tests.mjs

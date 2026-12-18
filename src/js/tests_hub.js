@@ -156,7 +156,12 @@
         pendingResponse: '',
         durationSec: durationMin * 60,
         remainingSec: durationMin * 60,
-        marking: { pos, neg },
+        marking: {
+          pos,
+          neg,
+          preset: testObj.markingPreset || '',
+          isCustom: testObj.category === 'custom'
+        },
         questions: orderedQs,
         currentIndex: 0,
         filterSubject: 'ALL',

@@ -245,7 +245,7 @@
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.48';
+      const CURRENT_APP_VERSION = 'v3.3.49';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -309,9 +309,11 @@
       updateNetStatusBadge();
 
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        const hadSwController = Boolean(navigator.serviceWorker.controller);
         let _reloadingForSw = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (_reloadingForSw) return;
+          // Only reload on genuine SW upgrades — never reload a user's first visit on initial claim()
+          if (!hadSwController || _reloadingForSw) return;
           _reloadingForSw = true;
           window.location.reload();
         });

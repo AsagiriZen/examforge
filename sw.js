@@ -1,19 +1,21 @@
-const CACHE_NAME = 'examforge-offline-v3.3.48';
+const CACHE_NAME = 'examforge-offline-v3.3.49';
 
 const APP_SHELL_URLS = [
   './',
   './index.html',
-  './profiles.json'
+  './profiles.json',
+  './forgeprep-icon-512.png'
 ];
 
 const CDN_ASSETS = [
-  'https://cdn.tailwindcss.com/3.4.17',
   'https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js',
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
   'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
-  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
 ];
 
 const STATIC_CDN_HOSTS = new Set([
