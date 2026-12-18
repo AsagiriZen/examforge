@@ -43,5 +43,7 @@
         }
       ]
     }
-  ]
+  ],
+  "outputDirectory": ".",
+  "buildCommand": ""
 }
