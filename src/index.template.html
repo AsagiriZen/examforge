@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ForgePrep — PDF2CBT Studio</title>
+  <meta name="description" content="Turn any JEE or study PDF into an interactive Real CBT mock test. Auto-crop questions, build a smart Question Bank, and sync across devices with zero login—100% free &amp; offline." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://forgeprep.vercel.app/" />
+  <meta name="google-site-verification" content="8k_NFKVGtyy-GsLq0DktsrrRMbW_GW4OOyw7-6XoonA" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ForgePrep",
+    "alternateName": ["ForgePrep — PDF2CBT Studio", "PDF2CBT Studio"],
+    "url": "https://forgeprep.vercel.app/"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ForgePrep — PDF2CBT Studio",
+    "url": "https://forgeprep.vercel.app/",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires a modern web browser with IndexedDB support",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "INR"
+    },
+    "description": "Free offline-first PWA that turns JEE Main, JEE Advanced, and coaching PDFs into realistic CBT mock tests with auto-cropping, answer-key matching, micro-concept tagging, and analytics."
+  }
+  </script>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ForgePrep" />
+  <meta property="og:url" content="https://forgeprep.vercel.app/" />
+  <meta property="og:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <meta property="og:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank, Paragraph bundling, and encrypted P2P device sync. 100% free, offline-first, zero login." />
+  <meta property="og:image" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta property="og:image:secure_url" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <link itemprop="thumbnailUrl" href="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ForgePrep — Turn Any Study PDF into an Interactive CBT Mock Test" />
+  <meta name="twitter:description" content="Auto-crop JEE &amp; coaching PDFs into Real CBT mock tests with a Smart Question Bank and P2P sync. 100% free &amp; offline." />
+  <meta name="twitter:image" content="https://forgeprep.vercel.app/forgeprep-og.jpg" />
+  <meta name="theme-color" content="#4f46e5" id="meta-theme-color" />
+  <meta name="color-scheme" content="light dark" id="meta-color-scheme" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ForgePrep" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="icon" type="image/png" sizes="512x512" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
+  <link rel="shortcut icon" href="https://forgeprep.vercel.app/forgeprep-icon-512.png" />
+  <link id="pwa-icon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Cpath d='M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z' fill='white'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M60 19 L67 19 L74 71 L67 71 Z' fill='white'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white' stroke='%232563eb' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M56 70 L84 68 L85 81 L57 83 Z' fill='white'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+{{INLINE_STYLES}}
+  </style>
+  <script>
+    try {
+      var docEl = document.documentElement;
+      docEl.classList.add('fp-booting');
+      var initTheme = localStorage.getItem('examforge_theme') || 'light';
+      var isDarkInit = initTheme === 'dark';
+      var isSoftInit = initTheme === 'soft';
+      docEl.style.colorScheme = isDarkInit ? 'dark' : 'light';
+      docEl.style.backgroundColor = isDarkInit ? '#090e1a' : (isSoftInit ? '#dfe4ec' : '#f8fafc');
+      var mc = document.getElementById('meta-color-scheme');
+      if (mc) mc.setAttribute('content', isDarkInit ? 'dark' : 'light');
+      var mt = document.getElementById('meta-theme-color');
+      if (mt) mt.setAttribute('content', isDarkInit ? '#090e1a' : (isSoftInit ? '#e7ebf2' : '#ffffff'));
+      if (isDarkInit) {
+        docEl.classList.add('dark', 'dark-mode');
+      } else if (isSoftInit) {
+        docEl.classList.add('soft-mode');
+      }
+      var initAccent = localStorage.getItem('examforge_accent');
+      docEl.setAttribute('data-accent', (initAccent === 'teal' || initAccent === 'charcoal') ? initAccent : 'indigo');
+      if (localStorage.getItem('examforge_sidebar_collapsed') === '1') {
+        docEl.classList.add('fp-sidebar-init-collapsed');
+      }
+      if (localStorage.getItem('fp_eye_saver_crops') === '1' || (isDarkInit && localStorage.getItem('fp_eye_saver_dark_manual_off') !== '1')) {
+        docEl.classList.add('fp-eye-saver-crops');
+      }
+    } catch {}
+  </script>
+  <!-- Vercel Web Analytics & Speed Insights (Plain HTML) -->
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="min-h-screen flex bg-slate-50 text-slate-900">
+  <svg id="fp-svg-filters" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+    <defs>
+      <filter id="fp-sharpen-filter" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" kernelMatrix="0 -0.32 0 -0.32 2.28 -0.32 0 -0.32 0" preserveAlpha="true" />
+      </filter>
+    </defs>
+  </svg>
+
+{{HTML_SIDEBAR_AND_HEADER}}
+
+{{HTML_VIEWS}}
+
+{{HTML_NTA_CBT}}
+
+{{HTML_MODALS}}
+
+  <script>
+{{MAIN_SCRIPT}}
+  </script>
+
+{{HTML_V32_MODALS}}
+
+  <script id="forgeprep-v32-module">
+    (function initForgePrepV32() {
+      'use strict';
+
+{{V32_MODULE_SCRIPT}}
+    })();
+  </script>
+
+</body>
+</html>

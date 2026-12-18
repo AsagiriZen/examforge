@@ -1,0 +1,2309 @@
+  <!-- Report Cropping / Answer-Key Issue Modal -->
+  <div id="report-issue-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="bug" class="w-4 h-4"></i></div>
+          <h3 class="text-base font-bold text-slate-900">Report PDF Parsing / Crop Issue</h3>
+        </div>
+        <button type="button" id="report-modal-x" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div id="report-context-banner" class="hidden rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2 text-[11px] text-rose-900 font-medium flex items-center gap-2">
+        <i data-lucide="flag" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+        <span id="report-context-banner-text" class="truncate"></span>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="report-issue-type" class="block font-semibold text-slate-700 mb-1">What went wrong?</label>
+          <select id="report-issue-type" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Question Cropping / Split Error">Question Cropping / Split Error (cut off, merged, or false split)</option>
+            <option value="Missing or Wrong Answer Key">Missing or Wrong Answer Key</option>
+            <option value="Paragraph / Passage Grouping Error">Paragraph / Passage Grouping Error</option>
+            <option value="Other PDF Parsing Issue">Other PDF Parsing Issue</option>
+          </select>
+        </div>
+        <div>
+          <label for="report-affected-qs" class="block font-semibold text-slate-700 mb-1">Affected Question #(s) <span class="font-normal text-slate-400">(optional, e.g. Q12, Q14 or Page 5)</span></label>
+          <input type="text" id="report-affected-qs" placeholder="e.g. Q12, Q13, Q14" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="report-user-note" class="block font-semibold text-slate-700 mb-1">Details <span class="font-normal text-slate-400">(optional)</span></label>
+          <textarea id="report-user-note" rows="3" maxlength="800" placeholder="e.g. Diagram cut off at bottom of Q12, or reagent numbers split Q13 into two..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="block font-semibold text-slate-700">Screenshots <span class="font-normal text-slate-400">(optional, auto-compressed)</span></label>
+            <span id="report-screenshots-meta" class="text-[11px] font-medium text-slate-400"></span>
+          </div>
+          <input type="file" id="report-screenshots-input" accept="image/*" multiple class="hidden" />
+          <div class="flex items-center gap-2">
+            <button type="button" id="report-add-screenshots-btn" class="px-3 py-1.5 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/60 hover:bg-indigo-100/70 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Add Screenshots</span>
+            </button>
+            <span class="text-[11px] text-slate-400">or press <kbd class="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-600 font-mono text-[10px]">Ctrl+V</kbd> to paste</span>
+          </div>
+          <div id="report-screenshots-preview" class="hidden mt-2 flex flex-wrap gap-2"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Includes a diagnostic JSON (all crop coordinates &amp; page text), your currently loaded Question/Solutions PDF, and any attached compressed screenshots so the bug can be reproduced and fixed.</p>
+        <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/60 px-3 py-2 text-[11px] text-indigo-900 leading-relaxed flex items-start gap-2">
+          <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5"></i>
+          <span><strong>Over 45 MB or facing another issue?</strong> Please join the official <span id="report-discord-link-wrap" class="font-bold">ForgePrep Discord server</span> to report large files (&gt;50 MB) or get direct help with any other bug.</span>
+        </div>
+      </div>
+      <div id="report-progress-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/80 p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-indigo-900 flex items-center gap-1.5 min-w-0">
+            <span id="report-progress-spinner" class="inline-block w-3 h-3 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin shrink-0"></span>
+            <span id="report-progress-label" class="truncate">Preparing diagnostic report...</span>
+          </span>
+          <span id="report-progress-pct" class="font-mono font-bold text-indigo-700 shrink-0">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-indigo-200/70 overflow-hidden">
+          <div id="report-progress-bar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <p id="report-progress-detail" class="text-[11px] text-indigo-800 leading-snug">Collecting diagnostic logs &amp; crop data...</p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" id="report-modal-cancel" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancel</button>
+        <button type="button" id="report-modal-download-btn" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Download ZIP</button>
+        <button type="button" id="report-modal-send-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Send to Developer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install Guide Modal (shown when browser requires standalone host) -->
+  <div id="pwa-install-modal" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center"><i data-lucide="smartphone" class="w-4 h-4"></i></div>
+          <h3 class="text-base font-bold text-slate-900">Install ForgePrep as App</h3>
+        </div>
+        <button type="button" id="pwa-modal-x" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
+        <p>ForgePrep caches itself automatically on your device so you can keep practicing, cropping PDFs, and taking CBT tests even without an internet connection.</p>
+        <p id="pwa-modal-hint">To install it like a native app, open your browser menu (⋮ or Share) and choose <strong>Install ForgePrep</strong> or <strong>Add to Home Screen</strong>.</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="pwa-modal-close" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MULTI-DEVICE SYNC MODAL (P2P + GOOGLE DRIVE) ==================== -->
+  <!-- RAM-Safe Batch PDF Queue Modal -->
+  <div id="batch-queue-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-violet-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="list-plus" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Batch PDF Queue (RAM-Safe)</h3>
+            <p class="text-[11px] text-slate-500 truncate">Processes 1 PDF at a time • <button type="button" id="bq-open-ocr-guide-btn" class="text-violet-600 hover:text-violet-800 font-semibold underline underline-offset-2">Scanned PDFs? Local OCR Setup Guide</button></p>
+          </div>
+        </div>
+        <button type="button" id="bq-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-3.5 scrollbar-thin text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div>
+            <label for="bq-dest-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Save Destination</label>
+            <select id="bq-dest-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="test">Mock Tests (Auto-Categorised)</option>
+              <option value="bank">Question Practice Bank</option>
+            </select>
+          </div>
+          <div id="bq-test-cat-wrap">
+            <label for="bq-test-cat-override" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Test Category</label>
+            <select id="bq-test-cat-override" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="auto">Auto-Detect per PDF (Chapter / Subject / Part)</option>
+              <option value="full">Force: Full Syllabus Test</option>
+              <option value="part">Force: Part Test (Multi-subject)</option>
+              <option value="subject">Force: Subject Test</option>
+              <option value="chapter">Force: Chapter Test</option>
+            </select>
+          </div>
+          <div id="bq-batch-folder-wrap" class="sm:col-span-2">
+            <label for="bq-batch-folder-name" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Batch Folder Name (All Mock Tests from this batch go into 1 folder)</label>
+            <input id="bq-batch-folder-name" type="text" placeholder="Auto (uses dropped folder name or Batch Tests — Date)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800" />
+          </div>
+        </div>
+
+        <div id="bq-global-syl-box" class="rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-1.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-blue-700">Singular Syllabus PDF (Optional — Applies to All Tests)</p>
+              <p id="bq-global-syl-hint" class="text-[10px] text-blue-800/80 truncate">Drop or upload 1 shared syllabus PDF/image for all tests, or attach per-test syllabi below (auto-paired by name).</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-semibold transition">
+                + Syllabus PDF
+                <input id="bq-global-syl-input" type="file" accept=".pdf,application/pdf,image/*" class="hidden" />
+              </label>
+              <button type="button" id="bq-global-syl-clear" class="hidden px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-semibold transition">Clear</button>
+            </div>
+          </div>
+          <div id="bq-global-syl-pill" class="hidden flex items-center justify-between gap-2 rounded-lg bg-white border border-blue-200 px-2.5 py-1 text-[10px] text-blue-900 font-semibold"></div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+          <div>
+            <label for="bq-chapter-mode-select" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Chapter Categorization Mode</label>
+            <select id="bq-chapter-mode-select" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+              <option value="manual">Manual: Select Subject &amp; Chapter per PDF (Recommended)</option>
+              <option value="per_pdf">1 PDF = 1 New Chapter (Drag onto real chapter in Practice Bank to merge)</option>
+              <option value="auto">Auto-Categorize from PDF name/header (May make mistakes)</option>
+            </select>
+          </div>
+          <p id="bq-chapter-mode-hint" class="text-[10px] leading-snug text-slate-600">Pick the exact Subject &amp; Chapter for each PDF below before starting.</p>
+          <div id="bq-auto-warning" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[10px] text-amber-800 font-medium leading-snug">
+            ⚠️ <strong>Heads up:</strong> Auto-categorization guesses chapters from filenames &amp; PDF headers and is <strong>not 100% reliable</strong> (it can mislabel chapters). For full accuracy, pick <em>Manual</em> or <em>1 PDF = 1 New Chapter</em>.
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 cursor-pointer hover:bg-slate-100/70 transition">
+          <input id="bq-autosave-clean-toggle" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-violet-600 focus:ring-violet-500" />
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-800">Auto-save clean Qs &amp; load faults into PDF2CBT at end</p>
+            <p class="text-[10px] text-slate-500 leading-snug">Practice Bank: saves error-free questions immediately and queues faults. Mock Tests: only saves a test when 100% of its questions have answer keys (incomplete tests are held in Staged Crops). All batch question data is persisted in IndexedDB for Report Issue until Reset.</p>
+          </div>
+        </label>
+
+        <label class="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/50 px-3 py-2.5 cursor-pointer hover:bg-indigo-50 transition">
+          <input id="bq-ai-repair-toggle" type="checkbox" class="mt-0.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-800">Auto-fix leftover errors with AI Scan &amp; Repair</p>
+            <p class="text-[10px] text-slate-600 leading-snug">After offline Auto Extract, sends <em>only</em> pages with missing keys or broken/missing crops to Gemini Vision (~4–6 calls/test). Requires saved Gemini API key.</p>
+          </div>
+        </label>
+
+        <div id="bq-overall-progress" class="hidden rounded-xl border border-violet-200 bg-violet-50/80 p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="bq-progress-title" class="font-bold text-violet-900 truncate">Processing Queue...</span>
+            <span id="bq-progress-pct" class="font-mono font-bold text-violet-700 shrink-0">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-violet-200/70 overflow-hidden">
+            <div id="bq-progress-bar" class="h-full bg-violet-600 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <p id="bq-progress-detail" class="text-[11px] text-violet-800 truncate">Starting...</p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span id="bq-count-label" class="text-[11px] font-bold text-slate-600">0 PDF(s) in queue</span>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold transition">
+              + Add More PDFs
+              <input id="bq-add-more-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold transition" title="Add all PDFs from a folder (including subfolders)">
+              + Add Folder
+              <input id="bq-add-folder-input" type="file" webkitdirectory directory multiple class="hidden" />
+            </label>
+            <button type="button" id="bq-clear-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold transition">Clear</button>
+          </div>
+        </div>
+
+        <div id="bq-file-list" class="max-h-60 overflow-y-auto space-y-1.5 pr-1 scrollbar-thin"></div>
+        <input id="bq-row-soln-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <button type="button" id="bq-review-faults-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">Load Faults into Staged (0)</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="bq-stop-btn" class="hidden px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 text-xs font-bold transition">Stop After Current</button>
+          <button type="button" id="bq-abort-btn" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition" title="Immediately cancel the running batch and keep current staged questions in PDF2CBT">Abort Now</button>
+          <button type="button" id="bq-start-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm transition">Start Queue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v3.3.44 Floating minimized Batch Queue status pill (lets user inspect PDF2CBT Studio while batch runs) -->
+  <div id="bq-floating-pill" class="hidden fixed bottom-4 right-4 z-[70] flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-slate-900/95 text-white border border-violet-500/40 shadow-2xl backdrop-blur-md text-xs">
+    <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse shrink-0"></span>
+    <span id="bq-floating-text" class="font-semibold max-w-[200px] sm:max-w-[260px] truncate">Batch running...</span>
+    <button type="button" id="bq-floating-open-btn" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold transition shrink-0">Open Queue</button>
+    <button type="button" id="bq-floating-abort-btn" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold transition shrink-0">Abort</button>
+  </div>
+
+  <div id="p2p-sync-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Multi-Device P2P Sync</h3>
+            <p class="text-[11px] text-slate-500 truncate">Direct encrypted browser-to-browser sync — zero cloud storage, no login</p>
+          </div>
+        </div>
+        <button id="p2p-close-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 scrollbar-thin">
+        <div id="sync-panel-p2p" class="space-y-4">
+          <div class="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-amber-900">
+            <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="leading-relaxed">
+              <strong>Both devices must have ForgePrep open at the same time</strong> (showing green <strong>Ready &amp; Listening</strong>) when pairing or pressing Sync. Data transfers directly between your browsers (encrypted, zero cloud storage) and your Gemini API key is never shared.
+              <div class="mt-1 text-[11px] opacity-90">Tip: For best reliability, connect both devices to the same Wi-Fi (on Brave Browser, lower Brave Shields for this site if P2P is blocked).</div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="p2p-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                <span id="p2p-status-text" class="text-xs font-semibold text-slate-700">Connecting to signaling relay...</span>
+              </div>
+              <button id="p2p-reconnect-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition">Reconnect</button>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label class="text-[11px] font-semibold text-slate-600 shrink-0">This Device:</label>
+              <input id="p2p-self-name" type="text" maxlength="32" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g. My Laptop" />
+              <span id="p2p-self-id-pill" class="text-[10px] font-mono px-2 py-1 rounded-md bg-slate-200/80 text-slate-600 shrink-0">ID: ---</span>
+            </div>
+          </div>
+
+          <div id="p2p-progress-box" class="hidden rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="p2p-progress-title" class="font-bold text-blue-900">Syncing...</span>
+              <span id="p2p-progress-pct" class="font-mono font-bold text-blue-700">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-blue-200/70 overflow-hidden">
+              <div id="p2p-progress-bar" class="h-full bg-blue-600 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <p id="p2p-progress-detail" class="text-[11px] text-blue-800">Keep both devices open until sync completes...</p>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Paired Devices</h4>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer select-none" title="Syncing raw source PDFs takes longer on large libraries">
+                  <input id="p2p-include-pdfs" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span>Include raw PDFs</span>
+                </label>
+                <button id="p2p-sync-all-btn" type="button" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-2xs transition">Sync All</button>
+              </div>
+            </div>
+            <div id="p2p-paired-list" class="space-y-2"></div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold text-slate-800">Pair Another Device (Phone, Tablet, Laptop...)</h4>
+              <div class="flex items-center gap-1.5">
+                <button id="p2p-toggle-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">Show My QR</button>
+                <button id="p2p-scan-qr-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">Scan QR</button>
+              </div>
+            </div>
+
+            <div id="p2p-qr-panel" class="hidden pt-1 space-y-2.5">
+              <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 rounded-xl p-3 border border-slate-200">
+                <div id="p2p-qr-canvas" class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs shrink-0"></div>
+                <div class="space-y-2 text-xs text-slate-600 min-w-0 flex-1">
+                  <p class="font-semibold text-slate-800">Scan this QR code from your other device</p>
+                  <p class="text-[11px] leading-relaxed">Open <strong>ForgePrep → Sync Devices → Scan QR</strong> on your phone, tablet, or second laptop. You only need to scan once—both devices will remember each other.</p>
+                  <div class="flex items-center gap-1.5 pt-1">
+                    <button id="p2p-copy-code-btn" type="button" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">Copy Pairing Code</button>
+                    <button id="p2p-rotate-secret-btn" type="button" class="text-[11px] font-medium px-2 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-200/60 transition" title="Generate a fresh pairing secret">Reset Key</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="p2p-scanner-panel" class="hidden pt-1 space-y-2">
+              <div id="p2p-qr-reader" class="w-full max-w-xs mx-auto rounded-xl overflow-hidden border border-slate-300 bg-black"></div>
+              <div class="flex justify-center">
+                <button id="p2p-stop-scan-btn" type="button" class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">Stop Camera</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <input id="p2p-manual-code-input" type="text" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Or paste pairing code from another device..." />
+              <button id="p2p-pair-code-btn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Pair</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Backup Options Modal (Compact vs Full Archive) -->
+  <div id="export-backup-modal" class="hidden fixed inset-0 z-[76] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4 text-blue-600"></i>
+          <h3 class="text-sm font-bold text-slate-900">Export ForgePrep Backup ZIP</h3>
+        </div>
+        <button type="button" id="ebm-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p id="ebm-stats-line" class="text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Calculating library size...</p>
+        <label class="flex items-start gap-3 p-3 rounded-xl border-2 border-blue-500 bg-blue-50/50 cursor-pointer transition" data-ebm-card="compact">
+          <input type="radio" name="ebm-backup-mode" value="compact" checked class="mt-0.5 text-blue-600 focus:ring-blue-500" />
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-slate-900">Compact Backup (No Source PDFs)</span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Recommended</span>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">Saves all questions, binary WebP crop images in <code class="px-1 rounded bg-white border border-slate-200 text-[10px]">images/</code>, mock tests, scorecards, bookmarks &amp; folders — dramatically smaller &amp; faster.</p>
+          </div>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-white hover:border-slate-300 cursor-pointer transition" data-ebm-card="full">
+          <input type="radio" name="ebm-backup-mode" value="full" class="mt-0.5 text-blue-600 focus:ring-blue-500" />
+          <div class="space-y-0.5">
+            <span class="font-bold text-slate-900">Full Archive (With Source PDFs)</span>
+            <p class="text-[11px] text-slate-600 leading-relaxed">Includes every raw PDF stored in IndexedDB alongside binary WebP crops and metadata. Larger file size.</p>
+          </div>
+        </label>
+        <p class="text-[10.5px] text-slate-500 flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+          <span>Your Gemini API key is strictly excluded from all exports.</span>
+        </p>
+      </div>
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2">
+        <button type="button" id="ebm-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="ebm-confirm-export-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export Backup ZIP</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export / Import Backup Progress Modal (with ETA) -->
+  <div id="db-transfer-modal" class="hidden fixed inset-0 z-[75] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="db-transfer-title" class="text-sm font-bold text-slate-900">Exporting Backup...</h3>
+        <span id="db-transfer-pct" class="text-xs font-extrabold font-mono text-blue-600">0%</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+        <div id="db-transfer-bar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+      </div>
+      <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span id="db-transfer-detail" class="truncate">Preparing...</span>
+        <span id="db-transfer-eta" class="font-mono font-semibold text-slate-700 shrink-0"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Test Details & Real CBT Mode Modal -->
+  <div id="pretest-prompt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div>
+          <h3 id="pretest-modal-title" class="text-base font-bold text-slate-900 truncate">Test Overview</h3>
+          <p id="pretest-modal-sub" class="text-xs text-slate-500 mt-0.5">0 Questions</p>
+        </div>
+        <button type="button" id="pretest-modal-x" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase">Duration</p>
+            <p id="pretest-modal-dur" class="text-sm font-extrabold text-slate-900 mt-0.5">0 min</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase">Max Marks</p>
+            <p id="pretest-modal-marks" class="text-sm font-extrabold text-blue-600 mt-0.5">0</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+            <p class="text-[10px] font-semibold text-slate-400 uppercase">Questions</p>
+            <p id="pretest-modal-qcnt" class="text-sm font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+        </div>
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <p class="text-xs font-bold text-indigo-950">Real CBT Mode</p>
+              <span id="pretest-hard-mode-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200">Offline Required</span>
+            </div>
+            <p class="text-[11px] text-indigo-700/80">Full-screen exam interface, mouse-only keypad, strict Save &amp; Next</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="pretest-nta-toggle" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+          </label>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="pretest-modal-cancel" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Cancel</button>
+        <button type="button" id="pretest-modal-practice" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-blue-700">Practice Mode</button>
+        <button type="button" id="pretest-modal-start" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">Start Test →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Edit JEE Date & Daily Goal Modal -->
+  <div id="home-goal-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Exam Target &amp; Daily Goal</h3>
+        <button type="button" id="home-goal-x" class="text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Target Exam Label</label>
+          <input id="home-cfg-exam" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200" placeholder="JEE Main (Session 1)" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Exam Date &amp; Time</label>
+          <input id="home-cfg-date" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Daily Question-Solving Goal</label>
+          <input id="home-cfg-goal" type="number" min="1" max="500" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="home-goal-cancel" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">Cancel</button>
+        <button type="button" id="home-goal-save" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MANAGE EDITABLE CATEGORIES ==================== -->
+  <div id="categories-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-5 border border-slate-200 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="folder-tree" class="w-4 h-4 text-blue-600"></i>
+          <span>Editable Question Categories</span>
+        </h3>
+        <button type="button" id="close-categories-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 shrink-0">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Hierarchy Level Labels (Editable)</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <input id="cat-lvl-name-0" value="Subject" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+          <input id="cat-lvl-name-1" value="Chapter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+          <input id="cat-lvl-name-2" value="Module" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+          <input id="cat-lvl-name-3" value="Exercise" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 flex-1 overflow-y-auto scrollbar-thin min-h-[240px]">
+        <div class="rounded-xl border border-slate-200 p-2.5 flex flex-col bg-slate-50/40">
+          <p id="cat-col-hdr-0" class="text-[11px] font-bold text-slate-700 mb-1.5">Subject</p>
+          <div class="flex gap-1 mb-2">
+            <input id="cat-add-0" placeholder="Add..." class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-200 text-xs bg-white" />
+            <button type="button" id="cat-add-btn-0" class="px-2 py-1 rounded bg-blue-600 text-white text-xs font-bold">+</button>
+          </div>
+          <div id="cat-list-0" class="space-y-1 overflow-y-auto flex-1"></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-2.5 flex flex-col bg-slate-50/40">
+          <p id="cat-col-hdr-1" class="text-[11px] font-bold text-slate-700 mb-1.5">Chapter</p>
+          <div class="flex gap-1 mb-2">
+            <input id="cat-add-1" placeholder="Add..." class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-200 text-xs bg-white" />
+            <button type="button" id="cat-add-btn-1" class="px-2 py-1 rounded bg-blue-600 text-white text-xs font-bold">+</button>
+          </div>
+          <div id="cat-list-1" class="space-y-1 overflow-y-auto flex-1"></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-2.5 flex flex-col bg-slate-50/40">
+          <p id="cat-col-hdr-2" class="text-[11px] font-bold text-slate-700 mb-1.5">Module</p>
+          <div class="flex gap-1 mb-2">
+            <input id="cat-add-2" placeholder="Add..." class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-200 text-xs bg-white" />
+            <button type="button" id="cat-add-btn-2" class="px-2 py-1 rounded bg-blue-600 text-white text-xs font-bold">+</button>
+          </div>
+          <div id="cat-list-2" class="space-y-1 overflow-y-auto flex-1"></div>
+        </div>
+        <div class="rounded-xl border border-slate-200 p-2.5 flex flex-col bg-slate-50/40">
+          <p id="cat-col-hdr-3" class="text-[11px] font-bold text-slate-700 mb-1.5">Exercise</p>
+          <div class="flex gap-1 mb-2">
+            <input id="cat-add-3" placeholder="Add..." class="flex-1 min-w-0 px-2 py-1 rounded border border-slate-200 text-xs bg-white" />
+            <button type="button" id="cat-add-btn-3" class="px-2 py-1 rounded bg-blue-600 text-white text-xs font-bold">+</button>
+          </div>
+          <div id="cat-list-3" class="space-y-1 overflow-y-auto flex-1"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 shrink-0">
+        <button type="button" id="save-categories-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AUTO-MATCH SOLUTIONS (GRID + DETAILED + AI) ==================== -->
+  <div id="sol-matcher-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+          <span>Auto-Match Solutions &amp; Answer Key Grids</span>
+        </h3>
+        <button type="button" id="close-sol-matcher-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">Automatically uses your loaded <strong>Solutions / Hint-Sheet PDF</strong> (no API key needed) to crop &amp; link worked solutions + answer keys, or combines an <strong>Answer Key Grid</strong> with a separate <strong>Detailed Solutions PDF</strong>.</p>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex gap-2">
+          <button type="button" id="sol-src-file-btn" class="flex-1 py-2 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-semibold">Loaded Solutions PDF</button>
+          <button type="button" id="sol-src-main-btn" class="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-700 font-medium">Pages in Questions PDF</button>
+        </div>
+
+        <div id="sol-upload-box" class="space-y-1.5">
+          <div id="sol-loaded-banner" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+            <div class="flex items-center gap-1.5 truncate">
+              <i data-lucide="file-check" class="w-3.5 h-3.5 shrink-0 text-emerald-600"></i>
+              <span class="truncate">Using loaded: <strong id="sol-modal-loaded-name"></strong></span>
+            </div>
+            <button type="button" id="sol-replace-pdf-btn" class="shrink-0 px-2 py-0.5 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100 font-semibold text-[11px]">Upload / Replace</button>
+          </div>
+          <div id="sol-file-input-wrap">
+            <label class="block font-semibold text-slate-700 mb-1">Solutions / Answer Key PDF</label>
+            <input id="sol-pdf-input" type="file" accept="application/pdf,image/*" multiple class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700 file:font-semibold hover:file:bg-emerald-100" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Solution Format</label>
+            <select id="sol-parse-mode" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-medium">
+              <option value="auto" selected>Auto-Detect (Grid + Solutions across both PDFs, No AI)</option>
+              <option value="detailed">Detailed Solutions / Hint-Sheet PDF (No API Key)</option>
+              <option value="both">Both: Answer Key Grid + Detailed Solutions PDF (No API Key)</option>
+              <option value="grid">Answer Key Grid Table Only (No API Key)</option>
+              <option value="ai">AI Vision Parser (Grid + Subjective + Scans)</option>
+              <option value="ai-solve">AI Solve Staged Questions (Worked Steps + Keys)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Solutions PDF Pages (e.g. 1-5)</label>
+            <input id="sol-pages-range" value="1-1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 font-mono" />
+          </div>
+        </div>
+
+        <div id="sol-grid-combo-opts" class="hidden rounded-xl border border-blue-200 bg-blue-50/60 p-3 space-y-2">
+          <div class="font-semibold text-blue-900">Answer Key Grid Source (processed first, then linked with Detailed Solutions)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Grid Location</label>
+              <select id="sol-grid-source-type" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white">
+                <option value="questions-pdf" selected>Pages in Questions PDF</option>
+                <option value="extra-pdf">Upload Separate Answer Key PDF</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-700 mb-1">Grid Pages (e.g. 11)</label>
+              <input id="sol-grid-pages-range" value="1-1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono bg-white" />
+            </div>
+          </div>
+          <div id="sol-grid-extra-wrap" class="hidden">
+            <input id="sol-grid-extra-input" type="file" accept="application/pdf" class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-100 file:text-blue-700 file:font-semibold" />
+            <span id="sol-grid-extra-name" class="text-[11px] text-blue-700"></span>
+          </div>
+        </div>
+
+        <div id="sol-detailed-opts" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Solutions Layout Columns</label>
+            <select id="sol-columns" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              <option value="auto" selected>Auto-Detect (1 or 2 Columns)</option>
+              <option value="1">1 Column (Full Width)</option>
+              <option value="2">2 Columns (Hint-Sheet)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Solution Start Regex</label>
+            <input id="sol-regex" value="^(?:Sol(?:ution)?\.?\s*|Q\.?\s*)?(\d{1,3})\s*(?:\.(?!\d)|[\)\:])" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-[11px]" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 bg-violet-50/70 border border-violet-200 rounded-xl p-2.5 text-slate-700 cursor-pointer">
+          <input id="sol-ai-generate-steps" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+          <span><strong>Also generate step-by-step worked solutions via AI</strong> (fills detailed solving steps alongside matched answer keys)</span>
+        </label>
+
+        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-900">✍️ OCR Handwritten / Scanned Key Page (Opt-In)</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">1 AI Call</span>
+          </div>
+          <p class="text-[11px] text-amber-800/90 leading-snug">For PDFs with a single handwritten or scanned answer-key page (e.g., HCV / Top 100), pick the key page and extract all keys in 1 Gemini Vision call.</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="ocr-hw-key-doc" class="px-2 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-medium text-slate-700">
+              <option value="questions">Questions PDF</option>
+              <option value="solutions">Solutions PDF</option>
+            </select>
+            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-semibold text-amber-900">Page</span>
+              <input id="ocr-hw-key-page" type="number" min="1" value="1" class="w-16 px-2 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-mono text-center" />
+            </div>
+            <button type="button" id="run-ocr-hw-key-btn" class="ml-auto px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-2xs transition">OCR Handwritten Key Page</button>
+          </div>
+        </div>
+
+        <div id="sol-status-msg" class="hidden rounded-lg p-2.5 text-xs"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="cancel-sol-matcher-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="run-sol-matcher-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Match Solutions Now</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ONE-CLICK AI PROCESSOR (QUESTIONS + DIAGRAMS + SOLUTIONS) ==================== -->
+  <div id="ai-extract-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="wand-2" class="w-4 h-4 text-violet-600"></i>
+          <span>AI Scan &amp; Repair (Gemini Vision)</span>
+        </h3>
+        <button type="button" id="close-ai-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+        <button type="button" id="ai-mode-tab-repair" class="px-3 py-1.5 rounded-lg font-bold transition flex items-center justify-center gap-1.5 bg-white text-violet-700 shadow-2xs">
+          <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+          <span>Fix Leftover Issues</span>
+        </button>
+        <button type="button" id="ai-mode-tab-scan" class="px-3 py-1.5 rounded-lg font-semibold transition flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+          <span>Full AI Scan (PDF)</span>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-semibold text-slate-700 flex items-center gap-1.5 flex-wrap">
+              <span>Gemini API Key</span>
+              <span id="ai-key-saved-badge" class="hidden text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">Saved ✓</span>
+              <button type="button" data-open-gemini-key-guide class="text-[10.5px] font-semibold text-indigo-600 hover:text-indigo-800 underline">How to get a free key?</button>
+            </label>
+            <button type="button" id="ai-fetch-models-btn" class="text-[11px] font-semibold text-violet-600 hover:text-violet-800">Refresh Working Models</button>
+          </div>
+          <input id="ai-api-key" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="AIza..." class="fp-mask-key w-full px-3 py-2 rounded-lg border border-slate-200 font-mono" />
+          <div class="mt-1.5 flex flex-col gap-1">
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer select-none">
+              <input id="ai-remember-key" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+              <span>Save API key on this device (optional — leave unchecked for this session only)</span>
+            </label>
+            <p class="text-[10.5px] text-slate-500 leading-snug">
+              🔒 Your API key is stored <strong>locally in your browser only</strong> and is never sent to our servers or shared with anyone else (excluded from exports &amp; P2P sync).
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="ai-model-col">
+            <label class="block font-semibold text-slate-700 mb-1">Working AI Model <span id="ai-models-count" class="font-normal text-slate-400"></span></label>
+            <select id="ai-model" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Default • Fastest)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Higher Accuracy • Slower)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Best Accuracy • Slower)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Balanced Backup)</option>
+              <option value="custom">Custom Model ID...</option>
+            </select>
+            <input id="ai-custom-model" placeholder="Enter exact model ID..." class="hidden mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs" />
+          </div>
+          <div id="ai-pages-range-wrap">
+            <label class="block font-semibold text-slate-700 mb-1">Questions Pages (Tip: 1 chapter at a time for 300p scans)</label>
+            <input id="ai-pages-range" value="1-L" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono" />
+          </div>
+        </div>
+        <div id="ai-model-hint" class="rounded-lg border border-indigo-200/80 bg-indigo-50/60 px-2.5 py-1.5 text-[11px] text-slate-700 leading-snug">
+          <strong>Pros:</strong> Fastest &amp; highest free quota (~15 req/min) • <strong>Cons:</strong> Less accurate on tight 2-column question bounding boxes.
+        </div>
+
+        <!-- Mode A: Surgical Repair Panel -->
+        <div id="ai-repair-options-box" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div id="ai-repair-live-summary" class="rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-[11px] text-slate-700 leading-relaxed">
+            Checking Staged Crops for leftover issues...
+          </div>
+          <label class="flex items-start gap-2 text-slate-700 cursor-pointer">
+            <input id="ai-repair-fix-keys" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-emerald-600" />
+            <span><strong>Fix missing answer keys</strong> — reads official Answer Key / Solutions PDF first; if still missing, AI generates <em>only</em> the concise answer key (no worked steps).</span>
+          </label>
+          <label class="flex items-start gap-2 text-slate-700 cursor-pointer">
+            <input id="ai-repair-fix-crops" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-violet-600" />
+            <span><strong>Re-crop broken / missing question pages</strong> — sends only pages with swallowed crops or missing question numbers.</span>
+          </label>
+          <label class="flex items-start gap-2 text-slate-700 cursor-pointer pt-1 border-t border-slate-200/80">
+            <input id="ai-repair-gen-steps" type="checkbox" class="mt-0.5 rounded border-slate-300 text-violet-600" />
+            <span><strong>Also generate step-by-step worked solutions</strong> (optional • 3–5× slower)</span>
+          </label>
+        </div>
+
+        <!-- Mode B: Full AI Scan Panel -->
+        <div id="ai-scan-options-box" class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+            <input id="ai-crop-diagrams" type="checkbox" checked class="rounded border-slate-300 text-violet-600" />
+            <span><strong>Crop question images only</strong> (skips text transcription to cut tokens ~75%)</span>
+          </label>
+          <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+            <input id="ai-include-solutions" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" />
+            <span><strong>Auto-match Solutions / Answer Key PDF</strong> (returns keys only, no extra prose)</span>
+          </label>
+          <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+            <input id="ai-chunked-mode" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+            <span><strong>Chunked Pause/Resume (25 pages/chunk)</strong> (saves page checkpoints to IndexedDB)</span>
+          </label>
+          <div class="pt-1 border-t border-slate-200/80 space-y-1">
+            <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+              <input id="ai-generate-solutions" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+              <span><strong>Generate step-by-step worked solutions via AI</strong> (optional)</span>
+            </label>
+            <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 leading-snug">
+              ⚠️ <strong>Cons:</strong> 3–5× slower processing &amp; uses much higher API token/quota limits. Leave off if you only need answer keys.
+            </p>
+          </div>
+        </div>
+
+        <div id="ai-progress-wrap" class="hidden space-y-1.5">
+          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div id="ai-progress-bar" class="bg-violet-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <p id="ai-status-msg" class="text-xs font-medium text-violet-800 truncate"></p>
+            <button type="button" id="pause-ai-extract-btn" class="hidden px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0">Pause</button>
+          </div>
+        </div>
+        <div id="ai-error-msg" class="hidden rounded-lg p-2.5 text-xs bg-rose-50 text-rose-700 border border-rose-200"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="retry-ai-failed-btn" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm">Retry Failed Pages (0)</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="cancel-ai-modal-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="run-ai-extract-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span id="run-ai-extract-btn-label">Run AI Scan &amp; Repair</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== INTERACTIVE SPOTLIGHT GUIDE OVERLAY ==================== -->
+  <div id="fp-spotlight-overlay" class="hidden" role="dialog" aria-modal="true" aria-label="Interactive Guide">
+    <div id="fp-spot-highlight" class="fp-spot-highlight"></div>
+    <div id="fp-spot-card" class="fp-spot-card space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="fp-spot-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full fp-accent-soft border">Step 1 of 4</span>
+        <button type="button" id="fp-spot-close-btn" class="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100" title="Close Guide">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      <h4 id="fp-spot-title" class="text-sm font-extrabold text-slate-900"></h4>
+      <p id="fp-spot-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="fp-spot-skip-btn" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800">Skip tour</button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="fp-spot-prev-btn" class="hidden px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Back</button>
+          <button type="button" id="fp-spot-next-btn" class="px-3 py-1 rounded-lg fp-accent-bg text-xs font-semibold shadow-2xs">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- ==================== MODAL: SCANNED PDF DETECTED (SKIP LOCAL OCR BY DEFAULT) ==================== -->
+  <div id="scanned-pdf-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="scan-search" class="w-4 h-4 text-amber-600"></i>
+          <span>Scanned / Image-Only PDF Detected</span>
+        </h3>
+        <button type="button" id="scanned-modal-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="scanned-modal-subtitle" class="text-xs text-slate-600 leading-relaxed">
+        This PDF has no digital text layer. Automatic Local OCR is skipped by default so you don't waste time on broken OCR passes. Choose how you want to process it:
+      </p>
+      <div id="scanned-big-warning-box" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950 space-y-1.5 leading-relaxed">
+        <div class="font-extrabold text-amber-900 flex items-center gap-1.5">
+          <span>⚠ Large Scanned PDF — AI Scan Strongly Recommended</span>
+        </div>
+        <p id="scanned-big-eta-line"></p>
+        <ul class="list-disc pl-4 space-y-0.5 text-amber-900">
+          <li><strong>Slow &amp; heavy:</strong> Browser OCR / visual splitting takes several minutes and can freeze your tab on large scanned books.</li>
+          <li><strong>High error rate:</strong> Offline OCR often misreads math/chemistry symbols, drops question numbers, or merges 2-column questions (50–80% error rate).</li>
+          <li><strong>Best workflow:</strong> Use <strong>AI Scan &amp; Repair</strong> (process chapter-by-chapter in 25–40 page chunks for fast, clean extraction).</li>
+        </ul>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <button type="button" id="scanned-choice-ai-btn" class="w-full text-left rounded-xl border-2 border-indigo-500 bg-indigo-50/60 hover:bg-indigo-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-indigo-900">1. Run AI Scan &amp; Repair (Recommended)</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">Best Accuracy</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> Highest accuracy on math, chemistry, diagrams &amp; 2-column scans; skips text transcription.</p>
+          <p class="text-[11px] text-slate-600"><strong>Cons:</strong> Requires a free Gemini API key; for 100–300+ page scans, process chapter-by-chapter (25–40 pages).</p>
+        </button>
+
+        <button type="button" id="scanned-choice-ocr-btn" class="w-full text-left rounded-xl border border-slate-200 bg-white hover:bg-slate-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">2. Use Local OCR Companion Instead (Optional)</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Offline</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> 100% offline &amp; unlimited pages on your PC.</p>
+          <p class="text-[11px] text-rose-700"><strong>Cons:</strong> Slow on big PDFs; frequently misreads math symbols, question numbers, and 2-column scans (often leaving 50–80% errors).</p>
+        </button>
+
+        <button type="button" id="scanned-choice-visual-btn" class="w-full text-left rounded-xl border border-slate-200 bg-white hover:bg-slate-50 p-3 space-y-1 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">3. Try Offline Visual Splitter Anyway</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Instant</span>
+          </div>
+          <p class="text-[11px] text-emerald-800"><strong>Pros:</strong> Instant &amp; 100% offline (no API key or companion needed).</p>
+          <p class="text-[11px] text-amber-800"><strong>Cons:</strong> Pixel-guessing only—cannot read question numbers, answer keys, or chapters, and may merge/clip tight questions.</p>
+        </button>
+        <div id="scanned-big-cancel-row" class="hidden flex items-center justify-end pt-1">
+          <button type="button" id="scanned-choice-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel (Don't Process)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: END-OF-RUN SMART HYBRID AI REPAIR PROMPT ==================== -->
+  <div id="ai-repair-prompt-modal" class="hidden fixed inset-0 z-[80] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-slate-200 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+          <span>Smart AI Error Repair</span>
+        </h3>
+        <button type="button" id="ai-repair-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="ai-repair-summary-text" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div id="ai-repair-breakdown" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-700 space-y-1"></div>
+      <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+        <input type="checkbox" id="ai-repair-remember-chk" class="rounded border-slate-300 text-indigo-600" />
+        <span><strong>Remember my choice for future runs</strong> (changeable in Settings)</span>
+      </label>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="ai-repair-skip-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Skip (Keep Offline)</button>
+        <button type="button" id="ai-repair-go-btn" class="px-4 py-2 rounded-xl fp-accent-bg text-xs font-semibold shadow-sm flex items-center gap-1.5">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Fix with AI</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Page Confirmation Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200">
+      <h3 id="modal-title" class="text-base font-bold text-slate-900 mb-1.5">Confirm Action</h3>
+      <p id="modal-message" class="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="modal-cancel-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PDF MERGER ==================== -->
+  <div id="pdf-merger-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">PDF Merger — Combine Multiple PDFs</h3>
+            <p class="text-[11px] text-slate-500 truncate">Add PDFs, reorder them, then download or load directly as Questions / Solutions PDF.</p>
+          </div>
+        </div>
+        <button type="button" id="close-pdf-merger-btn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3 overflow-y-auto scrollbar-thin flex-1 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold shadow-2xs transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add PDF Files</span>
+            <input id="merger-file-input" type="file" accept="application/pdf" multiple class="hidden" />
+          </label>
+          <button type="button" id="merger-add-loaded-q-btn" class="hidden px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold">+ Loaded Questions PDF</button>
+          <button type="button" id="merger-add-loaded-s-btn" class="hidden px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold">+ Loaded Solutions PDF</button>
+          <span id="merger-total-badge" class="ml-auto text-[11px] font-semibold text-slate-500">0 files • 0 pages</span>
+        </div>
+
+        <div id="merger-file-list" class="space-y-2 min-h-[120px] rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-3">
+          <p class="text-center text-slate-400 py-8">No PDFs added yet. Click <strong>Add PDF Files</strong> above to select 2 or more PDFs.</p>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="merger-clear-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 text-xs font-semibold">Clear List</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="merger-download-btn" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-2xs disabled:opacity-40" disabled>Download Merged PDF</button>
+          <button type="button" id="merger-load-q-btn" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-40" disabled>Load as Questions PDF</button>
+          <button type="button" id="merger-load-s-btn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-40" disabled>Load as Solutions PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PDF SPLICER (SPLIT INTO QUESTIONS + SOLUTIONS WITH LIVE PREVIEW) ==================== -->
+  <div id="pdf-splicer-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="scissors" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">PDF Splicer — Split Questions &amp; Solutions</h3>
+            <p id="splicer-doc-meta" class="text-[11px] text-slate-500 truncate">Upload a combined PDF or splice your currently loaded PDF by page number.</p>
+          </div>
+        </div>
+        <button type="button" id="close-pdf-splicer-btn" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto scrollbar-thin space-y-4 flex-1">
+        <!-- Source & Split Controls -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+          <div class="lg:col-span-4 flex flex-col justify-center gap-1.5">
+            <label class="font-semibold text-slate-700">Combined Source PDF</label>
+            <div class="flex items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold shadow-2xs transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-600"></i>
+                <span>Choose PDF</span>
+                <input id="splicer-file-input" type="file" accept="application/pdf" class="hidden" />
+              </label>
+              <span id="splicer-file-badge" class="text-[11px] text-slate-500 truncate">No PDF selected</span>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="font-semibold text-slate-700">Quick Split After Page</label>
+              <span id="splicer-split-label" class="font-mono font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full text-[11px]">Page 1</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="splicer-split-slider" type="range" min="1" max="1" value="1" class="flex-1 accent-amber-500" />
+              <input id="splicer-split-num" type="number" min="1" max="1" value="1" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-mono text-center font-semibold" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 grid grid-cols-2 gap-2">
+            <div>
+              <label class="block font-semibold text-blue-700 mb-1">Questions Pages</label>
+              <input id="splicer-q-range" value="" placeholder="e.g. 1-8" class="w-full px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white font-mono text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-semibold text-emerald-700 mb-1">Solutions Pages</label>
+              <input id="splicer-s-range" value="" placeholder="e.g. 9-11" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white font-mono text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Live Preview -->
+        <div id="splicer-empty" class="text-center py-12 px-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+          <i data-lucide="file-stack" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-slate-700">Select or load a multi-page PDF to preview both halves</p>
+          <p class="text-xs text-slate-500 mt-1">You will see a live preview of the Questions PDF on the left and the Solutions PDF on the right before applying the split.</p>
+        </div>
+
+        <div id="splicer-preview-grid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Questions Part Preview -->
+          <div class="rounded-xl border-2 border-blue-200 bg-blue-50/30 overflow-hidden flex flex-col">
+            <div class="px-3.5 py-2.5 bg-blue-600 text-white flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="file-question" class="w-4 h-4 shrink-0"></i>
+                <span class="text-xs font-bold truncate">Questions PDF Preview</span>
+                <span id="splicer-q-count" class="text-[10px] font-semibold bg-white/20 px-1.5 py-0.5 rounded-full shrink-0">0p</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="splicer-q-prev" class="p-1 rounded bg-white/15 hover:bg-white/25 disabled:opacity-40" title="Previous Page">
+                  <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="splicer-q-pos" class="text-[11px] font-mono px-1">0/0</span>
+                <button type="button" id="splicer-q-next" class="p-1 rounded bg-white/15 hover:bg-white/25 disabled:opacity-40" title="Next Page">
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="p-3 flex flex-col items-center bg-slate-100/80 min-h-[280px] max-h-[380px] overflow-auto">
+              <canvas id="splicer-q-canvas" class="max-w-full h-auto rounded-lg shadow-sm border border-slate-200 bg-white"></canvas>
+              <p id="splicer-q-empty" class="hidden text-xs text-slate-500 my-auto">No pages in Questions range</p>
+            </div>
+            <div id="splicer-q-pills" class="px-3 py-2 bg-white border-t border-blue-100 flex flex-wrap gap-1 max-h-20 overflow-y-auto scrollbar-thin"></div>
+          </div>
+
+          <!-- Solutions Part Preview -->
+          <div class="rounded-xl border-2 border-emerald-200 bg-emerald-50/30 overflow-hidden flex flex-col">
+            <div class="px-3.5 py-2.5 bg-emerald-600 text-white flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="file-check" class="w-4 h-4 shrink-0"></i>
+                <span class="text-xs font-bold truncate">Solutions PDF Preview</span>
+                <span id="splicer-s-count" class="text-[10px] font-semibold bg-white/20 px-1.5 py-0.5 rounded-full shrink-0">0p</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" id="splicer-s-prev" class="p-1 rounded bg-white/15 hover:bg-white/25 disabled:opacity-40" title="Previous Page">
+                  <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="splicer-s-pos" class="text-[11px] font-mono px-1">0/0</span>
+                <button type="button" id="splicer-s-next" class="p-1 rounded bg-white/15 hover:bg-white/25 disabled:opacity-40" title="Next Page">
+                  <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="p-3 flex flex-col items-center bg-slate-100/80 min-h-[280px] max-h-[380px] overflow-auto">
+              <canvas id="splicer-s-canvas" class="max-w-full h-auto rounded-lg shadow-sm border border-slate-200 bg-white"></canvas>
+              <p id="splicer-s-empty" class="hidden text-xs text-slate-500 my-auto">No pages in Solutions range</p>
+            </div>
+            <div id="splicer-s-pills" class="px-3 py-2 bg-white border-t border-emerald-100 flex flex-wrap gap-1 max-h-20 overflow-y-auto scrollbar-thin"></div>
+          </div>
+        </div>
+        <div id="splicer-status-msg" class="hidden rounded-lg p-2.5 text-xs"></div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <p class="text-[11px] text-slate-500">Creates two clean PDFs and loads them directly into <strong>Questions PDF</strong> &amp; <strong>Solutions PDF</strong>.</p>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cancel-pdf-splicer-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="button" id="splicer-apply-btn" disabled class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5">
+            <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
+            <span>Apply Split PDFs</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CROSS-VERIFY SOLUTION PDF ==================== -->
+  <div id="verify-sol-pdf-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <h3 id="verify-sol-pdf-title" class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2 truncate">
+          <i data-lucide="file-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+          <span>Solution PDF</span>
+        </h3>
+        <button type="button" id="close-verify-sol-pdf-btn" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="verify-sol-pdf-body" class="flex-1 overflow-auto bg-slate-100 p-4 scrollbar-thin"></div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MODAL: TEST SYLLABUS VIEWER / EDITOR ==================== -->
+  <div id="syllabus-modal" class="hidden fixed inset-0 z-[72] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-5 border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="syllabus-modal-title" class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4 text-blue-600"></i>
+          <span>Test Syllabus</span>
+        </h3>
+        <button type="button" id="close-syllabus-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <input type="hidden" id="syllabus-edit-test-id" value="" />
+      <div id="syllabus-modal-attachment-wrap" class="hidden rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2"></div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-600">Syllabus Notes / Topics</span>
+        <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer transition">
+          <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+          <span>Attach PDF / Image</span>
+          <input type="file" id="syllabus-modal-file" accept=".pdf,image/*" class="hidden" />
+        </label>
+      </div>
+      <textarea id="syllabus-modal-text" rows="5" placeholder="No syllabus entered yet. Type topics/chapters covered in this test..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="cancel-syllabus-modal-btn" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Close</button>
+        <button type="button" id="save-syllabus-modal-btn" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Save Syllabus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CBT READY TO SUBMIT SUMMARY ==================== -->
+  <div id="cbt-submit-confirm-modal" class="hidden fixed inset-0 z-[75] bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+      <div class="p-5 pb-4 border-b border-slate-100 flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="badge-check" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-base font-bold text-slate-900">Ready to Submit?</h3>
+          <p class="text-xs text-slate-500">Review your test summary below</p>
+        </div>
+        <button type="button" id="cbt-confirm-submit-x-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i>
+            <span>Time Remaining</span>
+          </div>
+          <span id="cbt-sub-time-left" class="text-sm font-bold font-mono text-slate-900">00:00:00</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-1.5 bg-white">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span class="w-4 h-4 rounded bg-emerald-100 text-emerald-600 inline-flex items-center justify-center text-[10px]">✓</span>
+              <span>Attempted</span>
+            </div>
+            <p id="cbt-sub-attempted" class="text-2xl font-extrabold text-emerald-600 leading-none">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-1.5 bg-white">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span class="w-4 h-4 rounded bg-slate-100 text-slate-500 inline-flex items-center justify-center text-[10px]">?</span>
+              <span>Not Attempted</span>
+            </div>
+            <p id="cbt-sub-not-attempted" class="text-2xl font-extrabold text-slate-800 leading-none">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-1.5 bg-white">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span class="w-4 h-4 rounded bg-violet-100 text-violet-600 inline-flex items-center justify-center text-[10px]">⚑</span>
+              <span>Marked</span>
+            </div>
+            <p id="cbt-sub-marked" class="text-2xl font-extrabold text-slate-900 leading-none">0</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 p-3.5 space-y-1.5 bg-white">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+              <span class="w-4 h-4 rounded bg-blue-100 text-blue-600 inline-flex items-center justify-center text-[10px]">★</span>
+              <span>Max Marks</span>
+            </div>
+            <p id="cbt-sub-max-marks" class="text-2xl font-extrabold text-slate-900 leading-none">0/0</p>
+          </div>
+        </div>
+        <div class="pt-2 flex items-center gap-2.5">
+          <button type="button" id="cbt-confirm-submit-cancel-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Back</button>
+          <button type="button" id="cbt-confirm-submit-go-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm inline-flex items-center justify-center gap-2 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Submit Test</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONTEXT MENU: RIGHT-CLICK FOLDER ACTIONS ==================== -->
+  <div id="folder-context-menu" class="hidden fixed z-[80] w-48 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs font-medium text-slate-700 select-none">
+    <div id="fcm-header" class="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate border-b border-slate-100 mb-1">Folder Actions</div>
+    <button type="button" data-fcm-act="open" class="w-full px-3 py-1.5 text-left hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2 transition">
+      <span>📂</span><span>Open Folder</span>
+    </button>
+    <button type="button" data-fcm-act="move" class="w-full px-3 py-1.5 text-left hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2 transition">
+      <span>✏️</span><span>Move / Rename</span>
+    </button>
+    <button type="button" data-fcm-act="merge" class="w-full px-3 py-1.5 text-left hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition">
+      <span>🔗</span><span>Merge into Folder</span>
+    </button>
+    <button type="button" data-fcm-act="split" class="w-full px-3 py-1.5 text-left hover:bg-amber-50 hover:text-amber-700 flex items-center gap-2 transition">
+      <span>✂️</span><span>Split Folder</span>
+    </button>
+    <button type="button" data-fcm-act="autocat" class="w-full px-3 py-1.5 text-left hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 transition">
+      <span>🏷️</span><span>Auto-Categorize Sub-Folders</span>
+    </button>
+    <button type="button" data-fcm-act="rerender-hd" class="w-full px-3 py-1.5 text-left hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2 transition">
+      <span>✨</span><span>Re-Render Crops in HD</span>
+    </button>
+    <button type="button" data-fcm-act="reparse-pdf" class="w-full px-3 py-1.5 text-left hover:bg-emerald-50 hover:text-emerald-700 flex items-center gap-2 transition">
+      <span>🔄</span><span>Re-Parse Stored PDF</span>
+    </button>
+    <div class="my-1 border-t border-slate-100"></div>
+    <button type="button" data-fcm-act="delete" class="w-full px-3 py-1.5 text-left hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-2 transition">
+      <span>🗑️</span><span>Delete (Shift Qs Up)</span>
+    </button>
+    <button type="button" data-fcm-act="reset" class="w-full px-3 py-1.5 text-left hover:bg-rose-100 text-rose-700 font-bold flex items-center gap-2 transition">
+      <span>⚠️</span><span>Reset (Delete All Qs)</span>
+    </button>
+  </div>
+
+  <!-- ==================== MODAL: SAFE RESET CONFIRMATION (BACKUP + TYPE TO CONFIRM) ==================== -->
+  <div id="bank-reset-modal" class="hidden fixed inset-0 z-[85] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-rose-200 overflow-hidden">
+      <div class="px-5 py-4 bg-rose-50 border-b border-rose-100 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="brm-title" class="text-base font-bold text-slate-900">Reset Practice Bank?</h3>
+            <p id="brm-subtitle" class="text-xs text-rose-700 font-medium mt-0.5">This action permanently removes questions and cannot be undone.</p>
+          </div>
+        </div>
+        <button type="button" id="brm-close-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div id="brm-scope-summary" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-slate-700 leading-relaxed"></div>
+
+        <!-- Step 1: Strongly recommended backup prompt -->
+        <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 space-y-2">
+          <div class="flex items-start gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div class="leading-relaxed text-amber-900">
+              <strong class="block">Step 1: Download a backup first?</strong>
+              We strongly recommend saving a full backup ZIP before deleting so you can restore your questions anytime.
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" id="brm-backup-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Backup ZIP
+            </button>
+            <span id="brm-backup-status" class="hidden text-[11px] font-semibold text-emerald-700">✓ Backup download started</span>
+          </div>
+        </div>
+
+        <!-- Step 2: Type phrase to confirm -->
+        <div class="space-y-2">
+          <label for="brm-confirm-input" class="block text-slate-700 font-semibold">
+            Step 2: Type <code id="brm-required-phrase" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-mono font-bold select-all">RESET ALL</code> below to unlock deletion:
+          </label>
+          <input id="brm-confirm-input" type="text" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" placeholder="Type confirmation phrase here..." />
+          <p id="brm-match-hint" class="text-[11px] text-slate-500">Type the exact phrase above to enable the Reset button.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="brm-cancel-btn" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">Cancel</button>
+          <button type="button" id="brm-confirm-btn" disabled class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 disabled:cursor-not-allowed text-white font-semibold shadow-xs transition">
+            Permanently Reset &amp; Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HIERARCHY FOLDER MANAGER (ADD / MOVE / MERGE / SPLIT) ==================== -->
+  <div id="hier-folder-modal" class="hidden fixed inset-0 z-[65] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="hier-modal-title" class="text-base font-bold text-slate-900">Manage Folder</h3>
+        <button type="button" id="close-hier-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 text-lg leading-none">&times;</button>
+      </div>
+      <p id="hier-modal-subtitle" class="text-xs text-slate-500"></p>
+      <form id="hier-folder-form" class="space-y-3 text-xs">
+        <input type="hidden" id="hier-action-mode" value="add" />
+        <input type="hidden" id="hier-level" value="chapter" />
+        <input type="hidden" id="hier-orig-subj" value="" />
+        <input type="hidden" id="hier-orig-chap" value="" />
+        <input type="hidden" id="hier-orig-mod" value="" />
+        <input type="hidden" id="hier-orig-ex" value="" />
+
+        <!-- Add / Move fields -->
+        <div id="hier-add-move-fields" class="space-y-2.5">
+          <div id="hier-field-subj-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Subject</label>
+            <input id="hier-inp-subj" list="dl-cat-0" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. Physics" />
+          </div>
+          <div id="hier-field-chap-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Chapter</label>
+            <input id="hier-inp-chap" list="dl-cat-1" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. NLM, Kinematics" />
+          </div>
+          <div id="hier-field-sec-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Category / Section</label>
+            <select id="hier-inp-sec" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"></select>
+          </div>
+          <div id="hier-field-mod-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Folder (Module / GRP / SQB / RACE)</label>
+            <input id="hier-inp-mod" list="dl-cat-2" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. Module, GRP, RACE, SQB" />
+          </div>
+          <div id="hier-field-ex-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Sub-folder (Exercise)</label>
+            <input id="hier-inp-ex" list="dl-cat-3" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. O, S, JM, JA, O-1" />
+          </div>
+        </div>
+
+        <!-- Merge fields -->
+        <div id="hier-merge-fields" class="hidden space-y-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Merge into target folder</label>
+            <select id="hier-merge-target-select" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Or type a custom target name</label>
+            <input id="hier-merge-target-input" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="Optional new/existing folder name" />
+          </div>
+        </div>
+
+        <!-- Split fields -->
+        <div id="hier-split-fields" class="hidden space-y-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">New Folder Name</label>
+            <input id="hier-split-new-name" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. Part 2, JM, Numericals" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Split By</label>
+            <select id="hier-split-by" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+              <option value="range">Question Position Range (e.g. 1-15 or 16-30)</option>
+              <option value="half">Second Half of Questions</option>
+              <option value="type">Question Type (MCQ / Numerical / etc.)</option>
+            </select>
+          </div>
+          <div id="hier-split-range-wrap">
+            <label class="block font-semibold text-slate-700 mb-1">Range (1-based positions, e.g. 16-30 or 1,3,5-10)</label>
+            <input id="hier-split-range" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white" placeholder="e.g. 1-15" />
+          </div>
+          <div id="hier-split-type-wrap" class="hidden">
+            <label class="block font-semibold text-slate-700 mb-1">Move Questions of Type</label>
+            <select id="hier-split-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+              <option value="MCQ">Single Correct (MCQ)</option>
+              <option value="Multiple Correct">Multiple Correct</option>
+              <option value="Numerical">Numerical</option>
+              <option value="Paragraph (Single Correct)">Paragraph (Single Correct)</option>
+              <option value="Paragraph (Multiple Correct)">Paragraph (Multiple Correct)</option>
+              <option value="Matrix Match">Matrix Match</option>
+              <option value="Subjective">Subjective</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="cancel-hier-modal-btn" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Cancel</button>
+          <button type="submit" id="submit-hier-modal-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: IMAGE LIGHTBOX VIEWER ==================== -->
+  <div id="image-lightbox-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative max-w-5xl max-h-[92vh] w-full flex flex-col items-center justify-center">
+      <button type="button" id="close-lightbox-btn" class="absolute -top-2 -right-2 z-10 w-9 h-9 rounded-full bg-white text-slate-800 hover:bg-slate-100 shadow-lg flex items-center justify-center font-bold text-lg" title="Close (Esc)">&times;</button>
+      <img id="lightbox-img" src="" alt="Preview" class="max-w-full max-h-[86vh] rounded-xl bg-white shadow-2xl border border-slate-200 object-contain" />
+      <p id="lightbox-caption" class="mt-2 text-xs font-medium text-slate-200"></p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BULK MOVE / COPY QUESTIONS ==================== -->
+  <div id="bulk-move-modal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="bulk-move-title" class="text-base font-bold text-slate-900">Move Selected Questions</h3>
+        <button type="button" id="close-bulk-move-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">&times;</button>
+      </div>
+      <p id="bulk-move-subtitle" class="text-xs text-slate-500">Update folder hierarchy or assign to a Book/Folder for the selected questions.</p>
+      <form id="bulk-move-form" class="space-y-3 text-xs">
+        <input type="hidden" id="bulk-move-mode" value="move" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Subject</label>
+            <input id="bulk-subject" list="dl-subjects" placeholder="Leave blank to keep" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Module / Source (GRP/SQB/RACE)</label>
+            <input id="bulk-module" list="dl-modules" placeholder="e.g. Module, SQB, GRP, RACE" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Chapter / Topic</label>
+            <input id="bulk-topic" list="dl-chapters" placeholder="e.g. NLM, Electrostatics" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Exercise / Sub-folder</label>
+            <input id="bulk-exercise" list="dl-exercises" placeholder="e.g. O, S, JM, JA, O-1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Book / Custom Folder <span class="font-normal text-slate-400">(optional)</span></label>
+          <select id="bulk-folder-id" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+            <option value="">-- Don't change Book / Folder --</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="cancel-bulk-move-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" id="bulk-move-submit-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREATE / EDIT BOOK OR FOLDER ==================== -->
+  <div id="folder-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="folder-modal-title" class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="book-plus" class="w-4 h-4 text-blue-600"></i>
+          <span>Create Book or Folder</span>
+        </h3>
+        <button type="button" id="close-folder-modal-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="folder-form" class="space-y-3 text-xs">
+        <input type="hidden" id="fld-edit-id" value="" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="fld-kind-book" class="py-2 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-semibold">Book Cover Card</button>
+          <button type="button" id="fld-kind-folder" class="py-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium">Folder / Subfolder</button>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Name</label>
+          <input id="fld-name" required placeholder="e.g. Organic Chemistry GRP / Top 300 PYQs" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Subtitle / Description <span class="font-normal text-slate-400">(optional)</span></label>
+          <input id="fld-subtitle" placeholder="e.g. Hand-picked JEE Main + Adv questions" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Parent Location (for nesting subfolders)</label>
+          <select id="fld-parent" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+            <option value="">Root Library (Top Level)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Icon / Emoji</label>
+            <input id="fld-icon" value="📘" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-base text-center" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Cover Theme</label>
+            <select id="fld-theme" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              <option value="obsidian">Obsidian Dark (No Repeats)</option>
+              <option value="indigo" selected>Royal Indigo (Top 3000)</option>
+              <option value="crimson">Crimson Sunset (99th %ile)</option>
+              <option value="emerald">Emerald Science</option>
+              <option value="violet">Violet Quantum</option>
+              <option value="amber">Amber Gold</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Custom Cover Image <span class="font-normal text-slate-400">(optional picture)</span></label>
+          <div class="flex items-center gap-2">
+            <input id="fld-cover-input" type="file" accept="image/*" class="flex-1 text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold" />
+            <button type="button" id="fld-clear-cover-btn" class="hidden text-xs text-rose-600 font-semibold">Clear</button>
+          </div>
+          <img id="fld-cover-preview" alt="Cover preview" class="hidden mt-2 max-h-24 rounded-lg border border-slate-200" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="cancel-folder-modal-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Save Book / Folder</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ASSIGN QUESTION TO BOOKS / FOLDERS ==================== -->
+  <div id="assign-folder-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900">Add to Books &amp; Folders</h3>
+        <button type="button" id="close-assign-folder-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="assign-folder-list" class="space-y-1.5 max-h-64 overflow-y-auto scrollbar-thin"></div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="save-assign-folder-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <!-- ==================== MODAL: AI API KEY & MODEL SETUP ==================== -->
+  <div id="ai-setup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-violet-600"></i>
+          <span>AI Solution Setup (Key &amp; Model)</span>
+        </h3>
+        <button type="button" id="close-ai-setup-btn" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">Save your Gemini API key and choose which accessible model to use as your default for AI solutions. Only models your key actually has access to will be listed.</p>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="font-semibold text-slate-700">Gemini API Key</label>
+            <button type="button" data-open-gemini-key-guide class="text-[10.5px] font-semibold text-indigo-600 hover:text-indigo-800 underline">How to get a free key?</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="setup-ai-key" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="AIza..." class="fp-mask-key flex-1 px-3 py-2 rounded-lg border border-slate-200 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            <button type="button" id="setup-probe-models-btn" class="px-3 py-2 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 font-semibold shrink-0">Check Access</button>
+          </div>
+          <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer select-none">
+            <input id="setup-ai-remember-key" type="checkbox" class="rounded border-slate-300 text-violet-600" />
+            <span>Save API key on this device (optional)</span>
+          </label>
+          <p class="mt-0.5 text-[10.5px] text-slate-500 leading-snug">
+            🔒 Stored locally in your browser only — never shared with anyone else or included in backups/sync.
+          </p>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Default AI Model <span id="setup-models-status" class="font-normal text-slate-400"></span></label>
+          <select id="setup-ai-model" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white font-medium">
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          </select>
+        </div>
+        <div id="setup-ai-info" class="hidden rounded-lg p-2.5 text-[11px] bg-slate-50 border border-slate-200 text-slate-700"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" id="cancel-ai-setup-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" id="save-ai-setup-btn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm">Save Default &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Bookmark Group Assignment Modal -->
+  <div id="bookmark-group-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="bookmark" class="w-4 h-4 text-amber-500 shrink-0"></i>
+          <h3 class="font-bold text-sm text-slate-900 truncate">Save to Bookmark Groups</h3>
+        </div>
+        <button type="button" id="bm-modal-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p id="bm-modal-q-preview" class="text-xs text-slate-600 line-clamp-2 bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70"></p>
+
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-amber-200/80 bg-amber-50/50">
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="star" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <span class="text-xs font-semibold text-slate-800 truncate">Quick Bookmark (All Bookmarked)</span>
+          </div>
+          <button type="button" id="bm-modal-quick-toggle" class="px-3 py-1 rounded-lg text-xs font-semibold transition"></button>
+        </div>
+
+        <div class="space-y-1.5 max-h-56 overflow-y-auto pr-0.5" id="bm-modal-groups-list"></div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+          <input id="bm-modal-new-group-input" type="text" placeholder="Create new bookmark group..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="button" id="bm-modal-create-group-btn" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0">+ Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overall ForgePrep Settings Modal (API Key + Practice & Sound Settings) -->
+  <div id="practice-settings-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="settings" class="w-4 h-4 text-blue-600"></i>
+          <h3 class="font-bold text-sm text-slate-900">ForgePrep Settings</h3>
+        </div>
+        <button type="button" id="ps-modal-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto scrollbar-thin">
+        <!-- Gemini API Key Section -->
+        <div class="rounded-xl border border-violet-200/80 bg-violet-50/40 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="key-round" class="w-4 h-4 text-violet-600"></i>
+              <span class="text-xs font-bold text-slate-900">Gemini API Key (AI Tools)</span>
+            </div>
+            <span id="settings-api-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Not Set</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Optional: stored <strong>locally in your browser only</strong> when you click Save — never sent to our servers or shared with anyone else (excluded from exports &amp; P2P sync). <button type="button" data-open-gemini-key-guide class="font-semibold text-indigo-600 hover:text-indigo-800 underline">Step-by-step setup guide →</button></p>
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="settings-api-key-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Paste Gemini API key (AIza...)" class="fp-mask-key w-full pl-3 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <button type="button" id="settings-api-key-eye" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Show/Hide Key">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <button type="button" id="settings-api-key-save" class="px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0">Save</button>
+            <button type="button" id="settings-api-key-clear" class="px-2.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold shrink-0" title="Clear saved API key">Clear</button>
+          </div>
+        </div>
+
+        <!-- Appearance & Accent Theme Section -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Accent Color Theme</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-accent-pick="indigo" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-indigo-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:#4f46e5"></span><span>Indigo</span>
+            </button>
+            <button type="button" data-accent-pick="teal" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-teal-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:#0d9488"></span><span>Teal</span>
+            </button>
+            <button type="button" data-accent-pick="charcoal" class="settings-accent-btn flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 hover:border-amber-400 transition">
+              <span class="w-3 h-3 rounded-full" style="background:linear-gradient(135deg,#18181b 50%,#d97706 50%)"></span><span>Charcoal</span>
+            </button>
+          </div>
+          <div class="flex items-start justify-between gap-3 pt-2 border-t border-slate-200/80">
+            <div>
+              <p class="text-xs font-semibold text-slate-900">Auto-fix PDF errors with AI</p>
+              <p class="text-[11px] text-slate-500">Automatically send leftover missing keys &amp; broken crops to AI Scan &amp; Repair after Auto Extract without asking each time.</p>
+            </div>
+            <label class="ef-switch mt-0.5 shrink-0">
+              <input type="checkbox" id="ps-toggle-auto-ai-repair" />
+              <span class="ef-switch-slider"></span>
+            </label>
+          </div>
+          <div class="pt-2 border-t border-slate-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-semibold text-slate-900">PDF Crop Render Quality</p>
+              <span id="ps-pdf-quality-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">HD 2.2x WebP</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Higher scale makes math symbols &amp; diagrams crisper on future PDF imports.</p>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button type="button" id="ps-pdf-quality-std" data-pdf-quality="standard" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:border-blue-400 transition">Standard 1.6x</button>
+              <button type="button" id="ps-pdf-quality-hd" data-pdf-quality="hd" class="px-2.5 py-1.5 rounded-lg border border-indigo-500 bg-indigo-50 text-xs font-bold text-indigo-700 transition">HD 2.2x (WebP)</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-1">Practice &amp; Sound Preferences</p>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Play sounds</p>
+            <p class="text-xs text-slate-500">Play audio cues on correct/incorrect answers and when PDF2CBT finishes processing.</p>
+          </div>
+          <label class="ef-switch mt-0.5">
+            <input type="checkbox" id="ps-toggle-sounds" />
+            <span class="ef-switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="ps-volume-row" class="flex items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-700 shrink-0">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-blue-600"></i>
+            <span>Sound Volume</span>
+          </div>
+          <div class="flex items-center gap-2.5 flex-1 max-w-[220px]">
+            <input type="range" id="ps-volume-slider" min="0" max="100" step="5" value="85" class="w-full accent-blue-600 cursor-pointer h-1.5 rounded-lg" />
+            <span id="ps-volume-label" class="text-[11px] font-mono font-bold text-slate-600 w-9 text-right">85%</span>
+          </div>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Don't show correct answer immediately</p>
+            <p class="text-xs text-slate-500">When wrong, only mark your answer as incorrect so you can Solve Again (R) or click Show Answer (S).</p>
+          </div>
+          <label class="ef-switch mt-0.5">
+            <input type="checkbox" id="ps-toggle-hide-correct" />
+            <span class="ef-switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 pt-3 border-t border-slate-100">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Question Solution Mode</p>
+            <p class="text-xs text-slate-500">Directly show the answer &amp; worked solution when you reopen a question you've already solved once.</p>
+          </div>
+          <label class="ef-switch mt-0.5">
+            <input type="checkbox" id="ps-toggle-solution-mode" />
+            <span class="ef-switch-slider"></span>
+          </label>
+        </div>
+
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-2">Exam Settings</p>
+        <div class="flex items-start justify-between gap-3 pt-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <p class="text-sm font-semibold text-slate-900">Offline Mode Lock (Real CBT)</p>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">OFFLINE TEST</span>
+            </div>
+            <p class="text-xs text-slate-500">Require your device to be offline (no internet) before starting a Real CBT test.</p>
+          </div>
+          <label class="ef-switch mt-0.5">
+            <input type="checkbox" id="ps-toggle-hard-mode" />
+            <span class="ef-switch-slider"></span>
+          </label>
+        </div>
+        <div class="flex items-start justify-between gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Tab / App Switch Detection</p>
+            <p class="text-xs text-slate-500">Detect leaving the exam tab, window, or app during Real CBT tests (pauses test &amp; warns; auto-submits on 3rd switch).</p>
+          </div>
+          <label class="ef-switch mt-0.5">
+            <input type="checkbox" id="ps-toggle-tab-switch" checked />
+            <span class="ef-switch-slider"></span>
+          </label>
+        </div>
+
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-2">Scanned PDFs (Local OCR Companion)</p>
+        <div class="rounded-xl bg-violet-50/70 border border-violet-200/80 p-3 space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">Use Local OCR Companion</p>
+              <p class="text-xs text-slate-600">Automatically send image-only / scanned PDFs in both Single-PDF mode (1-Click Offline / Auto Solutions) and Batch Queue to your laptop's local OCRmyPDF companion (fast, multi-core, 100% offline, zero AI).</p>
+            </div>
+            <label class="ef-switch mt-0.5">
+              <input type="checkbox" id="ps-toggle-local-ocr" />
+              <span class="ef-switch-slider"></span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="ps-local-ocr-url" type="text" value="http://127.0.0.1:8765" placeholder="http://127.0.0.1:8765" class="flex-1 px-2.5 py-1.5 rounded-lg border border-violet-200 bg-white text-xs font-mono text-slate-700" />
+            <button type="button" id="ps-test-local-ocr-btn" class="px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition shrink-0">Test</button>
+            <button type="button" id="ps-open-ocr-guide-btn" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-violet-100 text-violet-700 border border-violet-200 text-xs font-bold transition shrink-0">Setup Guide</button>
+          </div>
+          <p id="ps-local-ocr-status" class="text-[11px] font-medium text-slate-600">Not checked yet. Run <code class="px-1 py-0.5 rounded bg-white border border-violet-200 text-[10px]">start_ocr_companion.bat</code> on your laptop, then click Test.</p>
+        </div>
+
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 pt-2">Storage &amp; Backup Optimizer</p>
+        <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-900">Local IndexedDB Breakdown</p>
+            <button type="button" id="ps-refresh-storage-btn" class="text-[10px] font-semibold text-blue-600 hover:text-blue-800">Refresh</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-lg bg-white border border-slate-200 px-2 py-1.5">
+              <p class="text-[10px] text-slate-500 font-semibold">Questions</p>
+              <p id="ps-storage-q-size" class="text-xs font-extrabold font-mono text-slate-900">—</p>
+            </div>
+            <div class="rounded-lg bg-white border border-slate-200 px-2 py-1.5">
+              <p class="text-[10px] text-slate-500 font-semibold">Stored PDFs</p>
+              <p id="ps-storage-pdf-size" class="text-xs font-extrabold font-mono text-indigo-700">—</p>
+            </div>
+            <div class="rounded-lg bg-white border border-slate-200 px-2 py-1.5">
+              <p class="text-[10px] text-slate-500 font-semibold">Total Used</p>
+              <p id="ps-storage-total-size" class="text-xs font-extrabold font-mono text-emerald-700">—</p>
+            </div>
+          </div>
+          <p id="ps-storage-convertible-info" class="text-[11px] text-slate-600">Scanning crops...</p>
+          <div id="ps-storage-opt-progress-wrap" class="hidden space-y-1">
+            <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div id="ps-storage-opt-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <p id="ps-storage-opt-status" class="text-[10.5px] font-mono text-slate-600 truncate"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <button type="button" id="ps-optimize-webp-btn" class="flex-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition shadow-2xs">Optimize Crops to WebP (0.92)</button>
+            <button type="button" id="ps-rerender-hd-btn" class="flex-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition shadow-2xs" title="Re-render saved question crops at 2.2x WebP from stored PDFs without losing progress">Re-Render All HD (2.2x)</button>
+          </div>
+          <button type="button" id="ps-clear-pdfs-btn" class="w-full px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-semibold transition">Clear Stored Source PDFs (Keep Questions &amp; Crops)</button>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] text-slate-600 space-y-1">
+          <p class="font-bold text-slate-700">Practice Keyboard Shortcuts</p>
+          <p><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">A–D</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">1–4</kbd> Select option &nbsp;•&nbsp; <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd> Check / Next</p>
+          <p><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">R</kbd> Solve Again &nbsp;•&nbsp; <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">S</kbd> Show Answer &nbsp;•&nbsp; <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">→</kbd> Prev / Next</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset / Clear Tests Modal (All Tests, Section, or Chapter) -->
+  <div id="tests-reset-modal" class="fixed inset-0 z-[84] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-extrabold text-slate-900 truncate">Reset / Clear Tests</h3>
+            <p class="text-[11px] text-slate-500 truncate">Reset all tests, a specific section, or a single chapter</p>
+          </div>
+        </div>
+        <button type="button" id="trm-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">What to reset</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-trm-scope="all" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">All Tests</button>
+            <button type="button" data-trm-scope="section" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">Section</button>
+            <button type="button" data-trm-scope="chapter" class="trm-scope-btn px-2.5 py-2 rounded-xl border text-xs font-bold transition">Chapter</button>
+          </div>
+        </div>
+
+        <div id="trm-section-wrap" class="hidden space-y-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Select Section</label>
+          <select id="trm-section-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+        </div>
+
+        <div id="trm-chapter-wrap" class="hidden space-y-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Subject</label>
+            <select id="trm-chap-subj-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Chapter</label>
+            <select id="trm-chap-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Reset Action</label>
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 hover:border-rose-400 bg-rose-50/40 cursor-pointer">
+            <input type="radio" name="trm-mode" value="delete_tests" checked class="mt-0.5 accent-rose-600" />
+            <div class="text-xs">
+              <span class="font-bold text-rose-700 block">Delete Saved Tests &amp; Test-Only Qs</span>
+              <span class="text-[11px] text-rose-600/90">Clears all saved tests, their test folders, attempt logs, and test-only questions in this scope. Practice Bank questions stay safe.</span>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-slate-50/70 cursor-pointer">
+            <input type="radio" name="trm-mode" value="reset_attempts" class="mt-0.5 accent-blue-600" />
+            <div class="text-xs">
+              <span class="font-bold text-slate-800 block">Reset Attempt History Only (Keep Tests)</span>
+              <span class="text-[11px] text-slate-500">Marks all tests in this scope as Unattempted and clears their past scores without deleting any tests.</span>
+            </div>
+          </label>
+        </div>
+
+        <div id="trm-impact-box" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed"></div>
+
+        <!-- Step 1: Optional Backup -->
+        <div id="trm-safeguard-wrap" class="space-y-3">
+          <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3 space-y-2">
+            <p class="text-[11px] font-bold text-amber-900">Step 1: Download a backup first?</p>
+            <p class="text-[11px] text-amber-800/90 leading-snug">Strongly recommended before clearing tests so you can restore anytime.</p>
+            <div class="flex items-center gap-2">
+              <button type="button" id="trm-backup-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-2xs transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Backup ZIP
+              </button>
+              <span id="trm-backup-status" class="hidden text-[11px] font-semibold text-emerald-700">✓ Backup started</span>
+            </div>
+          </div>
+
+          <!-- Step 2: Confirmation Phrase -->
+          <div class="space-y-1.5">
+            <label for="trm-confirm-input" class="block text-[11px] font-bold text-slate-700">
+              Step 2: Type <span id="trm-required-phrase" class="font-mono px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-rose-700">RESET ALL TESTS</span> below to unlock:
+            </label>
+            <input type="text" id="trm-confirm-input" autocomplete="off" spellcheck="false" placeholder="Type confirmation phrase..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            <p id="trm-match-hint" class="text-[11px] text-slate-500">Type the exact phrase above to enable the Reset button.</p>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="trm-cancel" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Cancel</button>
+        <button type="button" id="trm-confirm" class="px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-2xs transition">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk Chapter Management Modal (Merge / Move / Delete) -->
+  <div id="bulk-chapter-modal" class="fixed inset-0 z-[84] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="bcm-icon-wrap" class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <h3 id="bcm-title" class="text-sm font-extrabold text-slate-900 truncate">Bulk Chapter Action</h3>
+            <p id="bcm-subtitle" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <button type="button" id="bcm-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="bcm-selected-preview" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-2 rounded-xl bg-slate-50 border border-slate-200/80"></div>
+
+        <!-- MERGE panel -->
+        <div id="bcm-merge-panel" class="hidden space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Merge into existing chapter</label>
+            <select id="bcm-merge-select" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Or type a new target chapter name</label>
+            <input type="text" id="bcm-merge-custom" placeholder="Leave blank to use selected chapter above..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">All mock tests, folders, and practice questions from the selected chapters will be combined into the target chapter, and the merged source chapters will be removed.</p>
+        </div>
+
+        <!-- MOVE panel -->
+        <div id="bcm-move-panel" class="hidden space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target Subject</label>
+            <select id="bcm-move-subj" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Target Category / Section</label>
+            <select id="bcm-move-sec" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Moves the selected chapters (along with all their mock tests, folders, and questions) into the chosen subject and category.</p>
+        </div>
+
+        <!-- DELETE panel -->
+        <div id="bcm-delete-panel" class="hidden space-y-3">
+          <p id="bcm-delete-summary" class="text-xs text-slate-700 leading-relaxed"></p>
+          <div id="bcm-delete-options" class="hidden space-y-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-blue-300 bg-slate-50/70 cursor-pointer">
+              <input type="radio" name="bcm-del-mode" value="keep" checked class="mt-0.5 accent-blue-600" />
+              <div class="text-xs">
+                <span class="font-bold text-slate-800 block">Remove chapter folders only (safe)</span>
+                <span class="text-[11px] text-slate-500">Keep all tests &amp; questions — shift them up directly to subject level.</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 hover:border-rose-400 bg-rose-50/50 cursor-pointer">
+              <input type="radio" name="bcm-del-mode" value="purge" class="mt-0.5 accent-rose-600" />
+              <div class="text-xs">
+                <span class="font-bold text-rose-700 block">Permanently delete chapters AND their contents</span>
+                <span class="text-[11px] text-rose-600/90">Deletes all mock tests, test folders, and practice questions inside these chapters.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" id="bcm-cancel" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Cancel</button>
+        <button type="button" id="bcm-confirm" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Illustrated Step-by-Step Setup Guide Modal -->
+  <div id="gemini-key-guide-modal" class="fixed inset-0 z-[82] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-gradient-to-r from-indigo-50 to-violet-50">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-xs shrink-0">KEY</span>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Free Gemini API Key — Step-by-Step Guide</h3>
+            <p class="text-[11px] text-slate-600 truncate">Get your free Google AI Studio key in under 60 seconds (no credit card needed)</p>
+          </div>
+        </div>
+        <button type="button" id="gemini-key-guide-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/80 transition shrink-0" title="Close">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 scrollbar-thin text-xs text-slate-700">
+        <!-- Privacy & Free Tier Banner -->
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-start gap-2.5">
+          <span class="text-emerald-600 text-base leading-none mt-0.5">🔒</span>
+          <div class="text-[11px] text-emerald-900 leading-relaxed">
+            <strong>100% Free &amp; Stored Locally Only:</strong> Google AI Studio provides a generous free tier with <strong>no credit card required</strong>. Your key stays strictly inside your own browser—never sent to our servers, never shared with anyone else, and excluded from backups &amp; P2P sync.
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Open Google AI Studio &amp; Sign In</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Screenshot Mockup: Google AI Studio Sidebar -->
+              <svg viewBox="0 0 260 148" class="w-full rounded-xl border border-slate-300 shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="148" rx="10" fill="#0f172a"/>
+                <rect width="260" height="24" rx="10" fill="#1e293b"/>
+                <rect y="14" width="260" height="10" fill="#1e293b"/>
+                <circle cx="14" cy="12" r="3.5" fill="#ef4444"/>
+                <circle cx="26" cy="12" r="3.5" fill="#f59e0b"/>
+                <circle cx="38" cy="12" r="3.5" fill="#22c55e"/>
+                <rect x="52" y="5" width="166" height="14" rx="7" fill="#0f172a"/>
+                <text x="62" y="15" fill="#93c5fd" font-family="monospace" font-size="8.5">aistudio.google.com/apikey</text>
+                <!-- Left sidebar -->
+                <rect x="0" y="24" width="84" height="124" fill="#111827"/>
+                <text x="10" y="42" fill="#e2e8f0" font-family="sans-serif" font-size="9" font-weight="bold">Google AI Studio</text>
+                <rect x="8" y="52" width="68" height="20" rx="6" fill="#4f46e5" stroke="#a5b4fc" stroke-width="1.5"/>
+                <text x="16" y="65" fill="#ffffff" font-family="sans-serif" font-size="8.5" font-weight="bold">🔑 Get API key</text>
+                <text x="14" y="88" fill="#64748b" font-family="sans-serif" font-size="8">Create prompt</text>
+                <text x="14" y="104" fill="#64748b" font-family="sans-serif" font-size="8">My Library</text>
+                <!-- Main area -->
+                <text x="98" y="48" fill="#f8fafc" font-family="sans-serif" font-size="10" font-weight="bold">API Keys</text>
+                <rect x="98" y="58" width="146" height="24" rx="6" fill="#1e293b"/>
+                <text x="106" y="73" fill="#94a3b8" font-family="sans-serif" font-size="8">Sign in with your Google Account</text>
+                <!-- Callout arrow -->
+                <path d="M98 110 C82 104, 72 90, 62 74" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="3 2"/>
+                <polygon points="58,72 67,73 61,81" fill="#fbbf24"/>
+                <rect x="98" y="100" width="124" height="22" rx="6" fill="#fef3c7"/>
+                <text x="106" y="114" fill="#92400e" font-family="sans-serif" font-size="8.5" font-weight="bold">Click "Get API key" here</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2.5">
+              <p class="text-[11px] leading-relaxed text-slate-600">Visit <strong>Google AI Studio</strong> and sign in with any personal Google account. If you land on the home screen, click <strong>Get API key</strong> in the left sidebar.</p>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition">
+                <span>Open Google AI Studio ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Click "Create API key"</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Screenshot Mockup: Create API Key Button -->
+              <svg viewBox="0 0 260 140" class="w-full rounded-xl border border-slate-300 shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="140" rx="10" fill="#0f172a"/>
+                <text x="16" y="26" fill="#f8fafc" font-family="sans-serif" font-size="11" font-weight="bold">API keys</text>
+                <rect x="138" y="12" width="106" height="24" rx="8" fill="#2563eb" stroke="#93c5fd" stroke-width="1.8"/>
+                <text x="150" y="27" fill="#ffffff" font-family="sans-serif" font-size="9" font-weight="bold">+ Create API key</text>
+                <!-- Popup modal mockup -->
+                <rect x="22" y="50" width="216" height="76" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1"/>
+                <text x="34" y="68" fill="#e2e8f0" font-family="sans-serif" font-size="9" font-weight="bold">Create a new key</text>
+                <rect x="34" y="76" width="192" height="18" rx="4" fill="#0f172a" stroke="#475569"/>
+                <text x="42" y="88" fill="#94a3b8" font-family="sans-serif" font-size="8">Default Gemini Project (Free Tier)</text>
+                <rect x="156" y="101" width="70" height="18" rx="5" fill="#4f46e5"/>
+                <text x="171" y="113" fill="#ffffff" font-family="sans-serif" font-size="8.5" font-weight="bold">Create key</text>
+                <!-- Arrow pointing to button -->
+                <path d="M116 32 L134 25" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                <polygon points="136,24 128,22 131,30" fill="#fbbf24"/>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <p class="text-[11px] leading-relaxed text-slate-600">Click the blue <strong>+ Create API key</strong> button in the top-right corner. If Google asks you to pick or name a project, select the default free project (or create a new one)—no billing setup is needed.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Copy Your <code class="font-mono text-indigo-700">AIza...</code> Key</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Screenshot Mockup: Copy Key Dialog -->
+              <svg viewBox="0 0 260 124" class="w-full rounded-xl border border-slate-300 shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="124" rx="10" fill="#0f172a"/>
+                <rect x="14" y="16" width="232" height="92" rx="9" fill="#1e293b" stroke="#334155"/>
+                <text x="26" y="36" fill="#f8fafc" font-family="sans-serif" font-size="9.5" font-weight="bold">API key generated</text>
+                <rect x="26" y="46" width="152" height="24" rx="6" fill="#0f172a" stroke="#475569"/>
+                <text x="34" y="61" fill="#4ade80" font-family="monospace" font-size="9">AIzaSyB9x••••••k4Q2</text>
+                <rect x="184" y="46" width="50" height="24" rx="6" fill="#10b981" stroke="#a7f3d0" stroke-width="1.5"/>
+                <text x="197" y="61" fill="#ffffff" font-family="sans-serif" font-size="9" font-weight="bold">Copy</text>
+                <text x="26" y="92" fill="#94a3b8" font-family="sans-serif" font-size="8">Starts with AIza... • Keep private</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <p class="text-[11px] leading-relaxed text-slate-600">Your new key will appear starting with <code class="font-mono bg-slate-100 px-1 rounded text-indigo-700">AIza</code>. Click the <strong>Copy</strong> button to copy it to your clipboard. Treat it like a personal password and don't share it publicly.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Paste into ForgePrep &amp; Refresh Models</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Screenshot Mockup: ForgePrep AI Scan & Repair Key Box -->
+              <svg viewBox="0 0 260 138" class="w-full rounded-xl border border-slate-200 bg-white shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="138" rx="10" fill="#f8fafc"/>
+                <text x="14" y="24" fill="#0f172a" font-family="sans-serif" font-size="9" font-weight="bold">Gemini API Key</text>
+                <rect x="86" y="13" width="44" height="15" rx="7" fill="#dcfce7" stroke="#86efac"/>
+                <text x="94" y="23" fill="#15803d" font-family="sans-serif" font-size="7.5" font-weight="bold">Saved ✓</text>
+                <text x="150" y="24" fill="#6d28d9" font-family="sans-serif" font-size="7.5" font-weight="bold" text-decoration="underline">Refresh Working Models</text>
+                <rect x="14" y="32" width="232" height="24" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="22" y="48" fill="#334155" font-family="monospace" font-size="11">••••••••••••••••••••••••</text>
+                <rect x="14" y="64" width="11" height="11" rx="2.5" fill="#4f46e5"/>
+                <path d="M16.5 69.5 L18.8 72 L22.8 66.8" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+                <text x="30" y="73" fill="#334155" font-family="sans-serif" font-size="8">Save API key on this device (optional)</text>
+                <rect x="14" y="84" width="232" height="18" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="20" y="96" fill="#065f46" font-family="sans-serif" font-size="7.2">🔒 Stored locally in your browser only — never shared</text>
+                <rect x="14" y="109" width="232" height="20" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+                <text x="22" y="122" fill="#0f172a" font-family="sans-serif" font-size="8">gemini-3.5-flash-lite (Default • Fastest)</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <p class="text-[11px] leading-relaxed text-slate-600">Paste your key into <strong>AI Scan &amp; Repair</strong> (or <strong>Settings → Gemini API Key</strong>). Tick <strong>Save API key on this device</strong> only if you want your browser to remember it across refreshes, then click <strong>Refresh Working Models</strong> to load all free models available to your key.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 underline">aistudio.google.com/apikey ↗</a>
+        <button type="button" id="gemini-key-guide-done" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">Got it, ready to paste!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local OCR Companion Visual Setup Guide Modal -->
+  <div id="local-ocr-guide-modal" class="fixed inset-0 z-[78] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-gradient-to-r from-violet-50 to-indigo-50">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">OCR</span>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Local OCR Companion — Step-by-Step Setup Guide</h3>
+            <p class="text-[11px] text-slate-600 truncate">Convert scanned / image-only PDFs on your laptop (100% offline, free, multi-core, zero AI)</p>
+          </div>
+        </div>
+        <button type="button" id="local-ocr-guide-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/80 transition shrink-0" title="Close">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 scrollbar-thin text-xs text-slate-700">
+        <!-- Safety Banner -->
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 flex items-start gap-2.5">
+          <span class="text-emerald-600 text-base leading-none mt-0.5">🛡️</span>
+          <div class="text-[11px] text-emerald-900 leading-relaxed">
+            <strong>100% Safe &amp; Private:</strong> Uses official open-source <strong>Tesseract OCR</strong> (Google-sponsored) and <strong>OCRmyPDF</strong>. Runs only on <code class="px-1 py-0.5 rounded bg-white border border-emerald-200 font-mono text-[10px]">127.0.0.1:8765</code> (your own laptop — nothing leaves your device) and stops completely when you close the window.
+          </div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">1</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Install Python 3, Tesseract OCR &amp; OCRmyPDF (One-Time)</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Illustration: PowerShell Terminal -->
+              <svg viewBox="0 0 260 148" class="w-full rounded-xl border border-slate-800 shadow-sm" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="148" rx="10" fill="#0f172a"/>
+                <rect width="260" height="24" rx="10" fill="#1e293b"/>
+                <rect y="14" width="260" height="10" fill="#1e293b"/>
+                <circle cx="14" cy="12" r="4" fill="#ef4444"/>
+                <circle cx="28" cy="12" r="4" fill="#f59e0b"/>
+                <circle cx="42" cy="12" r="4" fill="#22c55e"/>
+                <text x="58" y="15" fill="#94a3b8" font-family="monospace" font-size="9">Windows PowerShell</text>
+                <text x="12" y="44" fill="#38bdf8" font-family="monospace" font-size="9">PS&gt; python --version</text>
+                <text x="12" y="58" fill="#cbd5e1" font-family="monospace" font-size="9">Python 3.11.9</text>
+                <text x="12" y="78" fill="#38bdf8" font-family="monospace" font-size="8.5">PS&gt; winget install UB-Mannheim...</text>
+                <text x="12" y="92" fill="#4ade80" font-family="monospace" font-size="8.5">Successfully installed Tesseract ✓</text>
+                <text x="12" y="112" fill="#38bdf8" font-family="monospace" font-size="8.5">PS&gt; python -m pip install ocrmypdf</text>
+                <text x="12" y="126" fill="#4ade80" font-family="monospace" font-size="8.5">Successfully installed ocrmypdf ✓</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <p class="text-[11px] leading-relaxed text-slate-600">Open <strong>Windows PowerShell</strong> (Start → type <code class="font-mono bg-slate-100 px-1 rounded">PowerShell</code>). First verify <code class="font-mono bg-slate-100 px-1 rounded">python --version</code> prints Python 3.x (if not, install from <a href="https://www.python.org/downloads/" target="_blank" rel="noopener" class="text-violet-600 font-semibold underline">python.org</a>). Then run these two commands:</p>
+              <div class="flex items-center gap-1.5 rounded-lg bg-slate-900 text-slate-100 px-2.5 py-1.5 font-mono text-[10px]">
+                <code class="flex-1 truncate">winget install UB-Mannheim.TesseractOCR</code>
+                <button type="button" data-copy-cmd="winget install UB-Mannheim.TesseractOCR" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-violet-600 text-white text-[10px] font-sans font-semibold transition shrink-0">Copy</button>
+              </div>
+              <div class="flex items-center gap-1.5 rounded-lg bg-slate-900 text-slate-100 px-2.5 py-1.5 font-mono text-[10px]">
+                <code class="flex-1 truncate">python -m pip install ocrmypdf</code>
+                <button type="button" data-copy-cmd="python -m pip install ocrmypdf" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-violet-600 text-white text-[10px] font-sans font-semibold transition shrink-0">Copy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">2</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Download Both Companion Files into One Folder</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Illustration: Folder with 2 files -->
+              <svg viewBox="0 0 260 132" class="w-full rounded-xl border border-slate-200 bg-slate-50" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="132" rx="10" fill="#f8fafc"/>
+                <path d="M18 28 h56 l10 10 h158 v76 a8 8 0 0 1 -8 8 H26 a8 8 0 0 1 -8 -8 z" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="28" y="22" fill="#475569" font-family="sans-serif" font-size="9.5" font-weight="bold">📁 C:\ForgePrep-OCR\</text>
+                <rect x="30" y="50" width="200" height="26" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+                <text x="40" y="67" fill="#1e293b" font-family="monospace" font-size="9.5" font-weight="bold">🐍 forgeprep_ocr_companion.py</text>
+                <rect x="30" y="84" width="200" height="26" rx="6" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.5"/>
+                <text x="40" y="101" fill="#5b21b6" font-family="monospace" font-size="9.5" font-weight="bold">▶ start_ocr_companion.bat</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2.5">
+              <p class="text-[11px] leading-relaxed text-slate-600">Download both files directly from here and place them together in any folder (e.g. <code class="font-mono bg-slate-100 px-1 rounded">C:\ForgePrep-OCR\</code>). Whenever you want to process scanned PDFs, double-click <strong>start_ocr_companion.bat</strong> and keep its terminal window open.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="guide-dl-py-btn" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold shadow-xs transition">⬇ Download forgeprep_ocr_companion.py</button>
+                <button type="button" id="guide-dl-bat-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold shadow-xs transition">⬇ Download start_ocr_companion.bat</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">3</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Test &amp; Enable Connection in ForgePrep</h4>
+          </div>
+          <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div class="sm:col-span-5">
+              <!-- Illustration: Settings Connected Card -->
+              <svg viewBox="0 0 260 124" class="w-full rounded-xl border border-violet-200 bg-violet-50/60" xmlns="http://www.w3.org/2000/svg">
+                <rect width="260" height="124" rx="10" fill="#f5f3ff"/>
+                <text x="14" y="24" fill="#1e293b" font-family="sans-serif" font-size="10.5" font-weight="bold">Use Local OCR Companion</text>
+                <rect x="212" y="12" width="34" height="18" rx="9" fill="#7c3aed"/>
+                <circle cx="236" cy="21" r="6.5" fill="#ffffff"/>
+                <rect x="14" y="38" width="174" height="24" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+                <text x="22" y="53" fill="#334155" font-family="monospace" font-size="9.5">http://127.0.0.1:8765</text>
+                <rect x="194" y="38" width="52" height="24" rx="6" fill="#7c3aed"/>
+                <text x="208" y="53" fill="#ffffff" font-family="sans-serif" font-size="9.5" font-weight="bold">Test</text>
+                <rect x="14" y="72" width="232" height="36" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+                <text x="24" y="88" fill="#047857" font-family="sans-serif" font-size="9.5" font-weight="bold">✓ Connected! Engine: ocrmypdf</text>
+                <text x="24" y="101" fill="#065f46" font-family="sans-serif" font-size="8.5">Ready for scanned PDFs (multi-core)</text>
+              </svg>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <p class="text-[11px] leading-relaxed text-slate-600">With <code class="font-mono bg-slate-100 px-1 rounded">start_ocr_companion.bat</code> running, click <strong>Test Connection Now</strong> below. It will automatically turn on the Local OCR toggle in Settings.</p>
+              <div class="flex items-center gap-2">
+                <button type="button" id="guide-test-conn-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Test Connection Now</button>
+                <span id="guide-test-conn-status" class="text-[11px] font-medium text-slate-500">Waiting to test...</span>
+              </div>
+              <p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"><strong>Brave Browser tip:</strong> If Test fails while the companion window is open, click the Brave Shields lion icon in the address bar and allow local/private network access for this site.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-violet-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0">4</span>
+            <h4 class="font-bold text-slate-900 text-xs sm:text-sm">Drop Scanned PDFs into Batch Queue &amp; Run</h4>
+          </div>
+          <div class="p-4 space-y-2.5">
+            <!-- Illustration: Flow Diagram -->
+            <svg viewBox="0 0 560 72" class="w-full rounded-xl border border-slate-200 bg-slate-50" xmlns="http://www.w3.org/2000/svg">
+              <rect width="560" height="72" rx="10" fill="#f8fafc"/>
+              <rect x="14" y="14" width="114" height="44" rx="8" fill="#fff7ed" stroke="#fb923c" stroke-width="1.5"/>
+              <text x="71" y="33" text-anchor="middle" fill="#9a3412" font-family="sans-serif" font-size="10" font-weight="bold">Scanned PDF</text>
+              <text x="71" y="47" text-anchor="middle" fill="#c2410c" font-family="sans-serif" font-size="8.5">Auto-detected</text>
+              <path d="M132 36 h18" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+              <polygon points="148,31 156,36 148,41" fill="#64748b"/>
+              <rect x="160" y="14" width="124" height="44" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="222" y="33" text-anchor="middle" fill="#5b21b6" font-family="sans-serif" font-size="10" font-weight="bold">Local OCRmyPDF</text>
+              <text x="222" y="47" text-anchor="middle" fill="#6d28d9" font-family="sans-serif" font-size="8.5">Deskew + Text Layer</text>
+              <path d="M288 36 h18" stroke="#64748b" stroke-width="2"/>
+              <polygon points="304,31 312,36 304,41" fill="#64748b"/>
+              <rect x="316" y="14" width="112" height="44" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+              <text x="372" y="33" text-anchor="middle" fill="#1d4ed8" font-family="sans-serif" font-size="10" font-weight="bold">Auto-Crop + Keys</text>
+              <text x="372" y="47" text-anchor="middle" fill="#2563eb" font-family="sans-serif" font-size="8.5">Duplicate-safe</text>
+              <path d="M432 36 h18" stroke="#64748b" stroke-width="2"/>
+              <polygon points="448,31 456,36 448,41" fill="#64748b"/>
+              <rect x="460" y="14" width="86" height="44" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+              <text x="503" y="33" text-anchor="middle" fill="#047857" font-family="sans-serif" font-size="10" font-weight="bold">Practice Bank</text>
+              <text x="503" y="47" text-anchor="middle" fill="#059669" font-family="sans-serif" font-size="8.5">Ready to solve ✓</text>
+            </svg>
+            <p class="text-[11px] text-slate-600 leading-relaxed">Drop both normal and scanned PDFs into <strong>Batch PDF Queue</strong> together. ForgePrep automatically sends only the image-only PDFs (and scanned solution PDFs) to your laptop's Local OCR Companion, skips any questions already in your bank, and saves the new ones cleanly.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[10px] text-slate-500">Uninstall anytime: <code class="font-mono">pip uninstall ocrmypdf</code> &amp; <code class="font-mono">winget uninstall UB-Mannheim.TesseractOCR</code></span>
+        <button type="button" id="local-ocr-guide-done" class="px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition">Got it</button>
+      </div>
+    </div>
+  </div>

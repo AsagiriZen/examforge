@@ -1,0 +1,1225 @@
+    html {
+      background-color: #f8fafc;
+      color-scheme: light;
+    }
+    html.dark-mode {
+      background-color: #090e1a !important;
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .pdf-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      user-select: none;
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    .crop-rect {
+      position: absolute;
+      border: 2px solid #2563eb;
+      background: rgba(37, 99, 235, 0.14);
+      pointer-events: none;
+      z-index: 20;
+    }
+    .guide-line-v {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .guide-line-h {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .saved-overlay {
+      position: absolute;
+      border: 2px solid #2563eb;
+      background: rgba(37, 99, 235, 0.10);
+      z-index: 10;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .saved-overlay:hover {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: #dc2626;
+    }
+    .saved-overlay.sol-overlay {
+      border-color: #059669;
+      background: rgba(5, 150, 105, 0.10);
+    }
+    .saved-overlay.cont-overlay {
+      border-color: #3b82f6;
+      border-style: dashed;
+      background: rgba(59, 130, 246, 0.14);
+    }
+    .saved-overlay.para-overlay {
+      border-color: #7c3aed;
+      border-style: dashed;
+      background: rgba(124, 58, 237, 0.08);
+    }
+    .saved-overlay.highlight-overlay {
+      border: 3px solid #eab308 !important;
+      background: rgba(250, 204, 21, 0.28) !important;
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 4px 16px rgba(234, 179, 8, 0.35);
+      z-index: 25 !important;
+    }
+    .saved-overlay.highlight-overlay span {
+      background: #ca8a04 !important;
+      color: #ffffff !important;
+    }
+    .palette-btn {
+      width: 38px;
+      height: 38px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+    .palette-btn:hover { transform: translateY(-1px); }
+    .palette-not-visited { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .palette-not-answered { background: #ef4444; color: #ffffff; border: 1px solid #dc2626; border-radius: 0.5rem 0.5rem 0.15rem 0.15rem; }
+    .palette-answered { background: #16a34a; color: #ffffff; border: 1px solid #15803d; border-radius: 0.15rem 0.15rem 0.5rem 0.5rem; }
+    .palette-marked { background: #7c3aed; color: #ffffff; border: 1px solid #6d28d9; border-radius: 9999px; }
+    .palette-answered-marked { background: #7c3aed; color: #ffffff; border: 1px solid #6d28d9; border-radius: 9999px; }
+    .palette-answered-marked::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      background: #22c55e;
+      border: 1.5px solid #ffffff;
+      border-radius: 9999px;
+    }
+    .palette-current { box-shadow: 0 0 0 2.5px #0f172a; }
+    .scrollbar-thin::-webkit-scrollbar { width: 7px; height: 7px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+
+    /* ForgePrep Real CBT Palette & Interface Styles */
+    .nta-qbtn {
+      width: 34px; height: 30px; font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+      position: relative; user-select: none; line-height: 1;
+    }
+    .nta-qbtn:hover { transform: scale(1.06); filter: brightness(0.96); }
+    .nta-not-visited {
+      background: #f1f5f9;
+      color: #334155; border: 1px solid #cbd5e1; border-radius: 8px;
+    }
+    .nta-not-answered {
+      background: #e11d48; color: #ffffff; border: none;
+      border-radius: 8px; box-shadow: inset 0 -2px 0 rgba(136, 19, 55, 0.35);
+    }
+    .nta-answered {
+      background: #059669; color: #ffffff; border: none;
+      border-radius: 8px; box-shadow: inset 0 -2px 0 rgba(6, 78, 59, 0.35);
+    }
+    .nta-marked {
+      background: #7c3aed; color: #ffffff; border: none; border-radius: 9999px;
+      width: 31px; height: 31px;
+    }
+    .nta-answered-marked {
+      background: #6d28d9; color: #ffffff; border: none; border-radius: 9999px;
+      width: 31px; height: 31px;
+    }
+    .nta-answered-marked::after {
+      content: ''; position: absolute; right: -1px; bottom: -1px;
+      width: 10px; height: 10px; border-radius: 9999px;
+      background: #10b981; border: 1.5px solid #ffffff;
+    }
+    .nta-current-ring { outline: 2px solid #4338ca; outline-offset: 2px; }
+    .nta-sec-tab {
+      position: relative; padding: 9px 14px; font-size: 11px; font-weight: 600;
+      color: #475569; white-space: nowrap; border-bottom: 3px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+      text-transform: uppercase; letter-spacing: 0.02em;
+    }
+    .nta-sec-tab:hover { color: #3730a3; background-color: #f8fafc; }
+    .nta-sec-tab.active {
+      color: #3730a3; font-weight: 700; border-bottom-color: #4338ca; background-color: #eef2ff;
+    }
+    .nta-numpad-box {
+      width: 230px; background: #f8fafc; border: 1px solid #cbd5e1;
+      border-radius: 10px; padding: 8px; box-shadow: inset 0 1px 2px rgba(15,23,42,0.06);
+      user-select: none;
+    }
+    .nta-numpad-key {
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; font-weight: 700; color: #1e293b; padding: 7px 0;
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+      box-shadow: 0 1px 0 rgba(15,23,42,0.05);
+    }
+    .nta-numpad-key:hover { background: #eef2ff; border-color: #4338ca; color: #3730a3; }
+    .nta-numpad-key:active { background: #e0e7ff; transform: translateY(1px); }
+    @media (max-width: 767px) {
+      #nta-palette-aside.nta-mobile-open {
+        display: flex !important;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 82vw;
+        max-width: 300px;
+        z-index: 65;
+        box-shadow: -8px 0 28px rgba(15, 23, 42, 0.28);
+      }
+    }
+
+    /* ==================== DARK MODE (COMPREHENSIVE, REFINED, DISABLED IN REAL CBT MODE) ==================== */
+
+    /* ==================== SOFT (EYE-CARE GREY) THEME ==================== */
+    html.soft-mode {
+      background-color: #dfe4ec !important;
+      color-scheme: light;
+    }
+    html.soft-mode body {
+      background-color: #dfe4ec !important;
+      color: #1e293b !important;
+    }
+    html.soft-mode #app-sidebar,
+    html.soft-mode #main-header {
+      background-color: #e7ebf2 !important;
+      border-color: #cbd5e1 !important;
+    }
+    html.soft-mode .bg-white,
+    html.soft-mode [class*="bg-white/"]:not([class*="bg-white/1"]):not([class*="bg-white/2"]) {
+      background-color: #edf0f5 !important;
+    }
+    html.soft-mode [class*="bg-slate-50"] {
+      background-color: #e3e8f0 !important;
+    }
+    html.soft-mode [class*="bg-slate-100"] {
+      background-color: #d8dfe9 !important;
+    }
+    html.soft-mode [class*="bg-slate-200"] {
+      background-color: #cbd5e1 !important;
+    }
+    html.soft-mode #pdf-dropzone {
+      background-color: #d3dae5 !important;
+    }
+    html.soft-mode [class*="border-slate-100"],
+    html.soft-mode [class*="border-slate-200"] {
+      border-color: #c7d0de !important;
+    }
+    html.soft-mode input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html.soft-mode select,
+    html.soft-mode textarea {
+      background-color: #f2f4f8 !important;
+      border-color: #c4cedc !important;
+      color: #0f172a !important;
+    }
+    html.soft-mode img {
+      filter: url(#fp-sharpen-filter) brightness(0.96) contrast(1.06);
+    }
+
+    html.dark-mode body { background-color: #090e1a !important; color: #e2e8f0 !important; }
+    html.dark-mode #app-sidebar,
+    html.dark-mode #main-header { background-color: #0d1424 !important; border-color: #1e293b !important; color: #e2e8f0 !important; }
+
+    /* Base neutral surfaces */
+    html.dark-mode [class*="bg-white"] { background-color: #111827 !important; }
+    html.dark-mode [class*="bg-slate-50"] { background-color: #0e1626 !important; }
+    html.dark-mode [class*="bg-slate-100"] { background-color: #162033 !important; }
+    html.dark-mode [class*="bg-slate-200"],
+    html.dark-mode [class*="bg-slate-300"] { background-color: #1e293b !important; }
+    html.dark-mode #pdf-dropzone { background-color: #0b1120 !important; }
+
+    /* Pastel Subject / Banner Gradients (e.g., Subject Overview banner) */
+    html.dark-mode [class*="from-slate-50"],
+    html.dark-mode [class*="from-amber-50"],
+    html.dark-mode [class*="from-emerald-50"],
+    html.dark-mode [class*="from-sky-50"],
+    html.dark-mode [class*="from-violet-50"],
+    html.dark-mode [class*="from-blue-50"] {
+      background-image: linear-gradient(135deg, #131d31 0%, #0f172a 100%) !important;
+      background-color: #131d31 !important;
+    }
+
+    /* Semantic tinted surfaces (Practice feedback, pills, crop badges, modals) */
+    html.dark-mode [class*="bg-blue-50"],
+    html.dark-mode [class*="bg-blue-100"] { background-color: rgba(37, 99, 235, 0.18) !important; }
+    html.dark-mode [class*="bg-indigo-50"],
+    html.dark-mode [class*="bg-indigo-100"] { background-color: rgba(99, 102, 241, 0.18) !important; }
+    html.dark-mode [class*="bg-violet-50"],
+    html.dark-mode [class*="bg-violet-100"] { background-color: rgba(139, 92, 246, 0.18) !important; }
+    html.dark-mode [class*="bg-emerald-50"],
+    html.dark-mode [class*="bg-emerald-100"],
+    html.dark-mode [class*="bg-emerald-200"] { background-color: rgba(16, 185, 129, 0.16) !important; }
+    html.dark-mode [class*="bg-teal-50"],
+    html.dark-mode [class*="bg-teal-100"] { background-color: rgba(20, 184, 166, 0.18) !important; }
+    html.dark-mode [class*="bg-cyan-100"] { background-color: rgba(6, 182, 212, 0.18) !important; }
+    html.dark-mode [class*="bg-amber-50"],
+    html.dark-mode [class*="bg-amber-100"],
+    html.dark-mode [class*="bg-amber-200"] { background-color: rgba(245, 158, 11, 0.16) !important; }
+    html.dark-mode [class*="bg-purple-50"],
+    html.dark-mode [class*="bg-purple-100"] { background-color: rgba(168, 85, 247, 0.18) !important; }
+    html.dark-mode [class*="bg-sky-50"],
+    html.dark-mode [class*="bg-sky-100"] { background-color: rgba(14, 165, 233, 0.18) !important; }
+    html.dark-mode [class*="bg-rose-50"],
+    html.dark-mode [class*="bg-rose-100"],
+    html.dark-mode [class*="bg-rose-200"] { background-color: rgba(244, 63, 94, 0.16) !important; }
+
+    /* Borders (soft, low-glare) */
+    html.dark-mode [class*="border-slate-100"],
+    html.dark-mode [class*="border-slate-200"],
+    html.dark-mode [class*="border-slate-300"] { border-color: #243044 !important; }
+    html.dark-mode [class*="border-blue-100"],
+    html.dark-mode [class*="border-blue-200"],
+    html.dark-mode [class*="border-blue-300"],
+    html.dark-mode [class*="border-indigo-100"],
+    html.dark-mode [class*="border-indigo-200"],
+    html.dark-mode [class*="border-indigo-300"],
+    html.dark-mode [class*="border-violet-100"],
+    html.dark-mode [class*="border-violet-200"],
+    html.dark-mode [class*="border-violet-300"],
+    html.dark-mode [class*="border-emerald-100"],
+    html.dark-mode [class*="border-emerald-200"],
+    html.dark-mode [class*="border-emerald-300"],
+    html.dark-mode [class*="border-teal-100"],
+    html.dark-mode [class*="border-teal-200"],
+    html.dark-mode [class*="border-teal-300"],
+    html.dark-mode [class*="border-amber-100"],
+    html.dark-mode [class*="border-amber-200"],
+    html.dark-mode [class*="border-amber-300"],
+    html.dark-mode [class*="border-rose-100"],
+    html.dark-mode [class*="border-rose-200"],
+    html.dark-mode [class*="border-rose-300"] { border-color: transparent !important; }
+
+    /* Neutral text */
+    html.dark-mode .text-slate-900 { color: #f8fafc !important; }
+    html.dark-mode .text-slate-800 { color: #e2e8f0 !important; }
+    html.dark-mode .text-slate-700 { color: #cbd5e1 !important; }
+    html.dark-mode .text-slate-600 { color: #94a3b8 !important; }
+    html.dark-mode .text-slate-500 { color: #94a3b8 !important; }
+    html.dark-mode .text-slate-400 { color: #8496ae !important; }
+
+    /* Semantic text (high-contrast pastel accents on dark surfaces) */
+    html.dark-mode .text-blue-600,
+    html.dark-mode .text-blue-700,
+    html.dark-mode .text-blue-800,
+    html.dark-mode .text-blue-900,
+    html.dark-mode .text-blue-950 { color: #93c5fd !important; }
+    html.dark-mode .text-indigo-700,
+    html.dark-mode .text-indigo-800,
+    html.dark-mode .text-indigo-900,
+    html.dark-mode .text-indigo-950 { color: #a5b4fc !important; }
+    html.dark-mode .text-violet-700,
+    html.dark-mode .text-violet-800,
+    html.dark-mode .text-violet-900 { color: #c4b5fd !important; }
+    html.dark-mode .text-emerald-600,
+    html.dark-mode .text-emerald-700,
+    html.dark-mode .text-emerald-800,
+    html.dark-mode .text-emerald-900 { color: #6ee7b7 !important; }
+    html.dark-mode .text-teal-700,
+    html.dark-mode .text-teal-800 { color: #5eead4 !important; }
+    html.dark-mode .text-cyan-700 { color: #67e8f9 !important; }
+    html.dark-mode .text-amber-700,
+    html.dark-mode .text-amber-800,
+    html.dark-mode .text-amber-900 { color: #fcd34d !important; }
+    html.dark-mode .text-rose-600,
+    html.dark-mode .text-rose-700,
+    html.dark-mode .text-rose-800,
+    html.dark-mode .text-rose-900 { color: #fda4af !important; }
+    html.dark-mode .text-purple-700,
+    html.dark-mode .text-purple-800,
+    html.dark-mode .text-purple-900 { color: #d8b4fe !important; }
+    html.dark-mode .text-sky-700,
+    html.dark-mode .text-sky-800 { color: #7dd3fc !important; }
+    html.dark-mode #practice-kb-legend kbd { background-color: #162033 !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+
+    /* Form controls, dark buttons & sidebar count pills */
+    html.dark-mode input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    html.dark-mode select,
+    html.dark-mode textarea { background-color: #0b1220 !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+    html.dark-mode button.bg-slate-900 { background-color: #273549 !important; color: #f8fafc !important; border: 1px solid #3b4d68 !important; }
+    html.dark-mode button.bg-slate-900:hover { background-color: #334155 !important; }
+    html.dark-mode .hover\:bg-slate-50:hover,
+    html.dark-mode .hover\:bg-slate-100:hover { background-color: #1e293b !important; }
+    html.dark-mode aside#app-sidebar #nav-bank-count,
+    html.dark-mode aside#app-sidebar #nav-tests-count {
+      background-color: #1e293b !important;
+      color: #cbd5e1 !important;
+      border: 1px solid #334155 !important;
+    }
+
+    /* Practice Mode polish in Dark Mode */
+    html.dark-mode #practice-feedback { border-width: 1px !important; }
+    html.dark-mode #practice-container .practice-opt-btn { background-color: #0f172a !important; }
+    html.dark-mode #practice-container .practice-opt-btn:hover { background-color: #172338 !important; }
+    html.dark-mode #practice-container .practice-opt-btn.border-emerald-500 { background-color: rgba(16, 185, 129, 0.16) !important; border-color: #10b981 !important; }
+    html.dark-mode #practice-container .practice-opt-btn.border-rose-500 { background-color: rgba(244, 63, 94, 0.16) !important; border-color: #f43f5e !important; }
+    html.dark-mode #practice-container .practice-opt-btn.border-blue-600 { background-color: rgba(37, 99, 235, 0.2) !important; border-color: #3b82f6 !important; }
+
+    /* Keep cropped question/solution images crisp on white paper background */
+    html.dark-mode img { background-color: #ffffff; }
+  
+    /* Practice Settings Toggle Switches & Bookmarks Dark Mode */
+    .ef-switch { position: relative; display: inline-flex; align-items: center; width: 42px; height: 24px; flex-shrink: 0; }
+    .ef-switch input { opacity: 0; width: 0; height: 0; }
+    .ef-switch-slider {
+      position: absolute; cursor: pointer; inset: 0; background-color: #cbd5e1;
+      transition: .2s; border-radius: 9999px;
+    }
+    .ef-switch-slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: white; transition: .2s; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .ef-switch input:checked + .ef-switch-slider { background-color: #2563eb; }
+    .ef-switch input:checked + .ef-switch-slider:before { transform: translateX(18px); }
+    html.dark .ef-switch-slider { background-color: #334155; }
+    html.dark .ef-switch input:checked + .ef-switch-slider { background-color: #3b82f6; }
+    html.dark #view-bookmarks .bm-group-btn.bm-active,
+    html.dark #view-bookmarks .bm-active {
+      background-color: rgba(37, 99, 235, 0.22) !important;
+      color: #93c5fd !important;
+    }
+    html.dark #bookmark-group-modal .bm-modal-row {
+      background-color: #0f172a !important;
+      border-color: #1e293b !important;
+    }
+
+    /* ==================== MOBILE-ONLY UI POLISH (<= 767px, Desktop untouched) ==================== */
+    @media (max-width: 767px) {
+      /* Global mobile spacing & bottom clearance for floating mobile nav/orb */
+      main {
+        padding: 12px 12px 92px 12px !important;
+      }
+      header {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+      }
+
+      /* Hide scrollbars on sleek horizontal pill strips */
+      #view-import > div:first-child > div:last-child,
+      #pdf-viewer-pane > div:first-child > div:first-child > div:first-child,
+      #view-bank > div:first-child > div:last-child,
+      #view-bank .bank-subtab-strip,
+      #view-bank > div:nth-child(2) > div:first-child {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      #view-import > div:first-child > div:last-child::-webkit-scrollbar,
+      #pdf-viewer-pane > div:first-child > div:first-child > div:first-child::-webkit-scrollbar,
+      #view-bank > div:first-child > div:last-child::-webkit-scrollbar,
+      #view-bank > div:nth-child(2) > div:first-child::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* ---- 1. PDF2CBT Top Bar & Toolbars (Sleek single-row scrollable strips) ---- */
+      #view-import > div:first-child {
+        gap: 8px !important;
+        margin-bottom: 12px !important;
+      }
+      #view-import > div:first-child h1 {
+        font-size: 1.05rem !important;
+        line-height: 1.3 !important;
+      }
+      #view-import > div:first-child > div:last-child {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        padding-bottom: 2px;
+        max-width: 100%;
+      }
+      #view-import > div:first-child > div:last-child > button {
+        flex-shrink: 0 !important;
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+        border-radius: 10px !important;
+      }
+
+      #pdf-viewer-pane {
+        border-radius: 16px !important;
+      }
+      #pdf-viewer-pane > div:first-child {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+      }
+      #pdf-viewer-pane > div:first-child > div:first-child {
+        gap: 6px !important;
+      }
+      #pdf-viewer-pane > div:first-child > div:first-child > div:first-child {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        gap: 6px !important;
+        padding-bottom: 1px;
+      }
+      #pdf-viewer-pane > div:first-child > div:first-child > div:first-child > label,
+      #pdf-viewer-pane > div:first-child > div:first-child > div:first-child > button {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 9px !important;
+        font-size: 11px !important;
+      }
+      #pdf-controls {
+        padding-top: 6px !important;
+        gap: 6px !important;
+      }
+      #pdf-controls button,
+      #pdf-controls span {
+        font-size: 11px !important;
+      }
+
+      /* Compact Crop Mode Bar on Mobile */
+      #crop-target-bar {
+        padding: 7px 10px !important;
+        gap: 6px !important;
+      }
+      #crop-target-bar .crop-mode-btn {
+        white-space: nowrap !important;
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+      }
+      #crop-target-bar > div:first-child > div:first-child {
+        width: 100%;
+        justify-content: space-between;
+      }
+      #crop-target-bar > div:first-child > div:first-child > div {
+        display: flex;
+        flex: 1;
+        justify-content: space-between;
+      }
+      #crop-target-bar > div:first-child > div:first-child > div > button {
+        flex: 1;
+        text-align: center;
+      }
+
+      /* ---- 2. PDF Display Fix: Full-Width Fit Without Left/Right Clipping ---- */
+      #pdf-dropzone {
+        padding: 8px !important;
+        min-height: 360px !important;
+        max-height: 66vh !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+      }
+      #pdf-pages-stream {
+        align-items: stretch !important;
+        gap: 12px !important;
+        width: 100% !important;
+      }
+      #pdf-pages-stream .pdf-page-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        align-items: stretch !important;
+      }
+      #pdf-pages-stream .pdf-canvas-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        position: relative !important;
+      }
+      #pdf-pages-stream .pdf-page-canvas {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        display: block !important;
+      }
+
+      /* ---- 3. Staged Questions Panel & Cards Fix (Zero Overlap!) ---- */
+      #question-form-pane {
+        border-radius: 16px !important;
+      }
+      #question-form-pane > div:first-child {
+        flex-wrap: wrap !important;
+        padding: 10px 12px !important;
+        gap: 8px !important;
+      }
+      #question-form-pane > div:first-child > div:first-child {
+        width: 100% !important;
+        display: flex !important;
+      }
+      #right-tab-staged,
+      #right-tab-single {
+        flex: 1 !important;
+        white-space: nowrap !important;
+        text-align: center !important;
+        padding: 6px 8px !important;
+        font-size: 11px !important;
+      }
+      #question-form-pane > div:first-child > div:last-child {
+        width: 100% !important;
+        justify-content: flex-end !important;
+      }
+      #panel-staged-queue {
+        padding: 10px 12px !important;
+        gap: 10px !important;
+      }
+      #staged-list {
+        max-height: 60vh !important;
+        padding-right: 2px !important;
+      }
+
+      /* Stack staged card header cleanly into 2 non-overlapping rows */
+      #staged-list .staged-card {
+        padding: 10px !important;
+        border-radius: 14px !important;
+      }
+      #staged-list .staged-card > div:first-child {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 7px !important;
+      }
+      #staged-list .staged-card > div:first-child > div:first-child {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        gap: 5px !important;
+      }
+      #staged-list .staged-card > div:first-child > div:first-child > span.truncate {
+        max-width: 100% !important;
+        flex: 1 1 auto !important;
+      }
+      #staged-list .staged-card > div:first-child > div:last-child {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 5px !important;
+        padding-top: 4px;
+        border-top: 1px dashed rgba(148, 163, 184, 0.25);
+      }
+      #staged-list .staged-card > div:first-child > div:last-child > button[data-staged-edit] {
+        margin-left: auto !important;
+      }
+
+      /* ---- 4. Practice Bank Mobile Polish ---- */
+      #view-bank > div:first-child {
+        gap: 8px !important;
+      }
+      #view-bank > div:first-child > div:last-child {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        overflow: visible !important;
+        gap: 6px !important;
+        width: 100%;
+      }
+      #view-bank > div:first-child > div:last-child > button,
+      #view-bank > div:first-child > div:last-child > div > button {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+        border-radius: 10px !important;
+      }
+      /* Segmented Sub-tabs: clean single-row scrollable strip */
+      #view-bank > div:nth-child(2) {
+        gap: 8px !important;
+      }
+      #view-bank > div:nth-child(2) > div:first-child {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        width: 100% !important;
+        padding: 4px !important;
+        gap: 2px !important;
+      }
+      #view-bank .bank-subtab {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+      }
+      #view-bank > div:nth-child(2) > div:last-child {
+        width: 100% !important;
+        gap: 6px !important;
+      }
+      #view-bank > div:nth-child(2) > div:last-child > span {
+        padding: 3px 9px !important;
+        font-size: 11px !important;
+      }
+
+      /* ---- 5. Practice Mode Mobile Polish ---- */
+      #practice-solver-view > div:first-child {
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+      }
+      #practice-session-label {
+        display: none !important;
+      }
+      #practice-back-hub-btn,
+      #practice-settings-btn,
+      #practice-shuffle-btn {
+        padding: 6px 9px !important;
+        font-size: 11px !important;
+        border-radius: 10px !important;
+        white-space: nowrap !important;
+      }
+      #prac-q-card-header {
+        padding: 10px 12px !important;
+        gap: 8px 6px !important;
+      }
+      #prac-q-tools {
+        gap: 5px !important;
+      }
+      #prac-q-tools > button,
+      #prac-q-tools > span {
+        padding: 4px 7px !important;
+        font-size: 11px !important;
+      }
+      #prac-q-path-pill {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+        white-space: nowrap !important;
+        scrollbar-width: none;
+        padding: 3px 10px !important;
+        font-size: 11px !important;
+      }
+      #prac-q-path-pill::-webkit-scrollbar { display: none; }
+
+      /* Clean Mobile Breadcrumb + Practice Action Bar */
+      .hier-crumb-bar {
+        padding: 10px 12px !important;
+        gap: 8px !important;
+      }
+      .hier-crumb-trail {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        white-space: nowrap !important;
+        width: 100% !important;
+        padding-bottom: 1px;
+      }
+      .hier-crumb-trail::-webkit-scrollbar { display: none; }
+      .hier-crumb-trail > * {
+        flex-shrink: 0 !important;
+      }
+      .hier-crumb-actions {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 6px !important;
+      }
+      .hier-crumb-actions #bank-hier-prac-btn,
+      .hier-crumb-bar #prac-hier-start-btn {
+        flex: 1 1 auto !important;
+        text-align: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        padding: 7px 12px !important;
+      }
+      #practice-container .practice-opt-btn {
+        padding: 10px 12px !important;
+        gap: 10px !important;
+        border-radius: 12px !important;
+      }
+      #prac-q-card-footer {
+        padding: 8px 10px !important;
+      }
+      #prac-q-card-footer > div {
+        gap: 6px !important;
+      }
+      #practice-prev-btn,
+      #practice-next-btn,
+      #practice-check-btn,
+      #practice-reattempt-btn {
+        padding: 7px 9px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+      #fb-sol-actions-row {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100% !important;
+        gap: 6px !important;
+        padding-bottom: 2px;
+      }
+      #fb-sol-actions-row::-webkit-scrollbar { display: none; }
+      #fb-sol-actions-row > button {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        padding: 5px 9px !important;
+        font-size: 11px !important;
+        border-radius: 8px !important;
+      }
+
+      /* ---- 6. Tests Section Mobile Single-Line Clean Toolbar ---- */
+      #tests-toolbar-controls {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        width: 100% !important;
+        gap: 6px !important;
+        padding-bottom: 2px;
+        align-items: center !important;
+      }
+      #tests-toolbar-controls::-webkit-scrollbar { display: none; }
+      #tests-toolbar-controls > * {
+        flex-shrink: 0 !important;
+      }
+      #tests-new-folder-btn {
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+      #tests-toolbar-controls .tests-status-pill {
+        padding: 4px 9px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
+      #tests-sort-select {
+        font-size: 11px !important;
+      }
+
+      /* ---- 7. Practice Bank & Clean Horizontal Strips ---- */
+      #view-bank > div:first-child > div:last-child,
+      #view-bank > div:nth-child(2) > div:first-child {
+        scrollbar-width: none;
+        justify-content: flex-start !important;
+      }
+      #view-bank > div:first-child > div:last-child::-webkit-scrollbar,
+      #view-bank > div:nth-child(2) > div:first-child::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* ---- 8. Sleeker Cards Across Home, Tests, Bookmarks & Analytics on Mobile ---- */
+      #view-home .rounded-2xl,
+      #view-tests .rounded-2xl,
+      #view-bookmarks .rounded-2xl,
+      #view-analytics .rounded-2xl {
+        border-radius: 16px !important;
+      }
+    }
+  
+    /* ==================== FORGEPREP v3.0 DESIGN SYSTEM (3 ACCENTS × 3 SURFACES) ==================== */
+    :root,
+    :root[data-accent="indigo"] {
+      --fp-accent: #4f46e5;
+      --fp-accent-hover: #4338ca;
+      --fp-accent-soft: #eef2ff;
+      --fp-accent-soft-2: #e0e7ff;
+      --fp-accent-border: #c7d2fe;
+      --fp-accent-text: #4338ca;
+      --fp-ring: rgba(79, 70, 229, 0.25);
+      --fp-canvas: #fafaf9;
+      --fp-card: #ffffff;
+      --fp-border: #e7e5e4;
+      --fp-grad-from: #4f46e5;
+      --fp-grad-to: #6366f1;
+    }
+    :root[data-accent="teal"] {
+      --fp-accent: #0d9488;
+      --fp-accent-hover: #0f766e;
+      --fp-accent-soft: #f0fdfa;
+      --fp-accent-soft-2: #ccfbf1;
+      --fp-accent-border: #99f6e4;
+      --fp-accent-text: #0f766e;
+      --fp-ring: rgba(13, 148, 136, 0.25);
+      --fp-canvas: #f6f8f8;
+      --fp-card: #ffffff;
+      --fp-border: #e2e8f0;
+      --fp-grad-from: #0d9488;
+      --fp-grad-to: #14b8a6;
+    }
+    :root[data-accent="charcoal"] {
+      --fp-accent: #18181b;
+      --fp-accent-hover: #27272a;
+      --fp-accent-soft: #fef3c7;
+      --fp-accent-soft-2: #fde68a;
+      --fp-accent-border: #fcd34d;
+      --fp-accent-text: #b45309;
+      --fp-ring: rgba(217, 119, 6, 0.28);
+      --fp-canvas: #f5f5f4;
+      --fp-card: #ffffff;
+      --fp-border: #e7e5e4;
+      --fp-grad-from: #18181b;
+      --fp-grad-to: #d97706;
+    }
+
+    /* Soft surface overrides per accent */
+    html.soft-mode[data-accent="indigo"] { --fp-canvas: #f4f3ef; --fp-card: #fcfbf9; --fp-border: #e2ddd5; }
+    html.soft-mode[data-accent="teal"] { --fp-canvas: #f0f4f3; --fp-card: #fafcfb; --fp-border: #d7e2e0; }
+    html.soft-mode[data-accent="charcoal"] { --fp-canvas: #f5f3ee; --fp-card: #fcfbf8; --fp-border: #e5dfd5; }
+
+    /* Dark surface overrides per accent */
+    html.dark-mode[data-accent="indigo"] {
+      --fp-accent: #6366f1; --fp-accent-hover: #4f46e5;
+      --fp-accent-soft: rgba(99, 102, 241, 0.16); --fp-accent-soft-2: rgba(99, 102, 241, 0.24);
+      --fp-accent-border: rgba(129, 140, 248, 0.35); --fp-accent-text: #a5b4fc;
+      --fp-canvas: #0f172a; --fp-card: #1e293b; --fp-border: #334155;
+    }
+    html.dark-mode[data-accent="teal"] {
+      --fp-accent: #14b8a6; --fp-accent-hover: #0d9488;
+      --fp-accent-soft: rgba(20, 184, 166, 0.15); --fp-accent-soft-2: rgba(20, 184, 166, 0.24);
+      --fp-accent-border: rgba(45, 212, 191, 0.35); --fp-accent-text: #5eead4;
+      --fp-canvas: #0c1414; --fp-card: #152222; --fp-border: #233838;
+    }
+    html.dark-mode[data-accent="charcoal"] {
+      --fp-accent: #f59e0b; --fp-accent-hover: #d97706;
+      --fp-accent-soft: rgba(245, 158, 11, 0.14); --fp-accent-soft-2: rgba(245, 158, 11, 0.22);
+      --fp-accent-border: rgba(251, 191, 36, 0.35); --fp-accent-text: #fcd34d;
+      --fp-canvas: #111113; --fp-card: #1c1c1f; --fp-border: #2e2e33;
+    }
+
+    /* Apply v3.0 surface & accent tokens everywhere EXCEPT Real CBT Mode */
+    body:not(.nta-active-body) { background-color: var(--fp-canvas) !important; }
+    html:not(.nta-lock-light) #app-sidebar,
+    html:not(.nta-lock-light) #main-header {
+      background-color: var(--fp-card);
+      border-color: var(--fp-border);
+    }
+
+    /* Accent utility remapping outside Real CBT Mode */
+    body .fp-accent-bg { background-color: var(--fp-accent) !important; color: #ffffff !important; }
+    body .fp-accent-bg:hover { background-color: var(--fp-accent-hover) !important; }
+    body .fp-accent-text { color: var(--fp-accent-text) !important; }
+    body .fp-accent-soft { background-color: var(--fp-accent-soft) !important; color: var(--fp-accent-text) !important; border-color: var(--fp-accent-border) !important; }
+
+    /* Remap primary blue buttons & active nav accents cleanly (excluding #nta-active-view / #nta-preface-view) */
+    #view-home .bg-blue-600, #view-import .bg-blue-600, #view-bank .bg-blue-600, #view-tests .bg-blue-600,
+    #view-bookmarks .bg-blue-600, #view-cbt .bg-blue-600, #view-analytics .bg-blue-600, #app-sidebar .bg-blue-600 {
+      background-color: var(--fp-accent) !important;
+    }
+    #view-home .hover\:bg-blue-700:hover, #view-import .hover\:bg-blue-700:hover, #view-bank .hover\:bg-blue-700:hover,
+    #view-tests .hover\:bg-blue-700:hover, #view-bookmarks .hover\:bg-blue-700:hover, #view-cbt .hover\:bg-blue-700:hover,
+    #app-sidebar .hover\:bg-blue-700:hover {
+      background-color: var(--fp-accent-hover) !important;
+    }
+    #view-home .text-blue-600, #view-import .text-blue-600, #view-bank .text-blue-600, #view-tests .text-blue-600,
+    #view-bookmarks .text-blue-600, #view-cbt .text-blue-600, #view-analytics .text-blue-600, #app-sidebar .text-blue-600 {
+      color: var(--fp-accent-text) !important;
+    }
+    html.dark-mode[data-accent="charcoal"] #view-home .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-import .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-bank .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-tests .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #view-cbt .bg-blue-600,
+    html.dark-mode[data-accent="charcoal"] #app-sidebar .bg-blue-600 {
+      color: #111113 !important;
+    }
+
+    /* Sleek v3.0 Left Sidebar active state (left indicator bar, not ExamGOAL solid blue pill) */
+    #desktop-nav .nav-tab {
+      position: relative;
+      border-radius: 10px !important;
+      border: 1px solid transparent;
+    }
+    #desktop-nav .nav-tab.bg-blue-600,
+    #desktop-nav .nav-tab.bg-blue-50 {
+      background-color: var(--fp-accent-soft) !important;
+      color: var(--fp-accent-text) !important;
+      border-color: var(--fp-accent-border) !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+    #desktop-nav .nav-tab.bg-blue-600::before,
+    #desktop-nav .nav-tab.bg-blue-50::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      bottom: 6px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background-color: var(--fp-accent);
+    }
+    #desktop-nav .nav-tab.bg-blue-600 i,
+    #desktop-nav .nav-tab.bg-blue-600 svg {
+      color: var(--fp-accent-text) !important;
+    }
+    #app-sidebar.w-16 #desktop-nav .nav-tab,
+    #app-sidebar.w-16 #fp-sidebar-footer-tray button {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    /* Crisp 10px hairline cards */
+    #view-home .rounded-2xl, #view-import .rounded-2xl, #view-bank .rounded-2xl, #view-tests .rounded-2xl {
+      border-radius: 12px;
+    }
+
+    /* Circular Progress Ring & Clock Ring styling */
+    .fp-ring-svg { transform: rotate(-90deg); }
+    .fp-ring-track { fill: none; stroke: rgba(148, 163, 184, 0.22); }
+    .fp-ring-fill { fill: none; stroke: var(--fp-accent); stroke-linecap: round; transition: stroke-dashoffset 0.55s ease; }
+    .fp-ring-fill-amber { fill: none; stroke: #f59e0b; stroke-linecap: round; transition: stroke-dashoffset 0.35s ease; }
+
+    /* Accent dot switcher in top header */
+    .fp-accent-dot {
+      width: 15px; height: 15px; border-radius: 9999px; border: none; padding: 0;
+      background-origin: border-box; background-clip: border-box; overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .fp-accent-dot:hover { transform: scale(1.15); }
+    .fp-accent-dot.is-active {
+      box-shadow: 0 0 0 2px var(--fp-card), 0 0 0 3.5px var(--fp-accent);
+      transform: scale(1.08);
+    }
+
+    /* Spotlight Tour Overlay */
+    #fp-spotlight-overlay {
+      position: fixed; inset: 0; z-index: 95;
+      pointer-events: auto;
+    }
+    #fp-spotlight-overlay.fp-spot-centered-backdrop {
+      background: rgba(15, 23, 42, 0.62);
+    }
+    .fp-spot-highlight {
+      position: fixed; border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62), 0 0 0 3px var(--fp-accent);
+      transition: top 0.18s ease, left 0.18s ease, width 0.18s ease, height 0.18s ease;
+      pointer-events: none;
+    }
+    .fp-mask-key { -webkit-text-security: disc; text-security: disc; }
+    .fp-spot-card {
+      position: fixed; z-index: 96; width: min(340px, calc(100vw - 24px));
+      max-height: calc(100dvh - 32px); overflow-y: auto;
+      background: var(--fp-card); border: 1px solid var(--fp-border);
+      border-radius: 12px; padding: 14px 16px;
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.32);
+    }
+
+
+    /* v3.3.44 Always-Available Inline 4-Edge Drag Cropper & ForgePrep Corner Dock */
+    .fp-icrop-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      border-radius: 10px;
+      transition: box-shadow 0.15s ease, outline-color 0.15s ease;
+    }
+    .fp-icrop-wrap.fp-icrop-dragging {
+      outline: 1.5px solid #6366f1;
+      outline-offset: 2px;
+    }
+    .fp-icrop-wrap.fp-icrop-dragging {
+      outline-color: #6366f1;
+      user-select: none;
+      touch-action: none;
+    }
+    .fp-icrop-dock {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.28);
+    }
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
+    .fp-icrop-wrap:hover .fp-icrop-dock,
+    .fp-icrop-wrap.fp-icrop-dragging .fp-icrop-dock,
+    .fp-icrop-wrap.fp-icrop-touch-reveal .fp-icrop-dock {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    @media (max-width: 639px) {
+      .fp-icrop-dock {
+        top: 4px;
+        right: 4px;
+        padding: 3px 4px;
+        gap: 2px;
+        font-size: 10px;
+      }
+      .fp-icrop-btn {
+        padding: 2px 5px;
+      }
+    }
+    .fp-icrop-btn {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .fp-icrop-btn:hover { background: rgba(99, 102, 241, 0.35); color: #ffffff; }
+    .fp-icrop-btn.active { background: #4f46e5; color: #ffffff; border-color: #818cf8; }
+    .fp-icrop-edge {
+      position: absolute;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      touch-action: none;
+    }
+    .fp-icrop-edge::before {
+      content: '';
+      display: block;
+      background: #6366f1;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.42);
+      opacity: 0;
+      transform: scale(0.88);
+      transition: opacity 0.15s ease, transform 0.15s ease, background 0.12s ease;
+    }
+    .fp-icrop-edge:hover::before,
+    .fp-icrop-edge.fp-edge-active::before {
+      opacity: 1;
+      transform: scale(1);
+      background: #4f46e5;
+    }
+    .fp-icrop-wrap.fp-icrop-touch-reveal .fp-icrop-edge::before {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    .fp-icrop-edge[data-edge="top"] { top: -10px; left: 12%; right: 12%; height: 22px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="top"]::before { width: 54px; height: 7px; }
+    .fp-icrop-edge[data-edge="bottom"] { bottom: -10px; left: 12%; right: 12%; height: 22px; cursor: ns-resize; }
+    .fp-icrop-edge[data-edge="bottom"]::before { width: 54px; height: 7px; }
+    .fp-icrop-edge[data-edge="left"] { left: -10px; top: 14%; bottom: 14%; width: 22px; cursor: ew-resize; }
+    .fp-icrop-edge[data-edge="left"]::before { width: 7px; height: 54px; }
+    .fp-icrop-edge[data-edge="right"] { right: -10px; top: 14%; bottom: 14%; width: 22px; cursor: ew-resize; }
+    .fp-icrop-edge[data-edge="right"]::before { width: 7px; height: 54px; }
+    .fp-icrop-badge {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 32;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(99, 102, 241, 0.6);
+      color: #e0e7ff;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      display: none;
+    }
+    img.fp-per-img-invert {
+      filter: url(#fp-sharpen-filter) invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
+      background-color: #ffffff !important;
+      border-radius: 10px;
+    }
+
+    canvas.fp-icrop-live-canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    /* v3.3.46 Sharpness & Clarity across Light / Soft / Dark + Eye-Saver Night Mode */
+    :where(
+      img.fp-crop-img,
+      #practice-container img,
+      #cbt-q-body img,
+      #cbt-result-view img,
+      #res-review-list img,
+      #staged-queue-list img,
+      #view-bank img:not(.object-cover),
+      #view-bookmarks img,
+      img[data-lightbox-src],
+      #lightbox-img
+    ) {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      filter: url(#fp-sharpen-filter) contrast(1.06);
+    }
+    html.soft-mode :where(
+      img.fp-crop-img,
+      #practice-container img,
+      #cbt-q-body img,
+      #cbt-result-view img,
+      #res-review-list img,
+      #staged-queue-list img,
+      #view-bank img:not(.object-cover),
+      #view-bookmarks img,
+      img[data-lightbox-src],
+      #lightbox-img
+    ) {
+      filter: url(#fp-sharpen-filter) brightness(0.96) contrast(1.08);
+    }
+    #practice-container .fp-icrop-wrap {
+      margin-left: auto;
+      margin-right: auto;
+    }
+    canvas.fp-icrop-live-canvas.fp-per-img-invert {
+      filter: url(#fp-sharpen-filter) invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
+      background-color: #ffffff !important;
+    }
+    /* Eye-Saver Night Mode for white PDF crops (matches deep dark Invert + SVG sharpen) */
+    html.fp-eye-saver-crops img.fp-crop-img,
+    html.fp-eye-saver-crops #practice-container img,
+    html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas,
+    html.fp-eye-saver-crops #cbt-q-body img,
+    html.fp-eye-saver-crops #cbt-result-view img,
+    html.fp-eye-saver-crops #cbt-result-view canvas.fp-icrop-live-canvas,
+    html.fp-eye-saver-crops #res-review-list img,
+    html.fp-eye-saver-crops #staged-queue-list img,
+    html.fp-eye-saver-crops #view-bank img,
+    html.fp-eye-saver-crops #view-bookmarks img,
+    html.fp-eye-saver-crops img[data-lightbox-src],
+    html.fp-eye-saver-crops #lightbox-img {
+      filter: url(#fp-sharpen-filter) invert(0.95) hue-rotate(180deg) contrast(1.08) !important;
+      background-color: #ffffff !important;
+      border-radius: 10px;
+      transition: filter 0.2s ease;
+    }
+    /* Per-image un-invert override when Eye-Saver Night Mode is ON (keeps SVG sharpen clarity) */
+    html.fp-eye-saver-crops img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops canvas.fp-icrop-live-canvas.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #practice-container img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #practice-container canvas.fp-icrop-live-canvas.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #cbt-q-body img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #cbt-result-view img.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #cbt-result-view canvas.fp-icrop-live-canvas.fp-per-img-uninvert,
+    html.fp-eye-saver-crops #res-review-list img.fp-per-img-uninvert {
+      filter: url(#fp-sharpen-filter) contrast(1.06) !important;
+    }
+    html.fp-booting #app-sidebar {
+      transition: none !important;
+    }
+    @media (min-width: 1024px) {
+      html.fp-sidebar-init-collapsed #app-sidebar {
+        width: 4rem !important;
+      }
+      html.fp-sidebar-init-collapsed #app-sidebar .sidebar-label {
+        display: none !important;
+      }
+    }

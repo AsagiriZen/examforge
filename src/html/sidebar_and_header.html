@@ -1,0 +1,155 @@
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/45 transition-opacity duration-200 lg:hidden"></div>
+
+  <!-- Collapsible Left Sidebar -->
+  <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-60 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform lg:transition-all duration-200 ease-out will-change-transform -translate-x-full lg:translate-x-0 shrink-0 shadow-sm lg:shadow-none">
+    <div class="flex flex-col min-h-0 flex-1">
+      <div class="h-14 px-3.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0 overflow-hidden">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg viewBox="0 0 100 100" class="w-6 h-6" fill="currentColor" aria-hidden="true">
+              <path d="M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z"></path>
+              <path d="M60 19 L67 19 L74 71 L67 71 Z" stroke="#2563eb" stroke-width="5" stroke-linejoin="round"></path>
+              <path d="M60 19 L67 19 L74 71 L67 71 Z"></path>
+              <path d="M56 70 L84 68 L85 81 L57 83 Z" stroke="#2563eb" stroke-width="5" stroke-linejoin="round"></path>
+              <path d="M56 70 L84 68 L85 81 L57 83 Z"></path>
+            </svg>
+          </div>
+          <div class="sidebar-label leading-tight truncate">
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-slate-900 text-[17px] tracking-tight leading-none">ForgePrep</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-blue-500/10 text-blue-600 leading-none shrink-0">v3.3.48</span>
+            </div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 mt-0.5 block">PDF2CBT Studio</span>
+          </div>
+        </div>
+        <button id="sidebar-collapse-btn" type="button" class="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" title="Collapse / Expand Sidebar">
+          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <nav id="desktop-nav" class="p-2 space-y-0.5 overflow-y-auto scrollbar-thin flex-1">
+        <button data-tab="home" title="Home" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+          <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Home</span>
+        </button>
+        <button data-tab="import" title="PDF2CBT Studio" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+          <i data-lucide="scissors" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">PDF2CBT</span>
+        </button>
+        <button data-tab="bank" title="Practice Bank" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Practice Bank</span>
+          </span>
+          <span id="nav-bank-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
+        </button>
+        <button data-tab="tests" title="Tests" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Tests</span>
+          </span>
+          <span id="nav-tests-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
+        </button>
+        <button data-tab="bookmarks" title="Bookmarks" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="bookmark" class="w-4 h-4 shrink-0"></i>
+            <span class="sidebar-label truncate">Bookmarks</span>
+          </span>
+          <span id="nav-bookmarks-count" class="sidebar-label text-[10px] font-bold bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full shrink-0">0</span>
+        </button>
+        <button data-tab="cbt" title="Custom Test" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Custom Test</span>
+        </button>
+        <button data-tab="analytics" title="Analytics" class="nav-tab w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label truncate">Analytics</span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="fp-sidebar-footer-tray" class="p-2 border-t border-slate-100 space-y-1.5">
+      <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-1 space-y-0.5">
+        <button id="fp-eye-saver-sidebar-btn" type="button" class="w-full px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-semibold flex items-center justify-between gap-2 transition" title="Invert bright white PDF crop images for comfortable night studying">
+          <span class="flex items-center gap-2 min-w-0">
+            <i data-lucide="moon-star" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i>
+            <span class="sidebar-label truncate">Eye-Saver Crops</span>
+          </span>
+          <span id="fp-eye-saver-badge" class="sidebar-label text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500">OFF</span>
+        </button>
+        <button id="sidebar-p2p-sync-btn" type="button" class="w-full px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-blue-50 hover:text-blue-700 text-[11px] font-semibold flex items-center justify-between gap-2 transition" title="Sync ForgePrep across your phone, tablet &amp; laptops (P2P)">
+          <span class="flex items-center gap-2 min-w-0">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0 text-blue-600"></i>
+            <span class="sidebar-label truncate">Sync Devices</span>
+          </span>
+          <span id="sidebar-p2p-badge" class="sidebar-label hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700 shrink-0">0</span>
+        </button>
+        <button id="sidebar-settings-btn" type="button" class="w-full px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 text-[11px] font-semibold flex items-center gap-2 transition" title="ForgePrep Settings &amp; API Key">
+          <i data-lucide="settings" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="sidebar-label truncate">Settings</span>
+        </button>
+        <button id="pwa-install-btn" type="button" class="hidden w-full px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold flex items-center justify-center gap-2 shadow-2xs transition" title="Install ForgePrep as an App (PWA)">
+          <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="sidebar-label truncate">Install App</span>
+        </button>
+      </div>
+      <div id="fp-v32-status-bar" class="sidebar-label flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[10px]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="fp-net-pill" class="inline-flex items-center gap-1 font-semibold text-emerald-700 shrink-0">
+            <span id="fp-net-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <span id="fp-net-text">Online</span>
+          </span>
+          <span class="text-slate-300 shrink-0">•</span>
+          <span id="db-badge-text" class="text-[10px] font-medium text-slate-500 truncate">IndexedDB Ready</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <a id="sidebar-discord-btn" href="https://discord.gg/daq2fp6sA9" target="_blank" rel="noopener noreferrer" class="p-1 rounded-md hover:bg-indigo-50 text-[#5865F2] transition" title="Join ForgePrep Discord Server">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+            </svg>
+          </a>
+          <button id="fp-check-update-btn" type="button" class="px-1.5 py-0.5 rounded-md bg-white border border-slate-200 hover:bg-blue-50 hover:text-blue-700 text-[10px] font-bold text-slate-600 transition shrink-0" title="Check for ForgePrep updates &amp; refresh offline cache">
+            Update
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Minimal Top Header -->
+    <header id="main-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 h-14 px-3 sm:px-6 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle Sidebar">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <button id="global-back-btn" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition" title="Go Back (← Left Arrow)">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back</span>
+        </button>
+        <span id="header-page-title" class="text-sm font-bold text-slate-800 truncate">Home</span>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="open-spotlight-guide-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Interactive Quick Guide for this section">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5 text-blue-600"></i>
+          <span class="hidden sm:inline">Guide</span>
+        </button>
+        <div id="accent-switcher-bar" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-slate-100 border border-slate-200" title="Switch Color Accent Theme">
+          <button type="button" data-accent-pick="indigo" class="fp-accent-dot" style="background:#4f46e5" title="Deep Indigo"></button>
+          <button type="button" data-accent-pick="teal" class="fp-accent-dot" style="background:#0d9488" title="Emerald Teal"></button>
+          <button type="button" data-accent-pick="charcoal" class="fp-accent-dot" style="background:linear-gradient(135deg,#18181b 52%,#d97706 52%)" title="Charcoal &amp; Amber"></button>
+        </div>
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold transition" title="Cycle Light / Soft / Dark Mode (disabled during Real CBT tests)">
+          <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+          <span id="theme-toggle-label" class="hidden sm:inline">Dark</span>
+        </button>
+        <span id="db-badge" class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Offline Local DB</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">

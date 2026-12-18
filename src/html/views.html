@@ -1,0 +1,1786 @@
+    <!-- ==================== VIEW 0: HOME DASHBOARD ==================== -->
+    <section id="view-home" class="view-section space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Ready for your next study session?</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Track your JEE countdown, daily solving goal, and chapter progress.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-home-go="cbt" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Create Custom Test
+          </button>
+          <button type="button" data-home-go="import" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition">
+            <i data-lucide="scissors" class="w-3.5 h-3.5 text-blue-600"></i> PDF2CBT
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero: Circular Clock Ring JEE Countdown -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-4 sm:gap-5">
+            <!-- Large Circular Days Ring -->
+            <div class="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 100 100">
+                <circle class="fp-ring-track" cx="50" cy="50" r="42" stroke-width="7"></circle>
+                <circle id="home-cd-days-ring" class="fp-ring-fill" cx="50" cy="50" r="42" stroke-width="7" stroke-dasharray="263.89" stroke-dashoffset="40"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="home-cd-days" class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-500 mt-1">Days Left</span>
+              </div>
+            </div>
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="home-exam-title" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider fp-accent-text">JEE Main (Session 1)</span>
+                <button type="button" id="home-edit-goals-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-semibold text-slate-700 transition">
+                  <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+                </button>
+              </div>
+              <p id="home-cd-date-label" class="text-xs text-slate-500">Target: --</p>
+              <p id="home-cd-hms" class="sr-only">--h --m --s</p>
+            </div>
+          </div>
+
+          <!-- Live Hours / Minutes / Seconds Clock Rings -->
+          <div class="flex items-center justify-center md:justify-end gap-2 sm:gap-3.5 shrink-0">
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-hrs-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-hrs" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Hrs</span>
+              </div>
+            </div>
+            <span class="text-slate-300 font-black text-lg">:</span>
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-mins-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-mins" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Min</span>
+              </div>
+            </div>
+            <span class="text-slate-300 font-black text-lg">:</span>
+            <div class="relative w-16 h-16 sm:w-[70px] sm:h-[70px] flex items-center justify-center">
+              <svg class="fp-ring-svg w-full h-full" viewBox="0 0 72 72">
+                <circle class="fp-ring-track" cx="36" cy="36" r="30" stroke-width="4.5"></circle>
+                <circle id="home-cd-secs-ring" class="fp-ring-fill" cx="36" cy="36" r="30" stroke-width="4.5" stroke-dasharray="188.5" stroke-dashoffset="94"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="home-cd-secs" class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-none">--</span>
+                <span class="text-[8px] font-bold uppercase text-slate-400 mt-0.5">Sec</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Daily Goal + Activity Heatmap -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Daily Question Goal</p>
+              <h2 class="text-base font-bold text-slate-900 mt-0.5"><span id="home-today-solved">0</span> / <span id="home-daily-goal">25</span> Qs today</h2>
+            </div>
+            <button type="button" id="home-edit-goal-btn2" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition">Set Goal</button>
+          </div>
+          <div class="my-4 space-y-2">
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="home-goal-bar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span id="home-goal-pct" class="font-bold text-slate-700">0% completed</span>
+              <span id="home-goal-rem">25 remaining today</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+            <div>
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Solved</p>
+              <p id="home-kpi-solved" class="text-sm font-extrabold text-slate-900">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Topics Done</p>
+              <p id="home-kpi-topics-done" class="text-sm font-extrabold text-emerald-600">0</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Topics Left</p>
+              <p id="home-kpi-topics-left" class="text-sm font-extrabold text-amber-600">0</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <p class="text-xs font-bold text-slate-900">Questions Solved Map</p>
+              <p class="text-[11px] text-slate-500">Last 90 days • <strong id="home-days-active" class="text-emerald-700">0</strong> days active</p>
+            </div>
+            <div class="flex items-center gap-1 text-[10px] text-slate-400">
+              <span>Less</span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-slate-100"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-200"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>
+              <span>More</span>
+            </div>
+          </div>
+          <div id="home-activity-grid" class="grid gap-1 py-1" style="grid-template-columns: repeat(15, minmax(0, 1fr));"></div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+            <span>Overall Accuracy: <strong id="home-kpi-accuracy" class="text-slate-800">—</strong></span>
+            <button type="button" data-home-go="analytics" class="text-blue-600 hover:underline font-semibold">Full Analytics →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 4: Spaced-Repetition Due Today + 1-Click Weak-Spot Timed Sprint -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="home-srs-card" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between"></div>
+        <div id="home-weak-sprint-card" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between"></div>
+      </div>
+
+      <!-- Subjects Progress -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Subjects Progress</h2>
+          <button type="button" data-home-go="bank" class="text-xs font-semibold text-blue-600 hover:underline">Open Practice Bank →</button>
+        </div>
+        <div id="home-subjects-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Recent Tests -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Recent Test Attempts</h2>
+          <button type="button" data-home-go="tests" class="text-xs font-semibold text-blue-600 hover:underline">All Saved Tests →</button>
+        </div>
+        <div id="home-recent-tests" class="space-y-2"></div>
+      </div>
+    
+      <!-- v3.2 SEO Crawlable Guide & FAQ (Collapsible so workspace stays uncluttered) -->
+      <details class="rounded-2xl border border-slate-200 bg-white/80 p-4 text-xs text-slate-600 shadow-xs">
+        <summary class="cursor-pointer font-bold text-slate-800 flex items-center justify-between gap-2 select-none">
+          <span>How ForgePrep Works &amp; Frequently Asked Questions (JEE Main &amp; Advanced PDF to CBT)</span>
+          <span class="text-[11px] font-semibold text-blue-600">Expand</span>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4 leading-relaxed">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 mb-1">Convert Coaching &amp; PYQ PDFs into Real CBT Mock Tests</h2>
+            <p>ForgePrep (PDF2CBT Studio) runs 100% in your browser with offline IndexedDB storage. Upload any JEE Main, JEE Advanced, Allen RACE, PW Top-100, or chapter PYQ PDF to auto-crop questions, attach answer keys and solutions, and attempt timed NTA-style CBT mocks.</p>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900 mb-1">Private, Free &amp; Offline-First Study Toolkit</h2>
+            <p>Your question bank, test history, and mistake vault stay locally on your device with zero login required. Export single-file <code>.forgeprep</code> test packs to share with friends, or sync devices peer-to-peer—your optional Gemini API key is never exported.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== VIEW 1: PDF CROPPER & IMPORTER ==================== -->
+    <section id="view-import" class="view-section hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-4">
+        <div class="min-w-0 flex items-center gap-2.5">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">PDF2CBT Studio</h1>
+              <button type="button" id="pdf2cbt-inline-guide-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[11px] font-semibold text-slate-600 transition" title="Quick 4-step walkthrough of PDF2CBT Studio">
+                <i data-lucide="help-circle" class="w-3 h-3 fp-accent-text"></i>
+                <span>Guide</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 truncate">Drop PDFs (or a whole folder) → Auto Extract offline → Optional AI Scan &amp; Repair.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
+          <button id="reset-cropper-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 shadow-2xs transition whitespace-nowrap" title="Reset PDF2CBT (clears staged crops, solutions PDF, lines, and saved error archive)">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset</span>
+          </button>
+          <button id="open-ai-extract-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-violet-300 hover:bg-violet-50 text-violet-700 text-xs font-semibold shadow-2xs transition whitespace-nowrap" title="Use Gemini Vision to scan image-only PDFs or repair missing crops &amp; keys">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>AI Scan &amp; Repair</span>
+          </button>
+          <button id="one-click-offline-btn" class="relative overflow-hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition whitespace-nowrap" title="Auto-crop Questions &amp; auto-link Solutions/Answer Keys offline in 1 click">
+            <span id="one-click-progress-fill" class="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-150 ease-out pointer-events-none" style="width:0%"></span>
+            <span id="one-click-label" class="relative z-10 inline-flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+              <span>Auto Extract</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left Pane: Dual-PDF Continuous Scroll Viewer & 3-Mode Cropper -->
+        <div id="pdf-viewer-pane" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <!-- Dual PDF Upload & Switcher Toolbar -->
+          <div class="px-3 py-2.5 border-b border-slate-200 bg-slate-50 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition" title="Select 1 PDF for single mode, or multiple PDFs to launch Batch Queue automatically">
+                  <i data-lucide="file-question" class="w-3.5 h-3.5"></i>
+                  <span>Questions PDF</span>
+                  <input id="pdf-file-input" type="file" accept="application/pdf,image/*" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                  <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                  <span>Solutions PDF</span>
+                  <input id="sol-viewer-file-input" type="file" accept="application/pdf,image/*" class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Process multiple PDFs sequentially in a RAM-safe queue">
+                  <i data-lucide="list-plus" class="w-3.5 h-3.5 text-violet-600"></i>
+                  <span>Batch Queue</span>
+                  <input id="pdf-batch-queue-input" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+                </label>
+                <label class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Pick a folder containing PDFs to load into Batch Queue automatically">
+                  <i data-lucide="folder-up" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Add Folder</span>
+                  <input id="pdf-folder-input" type="file" webkitdirectory directory multiple class="hidden" />
+                </label>
+                <div class="relative inline-block">
+                  <button type="button" id="manual-pdf-tools-btn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Manual snipping (Line/Box/Pattern), Splice, Merge, Auto Solutions &amp; Manual Entry">
+                    <i data-lucide="wrench" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span>Manual &amp; PDF Tools</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                  </button>
+                  <div id="manual-pdf-tools-menu" class="hidden absolute left-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs">
+                    <button type="button" id="toggle-manual-snip-bar-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold">
+                      <i data-lucide="crop" class="w-3.5 h-3.5 text-blue-600"></i>
+                      <span>Show Manual Snip Bar</span>
+                    </button>
+                    <button type="button" id="open-sol-matcher-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Match Answer Keys &amp; Worked Solutions">
+                      <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                      <span>Auto Solutions Matcher</span>
+                    </button>
+                    <button type="button" id="menu-ocr-hw-key-btn" class="w-full px-3 py-2 text-left hover:bg-amber-50 flex items-center gap-2 text-amber-800 font-semibold" title="Use 1 Gemini Vision call to OCR a single scanned or handwritten answer-key page">
+                      <i data-lucide="scan-text" class="w-3.5 h-3.5 text-amber-600"></i>
+                      <span>OCR Handwritten Key Page</span>
+                    </button>
+                    <button type="button" id="mode-manual-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold">
+                      <i data-lucide="pen-line" class="w-3.5 h-3.5 text-indigo-600"></i>
+                      <span>Manual Question Entry</span>
+                    </button>
+                    <div class="my-1 border-t border-slate-100"></div>
+                    <button type="button" id="open-pdf-splicer-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Split one combined PDF into Questions PDF + Solutions PDF">
+                      <i data-lucide="scissors" class="w-3.5 h-3.5 text-amber-500"></i>
+                      <span>Splice Combined PDF</span>
+                    </button>
+                    <button type="button" id="open-pdf-merger-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700 font-semibold" title="Combine multiple PDFs into one PDF">
+                      <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-600"></i>
+                      <span>Merge Multiple PDFs</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Document Switcher -->
+              <div id="doc-switcher-wrap" class="hidden inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs">
+                <button type="button" id="view-doc-questions" class="px-2.5 py-1 rounded-md font-semibold bg-white text-blue-700 shadow-xs">
+                  Questions <span id="q-pdf-badge" class="text-[10px] opacity-75"></span>
+                </button>
+                <button type="button" id="view-doc-solutions" class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">
+                  Solutions <span id="s-pdf-badge" class="text-[10px] opacity-75"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Second Row: Visible Page Indicator + Zoom + Grab Text -->
+            <div id="pdf-controls" class="hidden flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="pdf-filename" class="text-xs font-medium text-slate-700 truncate max-w-[170px] sm:max-w-[230px]">No file loaded</span>
+                <span class="text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full shrink-0">
+                  Page <span id="pdf-page-num">1</span> / <span id="pdf-page-count">1</span>
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button id="pdf-zoom-out" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700" title="Zoom Out">
+                  <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                </button>
+                <span id="pdf-zoom-label" class="text-xs font-medium text-slate-600 w-10 text-center">120%</span>
+                <button id="pdf-zoom-in" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700" title="Zoom In">
+                  <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="pdf-extract-text-btn" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-medium text-slate-700" title="Extract text from currently visible page">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span>Grab Text</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- pdf2cbt-style Cropper Mode Bar (Line / Box / Pattern) -->
+          <div id="crop-target-bar" class="hidden px-3 py-2 bg-blue-50/80 border-b border-blue-100 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 max-w-full">
+                <span class="font-semibold text-blue-950">Crop Mode:</span>
+                <div class="inline-flex max-w-full overflow-x-auto rounded-lg bg-white border border-blue-200 p-0.5">
+                  <button type="button" id="crop-mode-line" class="crop-mode-btn px-2.5 py-1 rounded-md font-semibold bg-blue-600 text-white">Line Mode</button>
+                  <button type="button" id="crop-mode-box" class="crop-mode-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">Box Mode</button>
+                  <button type="button" id="crop-mode-pattern" class="crop-mode-btn px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">Pattern Auto-Crop</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex rounded-lg bg-white border border-blue-200 p-0.5">
+                  <button type="button" id="snip-target-question" class="px-2 py-0.5 rounded-md font-semibold bg-blue-600 text-white">Question</button>
+                  <button type="button" id="snip-target-paragraph" class="px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900" title="Crop a comprehension passage & bundle to multiple questions">Paragraph</button>
+                  <button type="button" id="snip-target-solution" class="px-2 py-0.5 rounded-md font-medium text-slate-600 hover:text-slate-900">Answer / Sol</button>
+                </div>
+                <div id="para-qrange-wrap" class="hidden flex items-center gap-1 bg-violet-50 border border-violet-300 rounded-lg px-2 py-0.5">
+                  <span class="text-violet-700 font-semibold">Pair Q#s:</span>
+                  <input id="para-target-qnums" type="text" value="1-2" placeholder="e.g. 17-18" class="w-20 text-center font-mono font-bold text-violet-800 bg-transparent focus:outline-none" title="Bundle this paragraph to these Q#s (e.g. 17-18 or 19,20,21)" />
+                </div>
+                <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg px-2 py-0.5">
+                  <span class="text-slate-500">Next Q#</span>
+                  <input id="crop-next-qnum" type="number" min="1" value="1" class="w-11 text-center font-bold text-blue-700 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Line Mode Status Strip -->
+            <div id="line-mode-bar" class="flex flex-wrap items-center justify-between gap-2 bg-white/90 rounded-lg border border-blue-200 px-2.5 py-1.5">
+              <div class="flex items-center gap-2 text-blue-900">
+                <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                <span id="line-step-hint" class="font-medium">Step 1/4: Click to set <strong>LEFT</strong> column boundary (persists across all pages!)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="line-skip-top-btn" class="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700">
+                  New Top Line (Shift)
+                </button>
+                <button type="button" id="line-reset-btn" class="px-2 py-0.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">
+                  Reset Lines
+                </button>
+              </div>
+            </div>
+
+            <!-- Pattern Auto-Crop Config Strip -->
+            <div id="pattern-mode-bar" class="hidden bg-white rounded-xl border border-blue-200 p-3 space-y-2.5">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Question Start Regex</label>
+                  <input id="pat-regex" value="^(?:(?:Question|Q)\.?\s*(?:No\.?)?\s*(\d{1,3})|(\d{1,3})\s*[\.\)])" class="w-full px-2 py-1 rounded border border-slate-200 font-mono text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Layout Columns</label>
+                  <select id="pat-columns" class="w-full px-2 py-1 rounded border border-slate-200 bg-white text-[11px]">
+                    <option value="1" selected>1 Column (Full Width)</option>
+                    <option value="2">2 Columns (Left + Right)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Pages (e.g. 1-7)</label>
+                  <input id="pat-pages" value="1-1" class="w-full px-2 py-1 rounded border border-slate-200 font-mono text-[11px]" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3 text-[11px] text-slate-600">
+                  <label class="flex items-center gap-1">Top % <input id="pat-top-margin" type="number" min="0" max="40" value="6" class="w-11 px-1 py-0.5 border border-slate-200 rounded text-center" /></label>
+                  <label class="flex items-center gap-1">Bottom % <input id="pat-bottom-margin" type="number" min="0" max="40" value="6" class="w-11 px-1 py-0.5 border border-slate-200 rounded text-center" /></label>
+                </div>
+                <button type="button" id="run-pattern-crop-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
+                  <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+                  <span>Auto-Crop Qs &amp; Paras</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Re-crop Banner (Staged Card or Practice Mode) -->
+          <div id="recrop-mode-banner" class="hidden px-3.5 py-2 bg-amber-50 border-b border-amber-300 flex items-center justify-between gap-2 text-xs text-amber-900">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white font-bold text-[10px] shrink-0">✂</span>
+              <span id="recrop-banner-text" class="font-semibold truncate">Re-crop mode active — draw a Box or Line crop on the PDF.</span>
+            </div>
+            <button type="button" id="recrop-banner-cancel-btn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-semibold text-[11px] shrink-0">Cancel</button>
+          </div>
+
+          <!-- Infinite Continuous Scroll Canvas Area -->
+          <div id="pdf-dropzone" class="relative min-h-[460px] max-h-[75vh] overflow-auto bg-slate-200/70 p-4 scrollbar-thin">
+            <div id="pdf-empty-state" class="max-w-md mx-auto py-8 sm:py-12 px-2">
+              <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-white/90 p-5 sm:p-6 text-center shadow-2xs space-y-4">
+                <div class="w-12 h-12 rounded-xl fp-accent-soft border flex items-center justify-center mx-auto">
+                  <i data-lucide="file-up" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-slate-900 text-base">Drop PDFs or a Whole Test Folder Here</h3>
+                  <p class="text-xs text-slate-500 mt-1">Drop 1 file for single mode, or multiple PDFs / a folder to launch Batch Queue automatically.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-left text-[11px]">
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">01. Upload</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Questions PDF (+ Solutions or Syllabus if separate)</p>
+                  </div>
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">02. Destination</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Pick <strong>Question Bank</strong> or <strong>Mock Test</strong> on the right</p>
+                  </div>
+                  <div class="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+                    <span class="font-extrabold fp-accent-text">03. Extract</span>
+                    <p class="text-slate-600 mt-0.5 leading-snug">Click <strong>Auto Extract</strong> (offline) or <strong>AI Scan &amp; Repair</strong></p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <button type="button" id="trigger-upload-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
+                    <i data-lucide="files" class="w-3.5 h-3.5"></i>
+                    <span>Choose PDF(s)</span>
+                  </button>
+                  <button type="button" id="trigger-folder-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold shadow-2xs transition">
+                    <i data-lucide="folder-up" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>Choose Folder</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="pdf-pages-stream" class="hidden flex flex-col items-center gap-5 w-full"></div>
+          </div>
+        </div>
+
+        <!-- Right Pane: Staged Batch Queue + Single/Manual Form -->
+        <div id="question-form-pane" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 pt-3 pb-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-xs">
+              <button type="button" id="right-tab-staged" class="px-3 py-1 rounded-md font-semibold bg-white text-blue-600 shadow-xs">
+                Staged Crops (<span id="staged-count-badge">0</span>)
+              </button>
+              <button type="button" id="right-tab-single" class="px-3 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900">
+                Single / Edit Form
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="staged-open-report-btn" class="hidden px-2 py-1 rounded-md text-[10px] font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition" title="Report a cropping, splitting, paragraph, or answer-key error">
+                Report Issue
+              </button>
+              <button type="button" id="staged-filter-missing-btn" class="hidden px-2 py-1 rounded-md text-[10px] font-bold border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 transition" title="Show only glitched questions missing an answer key">
+                <span id="staged-missing-count">0</span> Missing Keys
+              </button>
+              <button type="button" id="clear-staged-btn" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hidden">Clear All</button>
+            </div>
+          </div>
+
+          <!-- Staged Batch Queue Panel -->
+          <div id="panel-staged-queue" class="p-4 space-y-3">
+            <!-- Hierarchical Category Selector for Staged Crops -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Default Category Path</span>
+                <button type="button" id="staged-manage-cat-btn" class="text-[11px] font-semibold text-blue-600 hover:text-blue-700">+ Edit Categories</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label id="lbl-batch-l0" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Subject</label>
+                  <input id="batch-cat-0" list="dl-cat-0" value="Chemistry" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-batch-l1" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Chapter</label>
+                  <input id="batch-cat-1" list="dl-cat-1" placeholder="e.g. Organic Chemistry" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-batch-l2" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Module</label>
+                  <input id="batch-cat-2" list="dl-cat-2" placeholder="e.g. GRP 1 / Module 1" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-batch-l3" class="block text-[10px] font-semibold text-slate-500 mb-0.5">Exercise</label>
+                  <input id="batch-cat-3" list="dl-cat-3" placeholder="e.g. O, S, JM (or - for none)" title="Type - or NA to skip Exercise sub-folders while keeping Answer Key section matching" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+            </div>
+
+            <div id="staged-list" class="space-y-2.5 max-h-[410px] overflow-y-auto scrollbar-thin pr-1"></div>
+
+            <!-- Save Destination Toggle: Question Bank vs Mock Test -->
+            <div class="rounded-xl border border-slate-200 bg-slate-50/90 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Save Destination</span>
+                <div class="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px] font-semibold">
+                  <button type="button" id="save-mode-bank-btn" class="px-2.5 py-1 rounded-md bg-blue-600 text-white transition">Question Bank</button>
+                  <button type="button" id="save-mode-test-btn" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Mock Test</button>
+                </div>
+              </div>
+              <div id="pdf-test-config-box" class="hidden space-y-2 pt-1.5 border-t border-slate-200 text-xs">
+                <div id="pdf-multitest-banner" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/80 p-2 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="pdf-multitest-title" class="text-[11px] font-bold text-emerald-800">Multi-Test PDF Detected</span>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                      <input type="checkbox" id="pdf-multitest-split-chk" checked class="w-3.5 h-3.5 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500" />
+                      <span class="text-[10px] font-semibold text-emerald-800">Auto-Split Tests</span>
+                    </label>
+                  </div>
+                  <p id="pdf-multitest-preview" class="text-[10px] text-emerald-700 leading-snug"></p>
+                  <div id="pdf-multitest-list" class="max-h-72 overflow-y-auto scrollbar-thin space-y-1.5 pt-1.5 border-t border-emerald-200/80"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="col-span-2">
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Test Title</label>
+                    <input id="pdf-test-title" placeholder="e.g. NLM RACE 01 / Part Test 03" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Test Category</label>
+                    <select id="pdf-test-cat" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">
+                      <option value="chapter">Chapter Test (Subject-wise)</option>
+                      <option value="subject">Subject Test</option>
+                      <option value="part">Part Test (Multi-subject)</option>
+                      <option value="full">Full Test (All 3 Subjects)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Duration (min)</label>
+                    <input id="pdf-test-duration" type="number" min="1" max="300" value="60" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div class="col-span-2">
+                    <div class="flex items-center justify-between mb-0.5">
+                      <label for="pdf-test-folder-select" class="block text-[10px] font-semibold text-slate-500">Save to Folder <span class="text-slate-400 font-normal">(auto-folders each PDF by default)</span></label>
+                      <button type="button" id="pdf-test-folder-new-btn" class="text-[10px] font-semibold text-indigo-600 hover:text-indigo-800">+ New Folder</button>
+                    </div>
+                    <select id="pdf-test-folder-select" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">
+                      <option value="__auto__">Auto: New folder for this PDF</option>
+                      <option value="__none__">None (Root — no folder)</option>
+                    </select>
+                  </div>
+                  <div class="col-span-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 space-y-1">
+                    <div class="flex items-center justify-between">
+                      <label for="pdf-test-mins-per-q" class="text-[10px] font-semibold text-slate-600">Default Time / Question <span class="text-slate-400 font-normal">(when not in PDF)</span></label>
+                      <span id="pdf-test-mins-per-q-val" class="text-[11px] font-bold text-blue-600 font-mono">2.4 min/Q</span>
+                    </div>
+                    <input id="pdf-test-mins-per-q" type="range" min="0.5" max="6" step="0.1" value="2.4" class="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Default Correct (+)</label>
+                    <input id="pdf-test-pos" type="number" step="0.25" min="0.25" value="4" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Default Wrong (-)</label>
+                    <input id="pdf-test-neg" type="number" step="0.25" min="0" value="1" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div class="col-span-2 text-[10px] text-slate-500 bg-slate-100/80 rounded-lg px-2 py-1">
+                    Fallback marking (if absent in PDF): Single / Para-Single / Numerical / Matrix <strong class="text-slate-700">+4 / -1</strong> • Multiple Correct <strong class="text-indigo-700">+4 / -2 (JEE Adv Partial)</strong>
+                  </div>
+                  <div id="pdf-test-section-schemes-wrap" class="col-span-2 hidden rounded-lg border border-indigo-200 bg-white p-2 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Per-Section Marking Schemes</span>
+                      <span class="text-[10px] text-slate-400">Auto-detected • Editable</span>
+                    </div>
+                    <div id="pdf-test-section-schemes-list" class="space-y-1.5"></div>
+                  </div>
+                  <div class="col-span-2 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-[10px] font-semibold text-slate-500">Syllabus (optional)</label>
+                      <div class="flex items-center gap-2">
+                        <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[10px] font-medium text-slate-600" title="Keep this syllabus text & PDF/image across multiple test uploads until manually reset">
+                          <input type="checkbox" id="pdf-test-syl-persist" class="w-3 h-3 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                          <span>Persist</span>
+                        </label>
+                        <button type="button" id="pdf-test-syl-attach-btn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-semibold transition">
+                          <i data-lucide="paperclip" class="w-3 h-3"></i>
+                          <span>PDF / Image</span>
+                        </button>
+                        <button type="button" id="pdf-test-syl-reset-btn" class="text-[10px] font-semibold text-rose-500 hover:text-rose-700">Reset</button>
+                        <input type="file" id="pdf-test-syl-file" accept=".pdf,image/*" class="hidden" />
+                      </div>
+                    </div>
+                    <div id="pdf-test-syl-file-badge" class="hidden flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-800">
+                      <span id="pdf-test-syl-file-name" class="truncate font-medium"></span>
+                      <button type="button" id="pdf-test-syl-file-clear" class="text-rose-500 hover:text-rose-700 font-bold leading-none px-1">&times;</button>
+                    </div>
+                    <textarea id="pdf-test-syllabus" rows="2" placeholder="Type syllabus topics or attach a Syllabus PDF / Image above..." class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="pdf-to-book-wrap" class="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="pdf-to-book-toggle" class="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" id="pdf-to-book-toggle" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                  <span class="text-xs font-semibold text-slate-800">Save PDF as Book</span>
+                </label>
+                <span class="text-[10px] text-slate-400">Adds parsed Qs to Bookshelf</span>
+              </div>
+              <div id="pdf-to-book-options" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Target Book</label>
+                  <select id="pdf-to-book-select" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">
+                    <option value="__new__">+ Create New Book</option>
+                  </select>
+                </div>
+                <div id="pdf-to-book-new-wrap">
+                  <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">New Book Title</label>
+                  <input id="pdf-to-book-name" type="text" placeholder="e.g., Irodov / MS Chouhan" class="w-full px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+              <button type="button" id="save-all-staged-btn" class="relative overflow-hidden flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition disabled:opacity-70" disabled>
+                <span id="save-all-staged-progress-fill" class="absolute inset-y-0 left-0 bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-150 ease-out pointer-events-none" style="width: 0%"></span>
+                <span class="relative z-10 flex items-center justify-center gap-2">
+                  <i data-lucide="database" class="w-4 h-4"></i>
+                  <span id="save-all-staged-label">Save All Staged to Database</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Single / Manual Question Form Panel -->
+          <div id="panel-single-form" class="hidden p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 id="form-heading" class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
+                <span>Add Question to Database</span>
+              </h2>
+              <button type="button" id="reset-form-btn" class="text-xs text-slate-500 hover:text-slate-800 font-medium">Clear</button>
+            </div>
+
+            <form id="question-form" class="space-y-3">
+              <input type="hidden" id="edit-question-id" value="" />
+
+              <!-- Cropped Question Image Preview -->
+              <div id="q-img-preview-box" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Snipped Question Image</span>
+                  <button type="button" id="clear-q-img-btn" class="text-xs text-rose-600 hover:text-rose-700 font-medium">Remove</button>
+                </div>
+                <img id="q-img-preview" alt="Snipped question" class="max-w-full max-h-48 h-auto rounded-lg border border-slate-200 mx-auto bg-white" />
+              </div>
+
+              <!-- 4-Level Category Path -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label id="lbl-form-l0" class="block text-xs font-semibold text-slate-700 mb-0.5">Subject</label>
+                  <input id="q-subject" list="dl-cat-0" required placeholder="e.g. Physics" value="Physics" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-form-l1" class="block text-xs font-semibold text-slate-700 mb-0.5">Chapter</label>
+                  <input id="q-topic" list="dl-cat-1" placeholder="e.g. Kinematics" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-form-l2" class="block text-xs font-semibold text-slate-700 mb-0.5">Module</label>
+                  <input id="q-module" list="dl-cat-2" placeholder="e.g. Module 1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label id="lbl-form-l3" class="block text-xs font-semibold text-slate-700 mb-0.5">Exercise</label>
+                  <input id="q-exercise" list="dl-cat-3" placeholder="e.g. Exercise 1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+
+              <!-- Difficulty & Type (MCQ / Numerical / Subjective) -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-0.5">Difficulty</label>
+                  <select id="q-difficulty" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="Easy">Easy</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="Hard">Hard</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-0.5">Question Type</label>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-lg bg-slate-100 border border-slate-200 p-1">
+                    <button type="button" id="type-mcq-btn" class="py-1 px-1.5 rounded-md text-[11px] font-semibold bg-blue-600 text-white">MCQ</button>
+                    <button type="button" id="type-msq-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Multiple Correct</button>
+                    <button type="button" id="type-matrix-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Matrix Match</button>
+                    <button type="button" id="type-para-single-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Para (Single)</button>
+                    <button type="button" id="type-para-multi-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Para (Multi)</button>
+                    <button type="button" id="type-num-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Numerical</button>
+                    <button type="button" id="type-subj-btn" class="py-1 px-1.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900">Subjective</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Paragraph / Comprehension Passage Fields -->
+              <div id="para-fields" class="hidden rounded-xl border border-violet-200 bg-violet-50/50 p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-violet-700">Comprehension Paragraph / Passage</span>
+                  <span class="text-[10px] text-violet-600">Tip: Select <strong>Paragraph</strong> snip target on left to crop!</span>
+                </div>
+                <input id="q-para-title" type="text" placeholder="Optional heading (e.g. Paragraph for Questions 17 and 18)" class="w-full px-2.5 py-1.5 rounded-lg border border-violet-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                <div id="para-img-preview-box" class="hidden rounded-lg border border-violet-200 bg-white p-2">
+                  <div class="flex items-center justify-between mb-1">
+                    <span class="text-[10px] font-semibold text-violet-700">Bundled Paragraph Image</span>
+                    <button type="button" id="clear-para-img-btn" class="text-[11px] text-rose-600 hover:text-rose-700 font-medium">Remove</button>
+                  </div>
+                  <img id="para-img-preview" alt="Paragraph passage" class="max-w-full max-h-36 h-auto rounded border border-violet-100 mx-auto bg-white" />
+                </div>
+                <textarea id="q-para-text" rows="2" placeholder="Optional paragraph text (if not shown in cropped image)..." class="w-full px-2.5 py-1.5 rounded-lg border border-violet-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-violet-400"></textarea>
+              </div>
+
+              <!-- Question Text -->
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Question Text <span class="font-normal text-slate-400">(optional if image attached)</span></label>
+                <textarea id="q-text" rows="2" placeholder="Paste or type question statement here..." class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              </div>
+
+              <!-- MCQ Options & Correct Key -->
+              <div id="mcq-fields" class="space-y-2">
+                <div>
+                  <label id="mcq-key-label" class="block text-xs font-semibold text-slate-700 mb-1">Correct Answer Key</label>
+                  <div class="grid grid-cols-4 gap-2" id="mcq-answer-pills">
+                    <button type="button" data-ans="A" class="ans-pill py-1.5 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold text-sm transition">A</button>
+                    <button type="button" data-ans="B" class="ans-pill py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">B</button>
+                    <button type="button" data-ans="C" class="ans-pill py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">C</button>
+                    <button type="button" data-ans="D" class="ans-pill py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 font-semibold text-sm hover:bg-slate-50 transition">D</button>
+                  </div>
+                </div>
+
+                <details id="mcq-option-texts-details" class="group rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+                  <summary class="text-xs font-semibold text-slate-600 cursor-pointer select-none flex items-center justify-between">
+                    <span>Option Texts (optional when shown in cropped image)</span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition group-open:rotate-180"></i>
+                  </summary>
+                  <div class="mt-2 space-y-1.5">
+                    <input id="opt-a" placeholder="Option A text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input id="opt-b" placeholder="Option B text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input id="opt-c" placeholder="Option C text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    <input id="opt-d" placeholder="Option D text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                </details>
+              </div>
+
+              <!-- Matrix Match Answer Field -->
+              <div id="matrix-fields" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-semibold text-indigo-900">Matrix Match Answer Key</label>
+                  <span class="text-[10px] text-indigo-700">e.g. <code>P-A,B Q-A,B,C</code> or <code>A->S,B->S,C->Q,D->T</code></span>
+                </div>
+                <input id="q-matrix-answer" type="text" placeholder="P-A,B; Q-A,B,C; R-C; S-D" class="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+
+              <!-- Numerical Answer Field -->
+              <div id="num-fields" class="hidden">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Correct Numerical / Integer Answer</label>
+                <input id="q-num-answer" type="text" placeholder="e.g. 2 or 9.81" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+
+              <!-- Subjective Answer Hint -->
+              <div id="subj-fields" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-xs text-amber-900">
+                <p class="font-semibold">Subjective Answer Bundling</p>
+                <p class="text-[11px] mt-0.5 text-amber-800">Switch the snip target to <strong>Answer / Sol</strong> on the left to crop the written answer/solution image directly from your PDF and bundle it with this question, or type the model answer below.</p>
+              </div>
+
+              <!-- Solution / Bundled Answer Image Preview -->
+              <div id="sol-img-preview-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">Bundled Answer / Solution Image</span>
+                  <button type="button" id="clear-sol-img-btn" class="text-xs text-rose-600 hover:text-rose-700 font-medium">Remove</button>
+                </div>
+                <img id="sol-img-preview" alt="Bundled solution" class="max-w-full max-h-36 h-auto rounded-lg border border-emerald-200 mx-auto bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Model Answer / Solution Text <span class="font-normal text-slate-400">(optional)</span></label>
+                <textarea id="q-solution" rows="2" placeholder="Step-by-step explanation or subjective model answer..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              </div>
+
+              <button type="submit" id="save-question-btn" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save Question to Database</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Datalists for cascading category suggestions -->
+    <datalist id="dl-cat-0"></datalist>
+    <datalist id="dl-cat-1"></datalist>
+    <datalist id="dl-cat-2"></datalist>
+    <datalist id="dl-cat-3"></datalist>
+
+    <!-- ==================== VIEW 2: QUESTION BANK ==================== -->
+    <section id="view-bank" class="view-section hidden space-y-4">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">Question Practice Bank</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Browse by <strong>Subject &amp; Chapter</strong> or <strong>Books</strong>, right-click folders to manage, or click any question to practice.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="bank-new-folder-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm whitespace-nowrap">
+            <i data-lucide="book-plus" class="w-3.5 h-3.5"></i> New Book / Folder
+          </button>
+          <button id="bank-smart-drills-toggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap" title="Toggle Smart Drills &amp; Mistake Vault bar">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Smart Drills
+          </button>
+          <div id="bank-tools-wrap" class="relative">
+            <button id="bank-tools-menu-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 whitespace-nowrap" aria-expanded="false" aria-haspopup="true">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>Manage &amp; Data</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+            </button>
+            <div id="bank-tools-dropdown" class="hidden absolute right-0 top-full mt-1.5 w-52 rounded-xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 text-xs">
+              <button id="bank-manage-cat-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition">
+                <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span>Categories</span>
+              </button>
+              <button id="bank-p2p-sync-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition" title="P2P Sync across Phone, Tablet &amp; Laptop">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span>Sync Devices</span>
+              </button>
+              <button id="bank-open-rev-sheet-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition" title="Compile all 1-line takeaway notes into a Chapter Revision Sheet">
+                <i data-lucide="notebook-pen" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                <span>Revision Sheet</span>
+              </button>
+              <button id="bank-open-dup-pyq-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition" title="Detect &amp; hide duplicate PYQs across Eduniti, Allen &amp; Consolidates">
+                <i data-lucide="copy-check" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                <span>Cross-Book Duplicates</span>
+              </button>
+              <div class="my-1 border-t border-slate-100"></div>
+              <button id="export-db-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                <span>Export Backup</span>
+              </button>
+              <label class="cursor-pointer w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                <span>Import Backup</span>
+                <input id="import-db-input" type="file" accept=".zip,.json,.forgeprep,application/zip,application/json" class="hidden" />
+              </label>
+              <button id="bank-rerender-hd-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-blue-50 text-blue-700 font-semibold flex items-center gap-2 transition" title="Re-render all question crops at 2.2x WebP from stored PDFs without losing progress">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span>Re-Render Crops in HD</span>
+              </button>
+              <div class="my-1 border-t border-slate-100"></div>
+              <button id="bank-reset-all-btn" type="button" class="w-full px-3 py-2 text-left hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-2 transition" title="Reset Practice Bank (delete all questions)">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Reset Bank</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Segmented Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex flex-wrap rounded-xl bg-white border border-slate-200 p-1 shadow-xs">
+          <button type="button" data-bank-subtab="subjects" class="bank-subtab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            Subjects
+          </button>
+          <button type="button" data-bank-subtab="books" class="bank-subtab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            Books &amp; Folders
+          </button>
+          <button type="button" data-bank-subtab="all" class="bank-subtab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            All Questions
+          </button>
+          <button type="button" data-bank-subtab="custom" class="bank-subtab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">
+            Custom Practice
+          </button>
+        </div>
+
+        <!-- Compact Stats Pills -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-full text-slate-600"><strong id="stat-total-q" class="text-slate-900">0</strong> Qs</span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-full text-slate-600"><strong id="stat-subjects-count" class="text-blue-600">0</strong> Subjects</span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-full text-slate-600"><strong id="stat-bookmarked-count" class="text-amber-500">0</strong> Saved</span>
+          <span class="bg-white border border-slate-200 px-2.5 py-1 rounded-full text-slate-600">Acc: <strong id="stat-accuracy" class="text-emerald-600">—</strong></span>
+        </div>
+      </div>
+
+      <!-- File Manager Bulk Selection Toolbar -->
+      <div id="bank-bulk-bar" class="hidden sticky top-2 z-30 bg-slate-900 text-white rounded-2xl px-4 py-2.5 shadow-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2.5">
+          <span class="font-bold text-blue-300"><span id="bank-bulk-count">0</span> selected</span>
+          <button type="button" id="bank-bulk-select-all" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium">Select All Visible</button>
+          <button type="button" id="bank-bulk-clear" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium">Clear</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="bank-bulk-practice" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Practice Selected</button>
+          <button type="button" id="bank-bulk-move" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">Move</button>
+          <button type="button" id="bank-bulk-copy" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">Copy</button>
+          <button type="button" id="bank-bulk-delete" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">Delete</button>
+        </div>
+      </div>
+
+      <!-- Sub-panel A: Subjects & Chapters Explorer (FIRST!) -->
+      <div id="bank-panel-subjects" class="space-y-4"></div>
+
+      <!-- Sub-panel B: Books & Nested Folders Explorer -->
+      <div id="bank-panel-books" class="hidden space-y-4"></div>
+
+      <!-- Sub-panel C: All Questions Table / Grid with Filters -->
+      <div id="bank-panel-all" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="bank-search" placeholder="Search question text, chapter, module, or PDF..." class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <select id="bank-filter-subject" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"><option value="ALL">All Subjects</option></select>
+            <select id="bank-filter-chapter" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"><option value="ALL">All Chapters</option></select>
+            <select id="bank-filter-module" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"><option value="ALL">All Modules</option></select>
+            <select id="bank-filter-exercise" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"><option value="ALL">All Exercises</option></select>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-100">
+            <select id="bank-filter-difficulty" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+              <option value="ALL">All Difficulty</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+            <select id="bank-filter-type" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white">
+              <option value="ALL">All Types</option>
+              <option value="MCQ">Single Correct (MCQ)</option>
+              <option value="Multiple Correct">Multiple Correct</option>
+              <option value="Matrix Match">Matrix Match</option>
+              <option value="Paragraph (Single Correct)">Paragraph (Single Correct)</option>
+              <option value="Paragraph (Multiple Correct)">Paragraph (Multiple Correct)</option>
+              <option value="Numerical">Numerical</option>
+              <option value="Subjective">Subjective</option>
+            </select>
+            <select id="bank-all-sort" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white font-medium text-slate-700" title="Sort questions order">
+              <option value="asc">Order: Q-1 → Last (Asc)</option>
+              <option value="desc">Order: Last → Q-1 (Desc)</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="bank-filter-bookmarked" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Bookmarked</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+              <input id="bank-show-answers" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>Show Keys</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 cursor-pointer" title="Include questions from Saved Mock Tests in All Questions">
+              <input id="bank-all-include-tests" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Include Test Qs</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 cursor-pointer" title="Hide duplicate PYQs across books when another copy is already solved">
+              <input id="bank-hide-solved-dups-toggle" data-hide-solved-dups-toggle="1" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Hide Solved Duplicates</span>
+            </label>
+            <span id="bank-all-total-count" class="ml-auto text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0 Questions</span>
+          </div>
+        </div>
+        <div id="bank-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Sub-panel D: Custom Practice Filter Builder -->
+        <!-- Hub Tab 3: Custom Filter Builder -->
+        <div id="bank-panel-custom" class="hidden max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+            <span>Build a Custom Practice Set</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Subject</label>
+              <select id="practice-subject" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"><option value="ALL">All Subjects</option></select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Chapter</label>
+              <select id="practice-chapter" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"><option value="ALL">All Chapters</option></select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Module</label>
+              <select id="practice-module" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"><option value="ALL">All Modules</option></select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Difficulty</label>
+              <select id="practice-difficulty" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="ALL">All Difficulty</option>
+                <option value="Easy">Easy</option>
+                <option value="Medium">Medium</option>
+                <option value="Hard">Hard</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Question Type</label>
+              <select id="practice-type" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="ALL">All Types</option>
+                <option value="MCQ">Single Correct (MCQ)</option>
+                <option value="Multiple Correct">Multiple Correct</option>
+                <option value="Matrix Match">Matrix Match</option>
+                <option value="Paragraph (Single Correct)">Paragraph (Single Correct)</option>
+                <option value="Paragraph (Multiple Correct)">Paragraph (Multiple Correct)</option>
+                <option value="Numerical">Numerical</option>
+                <option value="Subjective">Subjective</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Status Filter</label>
+              <select id="practice-filter-mode" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="ALL">All Questions</option>
+                <option value="UNATTEMPTED">Unattempted Only</option>
+                <option value="BOOKMARKED">Bookmarked Only</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Sort Order</label>
+              <select id="practice-custom-sort" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white">
+                <option value="asc">Q-1 → Last (Ascending)</option>
+                <option value="desc">Last → Q-1 (Descending)</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input id="practice-custom-shuffle" type="checkbox" class="rounded border-slate-300 text-blue-600" />
+                <span>Shuffle question order</span>
+              </label>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+            <span id="practice-custom-match-count" class="text-xs font-semibold text-slate-600">0 questions matched</span>
+            <button type="button" id="practice-start-custom-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition">
+              <span>Start Practice</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+    </section>
+
+    <!-- ==================== VIEW 3: PRACTICE MODE ==================== -->
+    <section id="view-practice" class="view-section hidden space-y-4">
+      <!-- Subview 1: Practice Hub / Selection Lobby -->
+      <div id="practice-hub-view" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900">Practice Studio</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Pick a <strong>Subject &amp; Chapter</strong>, open a <strong>Book / Folder</strong>, or build a custom practice set before starting.</p>
+          </div>
+          <div class="inline-flex max-w-full overflow-x-auto rounded-xl bg-white border border-slate-200 p-1 shadow-xs self-start">
+            <button type="button" data-prac-tab="subjects" class="prac-hub-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Subjects</button>
+            <button type="button" data-prac-tab="books" class="prac-hub-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Books &amp; Folders</button>
+            <button type="button" data-prac-tab="custom" class="prac-hub-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition">Custom Filter</button>
+          </div>
+        </div>
+
+        <!-- Hub Tab 1: Subjects & Chapters Picker -->
+        <div id="prac-hub-subjects" class="space-y-4"></div>
+
+        <!-- Hub Tab 2: Books & Folders Picker -->
+        <div id="prac-hub-books" class="hidden space-y-4"></div>
+
+        <div id="prac-hub-custom" class="hidden"></div>
+      </div>
+
+      <!-- Subview 2: Active Practice Solver -->
+      <div id="practice-solver-view" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 max-w-5xl mx-auto">
+          <div class="flex items-center gap-2">
+            <button type="button" id="practice-back-hub-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span>Back<span class="hidden sm:inline"> to Practice Bank</span></span>
+            </button>
+            <span id="practice-session-label" class="text-xs font-bold text-slate-700 truncate max-w-[220px] sm:max-w-xs"></span>
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" id="practice-settings-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700" title="Practice & Sound Settings">
+              <i data-lucide="settings" class="w-3.5 h-3.5"></i> <span>Settings</span>
+            </button>
+            <button id="practice-shuffle-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> <span>Shuffle<span class="hidden sm:inline"> Set</span></span>
+            </button>
+          </div>
+        </div>
+        <div id="practice-container" class="max-w-5xl mx-auto"></div>
+        <div id="practice-kb-legend" class="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-500 py-1 select-none">
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">A–D</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">1–4</kbd> Pick</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd> Check / Next</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">←</kbd> <kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">→</kbd> Prev / Next</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">B</kbd> Bookmark</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">S</kbd> Solution</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">R</kbd> Reset Timer</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3B: TESTS HUB ==================== -->
+    <section id="view-tests" class="view-section hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">Tests</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Chapter-wise, Subject, Part, and Full Syllabus mock tests saved from PDF2CBT.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-start">
+          <input id="tests-import-pack-input" type="file" accept=".forgeprep,.json,application/json" class="hidden" />
+          <button type="button" id="tests-import-pack-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-2xs transition" title="Import a shared .forgeprep test pack">
+            <i data-lucide="upload" class="w-4 h-4 text-indigo-600"></i>
+            <span>Import .forgeprep</span>
+          </button>
+          <button type="button" id="tests-create-from-pdf-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Create Test from PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Tests Left Sidebar -->
+        <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3 shadow-xs space-y-4">
+          <div>
+            <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chapter &amp; Topic Wise Tests</p>
+            <div id="tests-sidebar-subjects" class="space-y-0.5"></div>
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Mock Tests</p>
+            <div id="tests-sidebar-categories" class="space-y-0.5"></div>
+          </div>
+          <div class="pt-2.5 border-t border-slate-100">
+            <button type="button" id="tests-reset-open-btn" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50/80 transition" title="Reset or clear All Tests, a section, or a chapter">
+              <span class="inline-flex items-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Reset / Clear Tests</span>
+              </span>
+              <span class="text-[11px] opacity-60">›</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Right Main Content -->
+        <div class="lg:col-span-9 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 id="tests-main-heading" class="text-base sm:text-lg font-extrabold text-slate-900">All Tests</h2>
+            <div id="tests-toolbar-controls" class="flex flex-wrap items-center gap-2">
+              <button type="button" id="tests-new-folder-btn" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                <span>+ New Folder</span>
+              </button>
+              <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1 text-xs shadow-2xs">
+                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                <select id="tests-sort-select" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1">
+                  <option value="natural_asc">Order: 1 → Last</option>
+                  <option value="natural_desc">Order: Last → 1</option>
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="alpha_asc">Name: A → Z</option>
+                </select>
+              </div>
+              <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 text-xs font-semibold shadow-2xs">
+                <button type="button" data-tests-status="all" class="tests-status-pill px-3 py-1 rounded-lg bg-blue-50 text-blue-700">All Tests</button>
+                <button type="button" data-tests-status="available" class="tests-status-pill px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900">Unattempted</button>
+                <button type="button" data-tests-status="attempted" class="tests-status-pill px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900">Attempted</button>
+              </div>
+            </div>
+          </div>
+          <div id="tests-breadcrumbs" class="hidden flex-wrap items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></div>
+          <div id="tests-bulk-bar" class="hidden flex-wrap items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-xs"></div>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="tests-search-input" placeholder="Search tests by name, chapter, or syllabus..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div id="tests-list-container" class="space-y-2.5"></div>
+          <!-- Inline Modal for Moving Multi-Selected Tests to a Folder -->
+          <div id="test-move-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 id="tmm-title" class="text-sm font-bold text-slate-900">Move Selected Tests</h3>
+                <button type="button" id="tmm-close" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>
+              <div id="tmm-list" class="max-h-64 overflow-y-auto space-y-1.5 pr-1"></div>
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <input id="tmm-new-name" type="text" placeholder="Or type new folder name..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" id="tmm-create-move" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Create &amp; Move</button>
+              </div>
+            </div>
+          </div>
+          <!-- Inline Modal for Test Folder Create / Rename / Delete -->
+          <div id="test-folder-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 id="tfm-title" class="text-sm font-bold text-slate-900">New Folder</h3>
+                <button type="button" id="tfm-close" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>
+              <p id="tfm-desc" class="hidden text-xs text-slate-600"></p>
+              <input id="tfm-input" type="text" placeholder="e.g. Mechanics RACEs, Part Tests 2026..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" id="tfm-cancel" class="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="button" id="tfm-submit" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: CUSTOM TEST (CBT) ==================== -->
+    <section id="view-cbt" class="view-section hidden">
+      <!-- Subview A: Custom Test Builder -->
+      <div id="cbt-setup-view" class="space-y-4 pb-24">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Custom Test Builder</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Pick subjects, chapters, focus filters, and pattern — every test is saved to <strong>Tests › Custom Tests</strong> with full analytics.</p>
+          </div>
+          <button type="button" id="ctb-go-saved-custom-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-blue-300 hover:bg-blue-50 text-xs font-bold text-blue-700 shadow-2xs transition">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+            <span>Saved Custom Tests (<span id="ctb-saved-custom-count">0</span>)</span>
+          </button>
+        </div>
+
+        <!-- Step 1: Test Name & Question Source -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-3.5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-6">
+              <label for="ctb-title" class="block text-xs font-bold text-slate-700 mb-1">Test Name <span class="font-normal text-slate-400">(optional — auto-named if empty)</span></label>
+              <input id="ctb-title" type="text" placeholder="e.g. JEE Main Physics + Chem Drill..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="md:col-span-6 flex flex-wrap items-center justify-end gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="ctb-src-all" class="px-3 py-2 rounded-xl text-xs font-bold border transition bg-blue-50 border-blue-400 text-blue-700">Practice Bank</button>
+                <button type="button" id="ctb-src-tests" class="px-3 py-2 rounded-xl text-xs font-semibold border transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50">Saved Tests</button>
+                <button type="button" id="ctb-src-bm" class="px-3 py-2 rounded-xl text-xs font-semibold border transition bg-white border-slate-200 text-slate-600 hover:bg-slate-50">My Bookmarks</button>
+              </div>
+            </div>
+          </div>
+          <div id="ctb-bm-groups-wrap" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <!-- Step 2: Subjects -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Subjects</h2>
+              <p class="text-[11px] text-slate-500">Tap a subject to add or remove it from your test.</p>
+            </div>
+            <button type="button" id="ctb-subj-toggle-all" class="text-[11px] font-bold text-blue-600 hover:text-blue-800">Select All</button>
+          </div>
+          <div id="ctb-subjects-wrap" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Step 3: Chapters -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="ctb-chap-heading" class="text-sm font-bold text-slate-900">Chapters</h2>
+              <p id="ctb-chap-sub" class="text-[11px] text-slate-500">Choose specific chapters, or leave all selected per subject.</p>
+            </div>
+            <div class="relative w-full sm:w-56">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="ctb-chap-search" type="text" placeholder="Search chapters..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div id="ctb-chapters-wrap" class="space-y-4"></div>
+        </div>
+
+        <!-- Step 4: Focus Filters -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Focus</h2>
+            <p class="text-[11px] text-slate-500">Optional filters — picking nothing includes everything.</p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="w-24 text-[11px] font-bold text-slate-500 uppercase tracking-wide shrink-0">Questions</span>
+              <div id="ctb-status-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="w-24 text-[11px] font-bold text-slate-500 uppercase tracking-wide shrink-0">Difficulty</span>
+              <div id="ctb-diff-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="ctb-type-filter-row" class="flex flex-wrap items-center gap-2">
+              <span class="w-24 text-[11px] font-bold text-slate-500 uppercase tracking-wide shrink-0">Types</span>
+              <div id="ctb-type-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Format, Pattern & Sliders -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Format &amp; Timing</h2>
+              <p class="text-[11px] text-slate-500">Choose Custom sliders or official JEE Main section structure.</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <button type="button" id="ctb-pat-custom" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-2xs transition">Custom</button>
+              <button type="button" id="ctb-pat-jeemain" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">JEE Main</button>
+            </div>
+          </div>
+
+          <!-- JEE Main Pattern Summary Box (shown only in JEE Main mode) -->
+          <div id="ctb-jeemain-info" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-indigo-950">JEE Main Pattern — 25 Questions per Subject</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Sec-1: 20 Single • Sec-2: 5 Numerical</span>
+            </div>
+            <p class="text-[11px] text-indigo-800/90 leading-relaxed">Per selected subject: <strong>Section 1</strong> includes up to <strong>20 Single Correct</strong> (MCQ + Paragraph Single Correct) grouped together, followed by <strong>Section 2</strong> with up to <strong>5 Numerical</strong> questions (+4 / -1).</p>
+            <div id="ctb-jeemain-breakdown" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+          </div>
+
+          <!-- Custom Mode: Number of Questions Slider -->
+          <div id="ctb-custom-qcount-wrap" class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="ctb-qcount-slider" class="text-xs font-bold text-slate-700">Number of Questions</label>
+              <div class="flex items-center gap-2">
+                <input id="ctb-qcount-input" type="number" min="1" max="200" value="25" class="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <span id="ctb-qcount-max-lbl" class="text-[11px] text-slate-500 font-medium">/ 0 available</span>
+              </div>
+            </div>
+            <input id="ctb-qcount-slider" type="range" min="1" max="100" step="1" value="25" class="w-full accent-blue-600 cursor-pointer h-2 rounded-lg" />
+          </div>
+
+          <!-- Custom Mode: Time per Question Slider -->
+          <div id="ctb-custom-time-wrap" class="space-y-2 pt-1 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="ctb-timeperq-slider" class="text-xs font-bold text-slate-700">Time per Question</label>
+              <div class="flex items-center gap-2">
+                <span id="ctb-timeperq-val" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-mono text-xs font-bold">2.4 min/Q</span>
+                <span id="ctb-total-dur-badge" class="text-[11px] font-semibold text-slate-600">Total: 63 min</span>
+              </div>
+            </div>
+            <input id="ctb-timeperq-slider" type="range" min="0.5" max="5" step="0.1" value="2.4" class="w-full accent-blue-600 cursor-pointer h-2 rounded-lg" />
+            <div class="flex justify-between text-[10px] text-slate-400 font-medium px-0.5">
+              <span>0.5 min</span>
+              <span>1.5 min</span>
+              <span>2.5 min (Default)</span>
+              <span>3.5 min</span>
+              <span>5.0 min</span>
+            </div>
+          </div>
+
+          <!-- JEE Main Mode: Fixed Non-Changeable Duration (60 min per subject) -->
+          <div id="ctb-jeemain-time-wrap" class="hidden pt-2 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-indigo-600 shrink-0"></i>
+                <span class="text-xs font-bold text-slate-800">Fixed JEE Main Duration</span>
+                <span class="text-[11px] text-slate-500">(60 min per subject, locked)</span>
+              </div>
+              <span id="ctb-jeemain-dur-badge" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-mono text-xs font-bold">180 min (3 subjects)</span>
+            </div>
+          </div>
+
+          <!-- Marking & Order Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 items-end">
+            <div class="sm:col-span-3">
+              <label for="ctb-pos-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Correct Marks (+)</label>
+              <input id="ctb-pos-marks" type="number" step="0.25" min="0.25" value="4" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label for="ctb-neg-marks" class="block text-[11px] font-bold text-slate-600 mb-1">Negative Marks (-)</label>
+              <input id="ctb-neg-marks" type="number" step="0.25" min="0" value="1" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Question Order</label>
+              <div id="ctb-order-pills" class="flex flex-wrap gap-1.5">
+                <button type="button" data-ctb-order="random" class="px-3 py-1.5 rounded-lg text-xs font-bold border bg-blue-50 border-blue-400 text-blue-700 transition">Random</button>
+                <button type="button" data-ctb-order="mistakes" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Mistakes First</button>
+                <button type="button" data-ctb-order="newest" class="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 transition">Newest First</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Test History (Compact) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs p-4 sm:p-5">
+          <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-blue-600"></i>
+            <span>Recent Test Attempts</span>
+          </h2>
+          <div id="cbt-history-list" class="space-y-2 max-h-[260px] overflow-y-auto scrollbar-thin"></div>
+        </div>
+
+        <!-- Sticky Bottom Create Bar -->
+        <div class="fixed bottom-0 left-0 right-0 md:left-60 z-30 bg-white/95 backdrop-blur-xs border-t border-slate-200 px-4 sm:px-6 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+          <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p id="ctb-match-summary" class="text-xs sm:text-sm font-extrabold text-slate-900">0 questions match</p>
+              <p id="ctb-plan-summary" class="text-[11px] text-slate-500">Select at least one subject to build a test</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="ctb-save-only-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">Save to Custom Tests</button>
+              <button type="button" id="ctb-create-start-btn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow-sm transition">Create &amp; Start Test →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview A2: Real CBT Instructions Preface -->
+      <div id="nta-preface-view" class="hidden fixed inset-0 z-50 bg-[#f3f4f6] flex flex-col justify-between overflow-hidden select-none text-slate-900">
+        <!-- Bar 1: ForgePrep Real CBT Header -->
+        <div class="bg-[#1e293b] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0 shadow-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-md bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 100 100" class="w-5 h-5" fill="none">
+                <path d="M10 42 C16 43 26 42 35 41 L35 35 L86 35 L86 41 C77 45 68 50 62 56 C59 62 61 70 72 79 L72 84 L57 84 C54 77 46 77 43 84 L26 84 L26 79 C37 70 39 62 37 55 C24 55 14 49 10 42 Z" fill="#ffffff"/>
+                <path d="M60 19 L67 19 L74 71 L67 71 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
+                <path d="M56 70 L84 68 L85 81 L57 83 Z" fill="#ffffff" stroke="#3730a3" stroke-width="4.5" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="leading-tight min-w-0">
+              <div class="font-extrabold text-sm sm:text-base tracking-tight">ForgePrep</div>
+              <div class="text-[10px] text-white/80 font-medium tracking-wide uppercase">Computer Based Test</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="text-right min-w-0">
+              <div id="nta-pref-date" class="text-[10px] sm:text-[11px] font-semibold text-white/85">01-01-2026</div>
+              <div id="nta-pref-title" class="font-bold text-xs sm:text-sm uppercase tracking-wide truncate max-w-[190px] sm:max-w-[380px]">MOCK TEST</div>
+            </div>
+            <button type="button" id="nta-pref-back-btn" class="px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold shrink-0 transition">Exit</button>
+          </div>
+        </div>
+
+        <!-- Bar 2: White Sub-header -->
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2 flex items-center justify-between gap-2 shrink-0">
+          <span class="text-sm font-bold text-slate-800">Instructions</span>
+          <div class="flex items-center gap-2 text-xs text-slate-600">
+            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 inline-flex items-center justify-center"><i data-lucide="user" class="w-3.5 h-3.5"></i></span>
+            <span>Candidate: <strong class="text-slate-900">Student</strong></span>
+          </div>
+        </div>
+
+        <!-- Scrollable White Instructions Card -->
+        <div class="flex-1 overflow-y-auto scrollbar-thin p-3 sm:p-6">
+          <div class="max-w-5xl mx-auto bg-white border border-slate-200 rounded shadow-xs p-5 sm:p-8 space-y-5 text-xs sm:text-[13px] text-slate-800">
+            <div class="text-center border-b border-slate-200 pb-3">
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">Please read the instructions carefully</h3>
+              <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-8 gap-y-1.5 text-xs font-semibold text-slate-700">
+                <span>Total Duration: <strong id="nta-pref-duration" class="text-[#3730a3]">180 Minutes</strong></span>
+                <span>Total Questions: <strong id="nta-pref-qcount" class="text-[#3730a3]">75</strong></span>
+              </div>
+            </div>
+
+            <div class="space-y-4 leading-relaxed">
+              <div>
+                <p class="font-bold text-slate-900 underline mb-2">General Instructions:</p>
+                <ol class="list-decimal pl-5 space-y-2.5">
+                  <li>The countdown timer at the top right shows your remaining exam time. When the timer reaches zero, your attempt is automatically submitted and scored.</li>
+                  <li>
+                    The Question Palette on the right tracks the live status of each question:
+                    <div class="mt-3 space-y-2 pl-1 text-xs">
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-visited shrink-0" style="width:28px;height:24px;cursor:default;">1</span> <span>Not visited yet.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-not-answered shrink-0" style="width:28px;height:24px;cursor:default;">2</span> <span>Visited, no saved answer yet.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered shrink-0" style="width:28px;height:24px;cursor:default;">3</span> <span>Answered and saved.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-marked shrink-0" style="width:26px;height:26px;cursor:default;">4</span> <span>Marked for review without an answer.</span></div>
+                      <div class="flex items-center gap-3"><span class="nta-qbtn nta-answered-marked shrink-0" style="width:26px;height:26px;cursor:default;">5</span> <span>Answered and marked for review (included in final scoring).</span></div>
+                    </div>
+                  </li>
+                  <li>Marking a question for review simply flags it so you can revisit it later. Any saved response that is also marked for review will still be evaluated.</li>
+                </ol>
+              </div>
+
+              <div>
+                <p class="font-bold text-slate-900 underline mb-2">Navigating Questions:</p>
+                <ol class="list-decimal pl-5 space-y-1.5" start="4">
+                  <li>Click any question number in the Question Palette to jump directly to it. Jumping via the palette does NOT save unsaved selections on the current question.</li>
+                  <li>Use <strong>Save &amp; Next</strong> to record your response and move to the next question.</li>
+                  <li>Use <strong>Mark for Review &amp; Next</strong> to record your response, flag the question for review, and advance.</li>
+                  <li>Open <strong>Question Paper</strong> in the top utility bar to browse all questions in the active section at once.</li>
+                </ol>
+              </div>
+
+              <div>
+                <p class="font-bold text-slate-900 underline mb-2">Answering Questions:</p>
+                <ol class="list-decimal pl-5 space-y-1.5" start="8">
+                  <li>For objective questions, select your option(s) and click <strong>Save &amp; Next</strong> to lock in your response. Click <strong>Clear Response</strong> to remove your selection.</li>
+                  <li>For numerical / integer questions, enter your value using the on-screen virtual keypad with your mouse or touch pointer. Keyboard typing is disabled in Real CBT Mode.</li>
+                  <li>Switch between exam sections anytime using the section tabs along the top bar.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Footer Bar -->
+        <div class="border-t border-slate-300 bg-white px-4 sm:px-6 py-3 shrink-0 shadow-[0_-2px_8px_rgba(15,23,42,0.05)]">
+          <div class="max-w-5xl mx-auto space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label for="nta-pref-lang" class="font-semibold text-slate-700">Choose your default language:</label>
+              <select id="nta-pref-lang" class="px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold text-slate-800">
+                <option value="ENGLISH">ENGLISH</option>
+              </select>
+              <span class="text-rose-600 text-[11px] font-medium">Please note all questions will appear in your default language.</span>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none text-xs text-slate-800 max-w-3xl">
+                <input type="checkbox" id="nta-pref-agree-chk" class="mt-0.5 w-4 h-4 rounded border-slate-400 text-[#3730a3] focus:ring-[#3730a3] shrink-0" />
+                <span>I have read and understood the instructions. I agree that if I don't adhere to the exam guidelines, I will be disqualified.</span>
+              </label>
+              <button type="button" id="nta-pref-begin-btn" disabled class="px-7 py-2 rounded bg-[#3730a3] hover:bg-[#312e81] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold shadow-xs transition shrink-0">
+                Proceed
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview B: Active CBT Exam Interface -->
+      <div id="cbt-active-view" class="hidden">
+        <div id="cbt-nta-banner" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-2">
+          <span>Real CBT Mode Active — Mouse-only input • Click <strong>Save &amp; Next</strong> to record each answer</span>
+          <span id="cbt-nta-pending-badge" class="hidden px-2 py-0.5 rounded bg-amber-200 text-amber-900 text-[11px] font-bold">Unsaved Selection</span>
+        </div>
+        <div class="bg-slate-900 text-white rounded-2xl px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div>
+            <h2 id="active-cbt-title" class="font-bold text-sm sm:text-base leading-tight">Mock Test</h2>
+            <p id="active-cbt-meta" class="text-[11px] text-slate-300">+4 / -1 Marking</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div id="cbt-timer-box" class="flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl font-mono text-sm sm:text-base font-bold">
+              <i data-lucide="clock" class="w-4 h-4 text-blue-400"></i>
+              <span id="cbt-timer-display">00:00</span>
+            </div>
+            <button type="button" id="cbt-eye-saver-btn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition" title="Toggle Eye-Saver Night Mode for PDF Crops">
+              <i data-lucide="moon-star" class="w-3.5 h-3.5 text-indigo-400"></i>
+              <span class="hidden sm:inline">Eye-Saver</span>
+            </button>
+            <button type="button" id="cbt-fullscreen-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition" title="Toggle Fullscreen">
+              <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            </button>
+            <button id="cbt-submit-btn" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+              Submit Test
+            </button>
+          </div>
+        </div>
+
+        <div id="cbt-subject-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[460px]">
+            <div class="px-3 sm:px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-t-2xl">
+              <div class="flex items-center gap-2">
+                <span id="cbt-q-number" class="font-bold text-sm text-slate-900">Question 1</span>
+                <span id="cbt-q-subject-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Physics</span>
+                <span id="cbt-q-type-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">MCQ</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="cbt-active-q-pdf-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition" title="Open Question PDF at this question's page">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span>Q PDF</span>
+                </button>
+                <span id="cbt-q-marks-badge" class="text-xs font-semibold text-emerald-700">+4, -1</span>
+              </div>
+            </div>
+
+            <div id="cbt-q-body" class="p-4 sm:p-6 flex-1 space-y-4"></div>
+
+            <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button id="cbt-prev-btn" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700">Previous</button>
+                <button id="cbt-clear-btn" class="px-3 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700">Clear Response</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="cbt-mark-next-btn" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shadow-sm"><span class="sm:hidden">Mark &amp; Next</span><span class="hidden sm:inline">Mark for Review &amp; Next</span></button>
+                <button id="cbt-save-next-btn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">Save &amp; Next</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Question Palette</h3>
+            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-600 mb-4 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded palette-answered inline-block shrink-0"></span> Answered (<span id="cnt-answered">0</span>)</div>
+              <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded palette-not-answered inline-block shrink-0"></span> Not Answered (<span id="cnt-not-answered">0</span>)</div>
+              <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded palette-not-visited inline-block shrink-0"></span> Not Visited (<span id="cnt-not-visited">0</span>)</div>
+              <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full palette-marked inline-block shrink-0"></span> Marked (<span id="cnt-marked">0</span>)</div>
+            </div>
+            <div id="cbt-palette-grid" class="flex flex-wrap gap-2 max-h-[300px] overflow-y-auto scrollbar-thin p-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subview C: Scorecard & Review -->
+      <div id="cbt-result-view" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="res-title" class="text-lg sm:text-xl font-bold text-slate-900">Test Scorecard</h2>
+            <p id="res-subtitle" class="text-xs sm:text-sm text-slate-500"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 self-start w-full sm:w-auto">
+            <button type="button" id="res-view-all-prac-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition">
+              <i data-lucide="book-open" class="w-4 h-4"></i> View All Questions
+            </button>
+            <button type="button" id="res-reattempt-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reattempt Test
+            </button>
+            <button id="res-verify-sol-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold text-emerald-700">
+              <i data-lucide="file-check" class="w-4 h-4"></i> Solution PDF
+            </button>
+            <button id="res-back-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Mock Tests
+            </button>
+          </div>
+        </div>
+
+        <!-- Attempt History Switcher & Progress Comparison Graph -->
+        <div id="res-attempt-comparison-card" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Attempt History &amp; Progress</span>
+              <span id="res-attempt-count-pill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">1 Attempt</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="res-attempt-select" class="text-[11px] font-semibold text-slate-500">Viewing:</label>
+              <select id="res-attempt-select" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800"></select>
+            </div>
+          </div>
+          <div id="res-attempt-deltas" class="hidden flex flex-wrap items-center gap-2 text-xs"></div>
+          <div id="res-progress-chart-wrap" class="hidden relative h-48 pt-1">
+            <canvas id="res-progress-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs font-medium text-slate-500">Total Score</p>
+            <p id="res-score" class="text-2xl font-bold text-blue-600 mt-1">0 / 0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs font-medium text-slate-500">Accuracy</p>
+            <p id="res-accuracy" class="text-2xl font-bold text-emerald-600 mt-1">0%</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs font-medium text-slate-500">Correct / Wrong / Skip</p>
+            <p id="res-counts" class="text-lg font-bold text-slate-900 mt-1.5">0 / 0 / 0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs font-medium text-slate-500">Time Taken</p>
+            <p id="res-time" class="text-2xl font-bold text-slate-800 mt-1">0m 0s</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Attempt Breakdown</h3>
+            <div class="relative h-56"><canvas id="res-breakdown-chart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Subject-wise Accuracy (%)</h3>
+            <div class="relative h-56"><canvas id="res-subject-chart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Detailed Performance Overview + Subject Table + Weak Chapters + Question Map -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Performance Overview</h3>
+              <span id="res-neg-marks" class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">Negative: 0</span>
+            </div>
+            <div id="res-overview-bars" class="space-y-2.5"></div>
+          </div>
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Subject Performance</h3>
+            <div id="res-subject-table-wrap" class="overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Weak Chapters &amp; Topics to Cover</h3>
+              <button type="button" id="res-practice-mistakes-btn" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition">Practice Wrong Qs →</button>
+            </div>
+            <div id="res-weak-chapters" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin"></div>
+          </div>
+          <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Advanced Analysis</h3>
+              <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px]" id="res-adv-tabs">
+                <button type="button" data-adv-tab="chapter" class="res-adv-tab px-2 py-1 rounded-md font-semibold bg-white shadow-2xs text-slate-900">Chapter Wise</button>
+                <button type="button" data-adv-tab="type" class="res-adv-tab px-2 py-1 rounded-md font-medium text-slate-600">Question Type</button>
+              </div>
+            </div>
+            <div id="res-adv-body" class="space-y-2 max-h-64 overflow-y-auto scrollbar-thin"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Question Map (Click to Jump)</h3>
+            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Correct</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Wrong</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300"></span>Skipped</span>
+            </div>
+          </div>
+          <div id="res-question-map" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Question-by-Question Review</h3>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs" id="res-review-filters">
+              <button data-rfilter="ALL" class="res-filter-btn px-2.5 py-1 rounded-md font-semibold bg-white shadow-sm text-slate-900">All</button>
+              <button data-rfilter="CORRECT" class="res-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600">Correct</button>
+              <button data-rfilter="WRONG" class="res-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600">Wrong</button>
+              <button data-rfilter="SKIPPED" class="res-filter-btn px-2.5 py-1 rounded-md font-medium text-slate-600">Skipped</button>
+            </div>
+          </div>
+          <div id="res-review-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4B: ANALYTICS ==================== -->
+    <section id="view-analytics" class="view-section hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">Preparation Analytics</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Overall accuracy, weak chapters to focus on, and full test history.</p>
+        </div>
+      </div>
+      <div id="analytics-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      <div id="analytics-error-reasons-wrap" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Chapters to Focus On (Lowest Accuracy / Unattempted)</h2>
+          <div id="analytics-weak-chapters" class="space-y-2 max-h-96 overflow-y-auto scrollbar-thin"></div>
+        </div>
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Completed Tests (Click for Detailed Analysis)</h2>
+          <div id="analytics-tests-list" class="space-y-2 max-h-96 overflow-y-auto scrollbar-thin"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 7: BOOKMARKS & GROUPS ==================== -->
+    <section id="view-bookmarks" class="view-section hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">Bookmarks</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Organize bookmarked questions into custom groups for revision and targeted practice.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-4 items-start">
+        <!-- Left Pane: Bookmark Groups -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 space-y-2.5">
+          <button type="button" id="bm-top-new-group-btn" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs transition">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span>Create New Group</span>
+          </button>
+
+          <div id="bm-inline-create-box" class="hidden rounded-xl border border-blue-200 bg-blue-50/50 p-2.5 space-y-2">
+            <input id="bm-inline-group-name" type="text" placeholder="Group name (e.g., Silly Mistakes, Tough Physics)..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex items-center justify-end gap-1.5">
+              <button type="button" id="bm-inline-cancel-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-200/60">Cancel</button>
+              <button type="button" id="bm-inline-save-btn" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold">Create</button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="bm-group-search" type="text" placeholder="Search bookmark groups..." class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div id="bm-groups-list" class="space-y-1 max-h-[60vh] overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- Right Pane: Questions in Selected Group -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4 min-h-[380px]">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div class="min-w-0">
+              <h2 id="bm-active-group-title" class="text-base sm:text-lg font-bold text-slate-900 truncate">All Bookmarked</h2>
+              <p id="bm-active-group-meta" class="text-xs text-slate-500">0 questions saved</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="bm-practice-all-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-40">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Practice All
+              </button>
+              <button type="button" id="bm-start-test-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs disabled:opacity-40">
+                <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Start Test
+              </button>
+            </div>
+          </div>
+
+          <div id="bm-questions-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    </main>
+  </div>
