@@ -865,6 +865,12 @@
       --fp-hm-1: #c7d2fe;
       --fp-hm-2: #818cf8;
       --fp-hm-3: #4f46e5;
+      --fp-pcm-1: #4f46e5;
+      --fp-pcm-2: #0ea5e9;
+      --fp-pcm-3: #8b5cf6;
+      --fp-pcm-1-txt: #4338ca;
+      --fp-pcm-2-txt: #0369a1;
+      --fp-pcm-3-txt: #6d28d9;
     }
     :root[data-accent="teal"] {
       --fp-accent: #0d9488;
@@ -883,6 +889,12 @@
       --fp-hm-1: #99f6e4;
       --fp-hm-2: #2dd4bf;
       --fp-hm-3: #0d9488;
+      --fp-pcm-1: #0d9488;
+      --fp-pcm-2: #06b6d4;
+      --fp-pcm-3: #10b981;
+      --fp-pcm-1-txt: #0f766e;
+      --fp-pcm-2-txt: #0e7490;
+      --fp-pcm-3-txt: #047857;
     }
     :root[data-accent="charcoal"] {
       --fp-accent: #18181b;
@@ -901,6 +913,12 @@
       --fp-hm-1: #fde68a;
       --fp-hm-2: #f59e0b;
       --fp-hm-3: #b45309;
+      --fp-pcm-1: #27272a;
+      --fp-pcm-2: #d97706;
+      --fp-pcm-3: #78716c;
+      --fp-pcm-1-txt: #18181b;
+      --fp-pcm-2-txt: #b45309;
+      --fp-pcm-3-txt: #57534e;
     }
 
     /* Soft surface overrides per accent */
@@ -916,6 +934,8 @@
       --fp-canvas: #0f172a; --fp-card: #1e293b; --fp-border: #334155;
       --fp-grad-from: #4f46e5; --fp-grad-to: #818cf8;
       --fp-hm-0: #1e293b; --fp-hm-1: rgba(99, 102, 241, 0.34); --fp-hm-2: rgba(99, 102, 241, 0.65); --fp-hm-3: #818cf8;
+      --fp-pcm-1: #818cf8; --fp-pcm-2: #38bdf8; --fp-pcm-3: #a78bfa;
+      --fp-pcm-1-txt: #a5b4fc; --fp-pcm-2-txt: #7dd3fc; --fp-pcm-3-txt: #c4b5fd;
     }
     html.dark-mode[data-accent="teal"] {
       --fp-accent: #14b8a6; --fp-accent-hover: #0d9488;
@@ -924,6 +944,8 @@
       --fp-canvas: #0c1414; --fp-card: #152222; --fp-border: #233838;
       --fp-grad-from: #0d9488; --fp-grad-to: #2dd4bf;
       --fp-hm-0: #1e293b; --fp-hm-1: rgba(20, 184, 166, 0.32); --fp-hm-2: rgba(20, 184, 166, 0.64); --fp-hm-3: #2dd4bf;
+      --fp-pcm-1: #2dd4bf; --fp-pcm-2: #22d3ee; --fp-pcm-3: #6ee7b7;
+      --fp-pcm-1-txt: #5eead4; --fp-pcm-2-txt: #67e8f9; --fp-pcm-3-txt: #6ee7b7;
     }
     html.dark-mode[data-accent="charcoal"] {
       --fp-accent: #f59e0b; --fp-accent-hover: #d97706;
@@ -932,6 +954,8 @@
       --fp-canvas: #111113; --fp-card: #1c1c1f; --fp-border: #2e2e33;
       --fp-grad-from: #d97706; --fp-grad-to: #fbbf24;
       --fp-hm-0: #27272a; --fp-hm-1: rgba(245, 158, 11, 0.30); --fp-hm-2: rgba(245, 158, 11, 0.64); --fp-hm-3: #fbbf24;
+      --fp-pcm-1: #f59e0b; --fp-pcm-2: #fcd34d; --fp-pcm-3: #a1a1aa;
+      --fp-pcm-1-txt: #fbbf24; --fp-pcm-2-txt: #fde68a; --fp-pcm-3-txt: #d4d4d8;
     }
 
     /* Apply v3.0 surface & accent tokens everywhere EXCEPT Real CBT Mode */
@@ -1022,6 +1046,12 @@
     .fp-hm-1 { background-color: var(--fp-hm-1); }
     .fp-hm-2 { background-color: var(--fp-hm-2); }
     .fp-hm-3 { background-color: var(--fp-hm-3); }
+    .fp-pcm-bar-1 { background-color: var(--fp-pcm-1); transition: background-color 0.2s ease; }
+    .fp-pcm-bar-2 { background-color: var(--fp-pcm-2); transition: background-color 0.2s ease; }
+    .fp-pcm-bar-3 { background-color: var(--fp-pcm-3); transition: background-color 0.2s ease; }
+    .fp-pcm-txt-1 { color: var(--fp-pcm-1-txt); transition: color 0.2s ease; }
+    .fp-pcm-txt-2 { color: var(--fp-pcm-2-txt); transition: color 0.2s ease; }
+    .fp-pcm-txt-3 { color: var(--fp-pcm-3-txt); transition: color 0.2s ease; }
 
     /* Circular Progress Ring & Clock Ring styling */
     .fp-ring-svg { transform: rotate(-90deg); }

@@ -141,9 +141,9 @@
       const balWrap = document.getElementById('home-subject-balance-wrap');
       if (balWrap) {
         const pcmMeta = [
-          { name: 'Physics', short: 'Phy', cls: 'bg-blue-500', txt: 'text-blue-700' },
-          { name: 'Chemistry', short: 'Chem', cls: 'bg-emerald-500', txt: 'text-emerald-700' },
-          { name: 'Mathematics', short: 'Math', cls: 'bg-violet-500', txt: 'text-violet-700' }
+          { name: 'Physics', short: 'Phy', cls: 'fp-pcm-bar-1', txt: 'fp-pcm-txt-1' },
+          { name: 'Chemistry', short: 'Chem', cls: 'fp-pcm-bar-2', txt: 'fp-pcm-txt-2' },
+          { name: 'Mathematics', short: 'Math', cls: 'fp-pcm-bar-3', txt: 'fp-pcm-txt-3' }
         ];
         const pcmCounts = pcmMeta.map((m) => ({
           ...m,

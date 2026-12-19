@@ -3270,11 +3270,11 @@
         }
       };
 
-      document.getElementById('ebm-prune-orphans-btn')?.addEventListener('click', () => {
+      document.getElementById('ebm-prune-orphans-btn')?.addEventListener('click', (ev) => {
         if (typeof window.pruneOrphanedPdfsWithConfirm === 'function') {
           window.pruneOrphanedPdfsWithConfirm(async () => {
             await refreshExportModalStats();
-          });
+          }, ev.currentTarget);
         }
       });
 

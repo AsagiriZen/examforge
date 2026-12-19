@@ -245,7 +245,7 @@
         const base = storageMode === 'indexeddb' ? 'IndexedDB Active' : 'Local Storage';
         el.textContent = navigator.onLine ? base : `${base} (Offline)`;
       };
-      const CURRENT_APP_VERSION = 'v3.3.54';
+      const CURRENT_APP_VERSION = 'v3.3.55';
       let _updateCheckInFlight = false;
       const checkForAppUpdate = async (silent = true) => {
         if (!navigator.onLine || _updateCheckInFlight) return;
@@ -972,12 +972,87 @@
         };
       };
 
-      window.pruneOrphanedPdfsWithConfirm = async function pruneOrphanedPdfsWithConfirm(onDone = null) {
+      window.computeOrphanPdfStatsOnly = async function computeOrphanPdfStatsOnly() {
+        let pdfCount = 0;
+        let linkedPdfCount = 0;
+        let orphanPdfCount = 0;
+        let orphanPdfBytes = 0;
+        const orphanPdfIds = [];
+        if (storageMode === 'indexeddb' && typeof idbGetAllKeys === 'function') {
+          if (typeof ensureStoredPdfsIndexLoaded === 'function') await ensureStoredPdfsIndexLoaded();
+          const refSet = typeof getReferencedPdfIdsSet === 'function'
+            ? getReferencedPdfIdsSet({ includeActiveSlots: true })
+            : new Set();
+          const pdfKeys = await idbGetAllKeys('pdfs');
+          pdfCount = pdfKeys.length;
+          const stubSizeById = new Map((state.storedPdfs || []).map((p) => [p?.id, p?.size || 0]));
+          const idsMissingSize = [];
+          for (const pid of pdfKeys) {
+            if (refSet.has(pid)) {
+              linkedPdfCount++;
+            } else {
+              orphanPdfCount++;
+              orphanPdfIds.push(pid);
+              const cachedSz = stubSizeById.get(pid) || 0;
+              if (cachedSz > 0) orphanPdfBytes += cachedSz;
+              else idsMissingSize.push(pid);
+            }
+          }
+          for (let i = 0; i < idsMissingSize.length; i += 10) {
+            const batch = await idbGetBatchByKeys('pdfs', idsMissingSize.slice(i, i + 10));
+            for (const p of batch) {
+              if (p && p.data) {
+                orphanPdfBytes += (p.data.byteLength !== undefined) ? p.data.byteLength : String(p.data).length;
+              } else if (p?.size) {
+                orphanPdfBytes += p.size;
+              }
+            }
+            if (typeof bgYield === 'function') await bgYield();
+          }
+        } else {
+          const refSet = typeof getReferencedPdfIdsSet === 'function'
+            ? getReferencedPdfIdsSet({ includeActiveSlots: true })
+            : new Set();
+          for (const p of (state.storedPdfs || [])) {
+            if (!p?.id) continue;
+            pdfCount++;
+            if (refSet.has(p.id)) {
+              linkedPdfCount++;
+            } else {
+              orphanPdfCount++;
+              orphanPdfIds.push(p.id);
+              orphanPdfBytes += p.size || 0;
+            }
+          }
+        }
+        return { pdfCount, linkedPdfCount, orphanPdfCount, orphanPdfBytes, orphanPdfIds };
+      };
+
+      window.pruneOrphanedPdfsWithConfirm = async function pruneOrphanedPdfsWithConfirm(onDone = null, triggerBtn = null) {
         if (storageMode !== 'indexeddb') {
           showToast('Unused PDF cleanup requires IndexedDB.', 'info');
           return;
         }
-        const st = await window.computeIndexedDbStorageStats();
+        const btn = triggerBtn || document.getElementById('ps-prune-orphans-btn');
+        const prevText = btn ? btn.textContent : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Scanning unused PDFs...';
+        }
+        let st = null;
+        try {
+          st = await window.computeOrphanPdfStatsOnly();
+        } catch (err) {
+          showToast('Could not scan stored PDFs: ' + (err?.message || err), 'error');
+          if (btn) { btn.disabled = false; btn.textContent = prevText || 'Remove Unused / Orphaned PDFs'; }
+          return;
+        }
+        if (btn) {
+          btn.disabled = st.orphanPdfCount === 0;
+          btn.textContent = st.orphanPdfCount > 0
+            ? (prevText && !prevText.startsWith('Scanning') ? prevText : `Remove ${st.orphanPdfCount} Unused / Orphaned PDF${st.orphanPdfCount === 1 ? '' : 's'} (Free ~${fmtMb(st.orphanPdfBytes)})`)
+            : 'No Unused Source PDFs Found ✓';
+        }
         if (!st || st.orphanPdfCount === 0) {
           showToast('No unused or orphaned source PDFs found!', 'info');
           return;
@@ -987,19 +1062,38 @@
           `Permanently remove ${st.orphanPdfCount} unreferenced/duplicate PDF file(s) (~${fmtMb(st.orphanPdfBytes)}) from IndexedDB? All ${st.linkedPdfCount} PDF(s) currently linked to your saved questions, mock tests, and syllabi remain untouched.`,
           `Remove ${st.orphanPdfCount} Unused PDF${st.orphanPdfCount === 1 ? '' : 's'}`,
           async () => {
-            const res = await pruneOrphanedPdfs({
-              includeActiveSlots: true,
-              orphanIdsOverride: st.orphanPdfIds
-            });
-            showToast(`Removed ${res.removedCount} unused source PDF${res.removedCount === 1 ? '' : 's'} (freed ~${fmtMb(st.orphanPdfBytes)})!`, 'success');
-            await window.refreshStorageBreakdownUI();
-            if (typeof onDone === 'function') await onDone(res);
+            const psBtn = document.getElementById('ps-prune-orphans-btn');
+            const ebmBtn = document.getElementById('ebm-prune-orphans-btn');
+            const infoEl = document.getElementById('ps-storage-convertible-info');
+            if (psBtn) { psBtn.disabled = true; psBtn.textContent = `Removing ${st.orphanPdfCount} unused PDFs...`; }
+            if (ebmBtn) { ebmBtn.disabled = true; ebmBtn.textContent = 'Removing...'; }
+            if (infoEl) infoEl.textContent = `Removing ${st.orphanPdfCount} unused source PDF(s) from IndexedDB...`;
+            try {
+              const res = await pruneOrphanedPdfs({
+                includeActiveSlots: true,
+                orphanIdsOverride: st.orphanPdfIds
+              });
+              const freedMb = fmtMb(res.freedBytes > 0 ? res.freedBytes : st.orphanPdfBytes);
+              showToast(`Removed ${res.removedCount} unused source PDF${res.removedCount === 1 ? '' : 's'} (freed ~${freedMb})!`, 'success');
+              await window.refreshStorageBreakdownUI({ force: true });
+              if (typeof onDone === 'function') await onDone(res);
+            } catch (err) {
+              showToast('Failed to remove unused PDFs: ' + (err?.message || err), 'error');
+              if (psBtn) { psBtn.disabled = false; psBtn.textContent = prevText || 'Remove Unused / Orphaned PDFs'; }
+              if (ebmBtn) { ebmBtn.disabled = false; ebmBtn.textContent = 'Clean Up'; }
+            }
           },
           true
         );
       };
 
-      window.refreshStorageBreakdownUI = async function refreshStorageBreakdownUI() {
+      window.refreshStorageBreakdownUI = async function refreshStorageBreakdownUI(opts = {}) {
+        if (_storageScanInProgress && !opts?.force) return;
+        if (_storageScanInProgress && opts?.force) {
+          for (let w = 0; w < 20 && _storageScanInProgress; w++) {
+            await new Promise((r) => setTimeout(r, 150));
+          }
+        }
         if (_storageScanInProgress) return;
         _storageScanInProgress = true;
         const qEl = document.getElementById('ps-storage-q-size');
@@ -1135,7 +1229,7 @@
           window.rerenderQuestionCropsInHd(null, { scopeLabel: 'All Questions' });
         }
       });
-      document.getElementById('ps-prune-orphans-btn')?.addEventListener('click', () => window.pruneOrphanedPdfsWithConfirm());
+      document.getElementById('ps-prune-orphans-btn')?.addEventListener('click', (ev) => window.pruneOrphanedPdfsWithConfirm(null, ev.currentTarget));
       document.getElementById('ps-clear-pdfs-btn')?.addEventListener('click', async () => {
         if (storageMode !== 'indexeddb') return;
         const pdfKeys = await idbGetAllKeys('pdfs');

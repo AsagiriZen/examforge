@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.54 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.55 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.54</span>'), 'Sidebar version badge must be v3.3.54');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.54';"), 'CURRENT_APP_VERSION must be v3.3.54');
-  assert.ok(html.includes("appVersion: 'v3.3.54'"), 'appVersion fields must be v3.3.54');
-  assert.ok(html.includes('Using cached v3.3.54.'), 'Offline fallback toast must be v3.3.54');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.54';"), 'sw.js CACHE_NAME must match v3.3.54 in lockstep');
+  assert.ok(html.includes('>v3.3.55</span>'), 'Sidebar version badge must be v3.3.55');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.55';"), 'CURRENT_APP_VERSION must be v3.3.55');
+  assert.ok(html.includes("appVersion: 'v3.3.55'"), 'appVersion fields must be v3.3.55');
+  assert.ok(html.includes('Using cached v3.3.55.'), 'Offline fallback toast must be v3.3.55');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.55';"), 'sw.js CACHE_NAME must match v3.3.55 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -1039,6 +1039,21 @@ test('v3.3.54 Orphan PDF deduplication, auto-prune, strict PDF lookup & cleanup 
   assert.ok(wiring.includes('await pruneOrphanedPdfs()'), 'Practice Bank reset must prune orphaned PDFs');
   assert.ok(modals.includes('id="ps-prune-orphans-btn"') && modals.includes('id="ebm-prune-orphans-btn"'), 'Both Settings and Export Backup modal must offer unused PDF cleanup');
   assert.ok(theme.includes('window.pruneOrphanedPdfsWithConfirm = async function'), 'Must provide safe custom-modal confirmation for pruning orphaned PDFs');
+});
+
+test('v3.3.55 Subject Balance follows accent themes & confirm/toast stack above Settings/Export modals', () => {
+  const cbt = fs.readFileSync(path.join(ROOT, 'src/js/cbt_engine.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+  const modals = fs.readFileSync(path.join(ROOT, 'src/html/modals.html'), 'utf8');
+  const theme = fs.readFileSync(path.join(ROOT, 'src/js/theme_settings.js'), 'utf8');
+  assert.ok(cbt.includes('fp-pcm-bar-1') && cbt.includes('fp-pcm-bar-2') && cbt.includes('fp-pcm-bar-3'), 'Subject Balance bars must use accent CSS variable classes');
+  assert.ok(cbt.includes('fp-pcm-txt-1') && cbt.includes('fp-pcm-txt-2') && cbt.includes('fp-pcm-txt-3'), 'Subject Balance labels must use accent CSS variable classes');
+  assert.ok(css.includes('--fp-pcm-1: #27272a;') && css.includes('--fp-pcm-2: #d97706;'), 'Charcoal & Amber must define matching Subject Balance colors');
+  assert.ok(modals.includes('id="modal-backdrop" class="hidden fixed inset-0 z-[100]'), 'Confirmation modal backdrop must render above Settings (z-50) and Export Backup (z-[76])');
+  assert.ok(modals.includes('id="toast-container" class="fixed bottom-4 right-4 z-[110]'), 'Toast container must render above open modals');
+  assert.ok(theme.includes('window.computeOrphanPdfStatsOnly = async function'), 'Unused PDF button must use fast orphan-only stats scan');
+  assert.ok(theme.includes("'Scanning unused PDFs...'") && theme.includes('Removing ${st.orphanPdfCount} unused PDFs...'), 'Unused PDF cleanup must give immediate scanning and deletion progress feedback');
+  assert.ok(theme.includes('refreshStorageBreakdownUI({ force: true })'), 'Post-prune refresh must force past any in-flight scan');
 });
 
 test('v3.3.54 Deleting saved tests removes exclusive test-only Qs, detaches shared Qs, trusts IDB & avoids resurrection', () => {
