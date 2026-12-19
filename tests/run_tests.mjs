@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.50 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.51 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.50</span>'), 'Sidebar version badge must be v3.3.50');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.50';"), 'CURRENT_APP_VERSION must be v3.3.50');
-  assert.ok(html.includes("appVersion: 'v3.3.50'"), 'appVersion fields must be v3.3.50');
-  assert.ok(html.includes('Using cached v3.3.50.'), 'Offline fallback toast must be v3.3.50');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.50';"), 'sw.js CACHE_NAME must match v3.3.50 in lockstep');
+  assert.ok(html.includes('>v3.3.51</span>'), 'Sidebar version badge must be v3.3.51');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.51';"), 'CURRENT_APP_VERSION must be v3.3.51');
+  assert.ok(html.includes("appVersion: 'v3.3.51'"), 'appVersion fields must be v3.3.51');
+  assert.ok(html.includes('Using cached v3.3.51.'), 'Offline fallback toast must be v3.3.51');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.51';"), 'sw.js CACHE_NAME must match v3.3.51 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -961,6 +961,18 @@ test('v3.3.50 Allen OC offline parser: exercise/topic normalization, matrix arro
   assert.ok(html.includes('const startsUpper = /^[A-Z]/.test(t);'), 'detectPageTestGroup must ignore lowercase arrow labels');
   assert.ok(html.includes('const mergedQAns = cleanW.match(/^(\\d{1,3})([A-D1-4])\\)$/);'), 'OCR word-box path must split merged question-answer tokens like 12D)');
   assert.ok(html.includes('if (ent.isOcrPage && ent.isSubjectiveKey && !isExplicitSubj && target.hasMcqOptions'), 'OCR subjective-key guard must read ent.isOcrPage (no ReferenceError)');
+});
+
+test('v3.3.51 Mobile UI fixes: semantic bank selectors, left-aligned mobile dropdowns, wrapping chapter actions & spotlight cleanup', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+  assert.ok(!css.includes('#view-bank > div:nth-child(2)'), 'Fragile #view-bank > div:nth-child(2) CSS selectors must be replaced with semantic IDs/classes');
+  assert.ok(html.includes('id="bank-header-row"') && html.includes('id="bank-subtab-bar"') && html.includes('bank-subtab-strip'), 'Practice Bank must expose semantic mobile layout IDs/classes');
+  assert.ok(html.includes('id="bank-tools-dropdown" class="hidden absolute left-0 sm:left-auto sm:right-0'), 'Manage & Data dropdown must align left on mobile to prevent left-edge clipping');
+  assert.ok(html.includes('id="bank-chap-new-menu" class="hidden absolute left-0 sm:left-auto sm:right-0'), '+ Add chapter/category dropdown must align left on mobile');
+  assert.ok(html.includes('hier-mod-actions flex flex-wrap items-center gap-1.5'), 'Chapter detail action strip must use wrapping .hier-mod-actions container');
+  assert.ok(html.includes('window.closeSpotlightGuide = closeSpotlight;'), 'Switching tabs must close any active Spotlight tour overlay');
+  assert.ok(html.includes("headerRow.insertAdjacentElement('afterend', bar);"), 'Smart Drills bar must anchor after #bank-header-row instead of fragile children[1]');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);

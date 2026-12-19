@@ -156,7 +156,7 @@
               <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-xl shrink-0">${escapeHtml(f.icon || '📁')}</div>
               <div class="min-w-0">
                 <h3 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(f.name)}</h3>
-                <p class="text-[11px] text-slate-500 truncate">${st.total} Qs${subCount > 0 ? ` • ${subCount} subfolder${subCount > 1 ? 's' : ''}` : ''}</p>
+                <p class="text-[11px] text-slate-500 truncate">${st.total} Q${st.total === 1 ? '' : 's'}${subCount > 0 ? ` • ${subCount} subfolder${subCount > 1 ? 's' : ''}` : ''}</p>
               </div>
             </div>
             ${mode === 'bank' ? '<span class="text-slate-400 hover:text-slate-600 cursor-grab text-xs px-1 select-none shrink-0" title="Drag to reorder">⋮⋮</span>' : ''}
@@ -231,12 +231,12 @@
         container.innerHTML = `
           <div class="space-y-5">
             <div>
-              <div class="flex items-center justify-between mb-3">
-                <div>
+              <div class="flex flex-wrap items-start sm:items-center justify-between gap-2 mb-3">
+                <div class="min-w-0">
                   <p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">My Bookshelf</p>
-                  <h2 class="text-base font-bold text-slate-900">Custom Revision Books <span class="text-[11px] font-normal text-slate-400 ml-1">• Drag ⋮⋮ to reorder</span></h2>
+                  <h2 class="text-base font-bold text-slate-900">Custom Revision Books <span class="hidden sm:inline text-[11px] font-normal text-slate-400 ml-1">• Drag ⋮⋮ to reorder</span></h2>
                 </div>
-                <button type="button" id="books-create-quick-btn" class="text-xs font-semibold text-blue-600 hover:text-blue-800">+ Create Book</button>
+                <button type="button" id="books-create-quick-btn" class="text-xs font-semibold text-blue-600 hover:text-blue-800 whitespace-nowrap shrink-0">+ Create Book</button>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 ${rootBooks.map((b) => renderBookCardHtml(b, 'bank')).join('')}
@@ -490,7 +490,7 @@
                     <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0">
                         <h3 class="font-extrabold text-slate-900 text-sm sm:text-base truncate group-hover:text-blue-700 transition">${escapeHtml(s)}</h3>
-                        <p class="text-[11px] text-slate-500 mt-0.5 truncate">${chapCount} Chapter${chapCount === 1 ? '' : 's'} • ${st.total} Qs${ts.length ? ` • ${ts.length} Test${ts.length > 1 ? 's' : ''}` : ''}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5 truncate">${chapCount} Chapter${chapCount === 1 ? '' : 's'} • ${st.total} Q${st.total === 1 ? '' : 's'}${ts.length ? ` • ${ts.length} Test${ts.length > 1 ? 's' : ''}` : ''}</p>
                         <div class="flex items-center gap-1.5 mt-2 text-[11px]">
                           <span class="font-semibold text-slate-700">${st.solved}/${st.total} solved</span>
                           ${st.attempted > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">${st.accuracy}% Acc</span>` : ''}
@@ -561,7 +561,7 @@
               <i data-lucide="flag" class="w-3.5 h-3.5"></i>
               <span>Report</span>
             </button>
-            ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap">Practice ${escapeHtml(pracLabel)} (${pracCount}) →</button>` : ''}
+            ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap max-w-full truncate">Practice ${escapeHtml(pracLabel)} (${pracCount}) →</button>` : ''}
           </div>
         </div>`;
 
@@ -609,7 +609,7 @@
               </div>
               <div class="flex items-center gap-2.5 shrink-0">
                 <div class="text-right">
-                  ${chQs.length > 0 ? `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>` : ''}
+                  ${chQs.length > 0 ? `<span class="text-xs font-bold text-slate-700">${st.total} Q${st.total === 1 ? '' : 's'}</span>` : ''}
                   ${chTs.length > 0 ? `<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${chTs.length} Test${chTs.length > 1 ? 's' : ''}</span>` : ''}
                   ${chQs.length === 0 && chTs.length === 0 ? `<span class="text-[11px] text-slate-400">0 Qs</span>` : ''}
                 </div>
@@ -678,7 +678,7 @@
                     <span>Add</span>
                     <i data-lucide="chevron-down" class="w-3 h-3 opacity-75"></i>
                   </button>
-                  <div id="bank-chap-new-menu" class="hidden absolute right-0 top-full mt-1 w-44 rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-30 text-xs">
+                  <div id="bank-chap-new-menu" class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-1 w-44 max-w-[calc(100vw-24px)] rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-30 text-xs">
                     <button type="button" data-hf-add="chapter" data-hf-subj="${escapeHtml(subj)}" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition">+ Add Chapter</button>
                     <button type="button" id="bank-add-category-btn" class="w-full px-3 py-2 text-left hover:bg-slate-50 text-slate-700 font-semibold flex items-center gap-2 transition">+ Add Category</button>
                   </div>
@@ -907,12 +907,12 @@
         state.bankLastVisibleIds = sortedDirect.map((q) => q.id);
 
         const addModBtn = `
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-rev-sheet-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition" title="View all 1-line takeaway notes for ${escapeHtml(chap)}">📝 Revision Sheet</button>
-            <button type="button" data-rerender-hd-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition" title="Re-render crops in this chapter at 2.2x WebP from stored PDFs (zero lost progress)">✨ Re-Render HD</button>
-            <button type="button" data-reparse-pdf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition" title="Re-run latest parser on stored PDF while keeping bookmarks, stats &amp; notes">🔄 Re-Parse PDF</button>
-            <button type="button" data-autocat-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition" title="Assign O-1, S-1, O-2, S-2, JM, JA sub-folders without losing progress">📂 Auto-Categorize Sub-Folders</button>
-            <button type="button" data-hf-add="module" data-hf-subj="${escapeHtml(subj)}" data-hf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">+ Add Folder</button>
+          <div class="hier-mod-actions flex flex-wrap items-center gap-1.5">
+            <button type="button" data-rev-sheet-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition whitespace-nowrap" title="View all 1-line takeaway notes for ${escapeHtml(chap)}">📝 Revision Sheet</button>
+            <button type="button" data-rerender-hd-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition whitespace-nowrap" title="Re-render crops in this chapter at 2.2x WebP from stored PDFs (zero lost progress)">✨ Re-Render HD</button>
+            <button type="button" data-reparse-pdf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition whitespace-nowrap" title="Re-run latest parser on stored PDF while keeping bookmarks, stats &amp; notes">🔄 Re-Parse PDF</button>
+            <button type="button" data-autocat-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition whitespace-nowrap" title="Assign O-1, S-1, O-2, S-2, JM, JA sub-folders without losing progress">📂 Auto-Categorize Sub-Folders</button>
+            <button type="button" data-hf-add="module" data-hf-subj="${escapeHtml(subj)}" data-hf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap">+ Add Folder</button>
           </div>`;
         container.innerHTML = `
           ${crumbBar([{ label: subj, nav: 'subj' }, { label: chap, nav: 'chap' }], chap, chapQs.length, addModBtn)}
@@ -942,7 +942,7 @@
                         <div class="flex items-center gap-2.5 shrink-0">
                           ${isTestOnlyFolder
                             ? `<span class="text-xs font-bold text-indigo-700">${mTs.length} Test${mTs.length > 1 ? 's' : ''}</span>`
-                            : `<span class="text-xs font-bold text-slate-700">${st.total} Qs</span>`}
+                            : `<span class="text-xs font-bold text-slate-700">${st.total} Q${st.total === 1 ? '' : 's'}</span>`}
                           <button type="button" data-report-hier="module" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(m)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(m)}">
                             <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                           </button>
@@ -1044,7 +1044,7 @@
                           </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                          <span class="text-xs font-bold text-slate-700">${st.total} Qs</span>
+                          <span class="text-xs font-bold text-slate-700">${st.total} Q${st.total === 1 ? '' : 's'}</span>
                           <button type="button" data-report-hier="exercise" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap)}" data-rep-mod="${escapeHtml(mod)}" data-rep-ex="${escapeHtml(exName)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error in ${escapeHtml(exName)}">
                             <i data-lucide="flag" class="w-3.5 h-3.5"></i>
                           </button>

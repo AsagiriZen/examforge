@@ -197,6 +197,7 @@
         setTimeout(renderSpotlightStep, 180);
       };
 
+      window.closeSpotlightGuide = closeSpotlight;
       document.getElementById('fp-spot-close-btn')?.addEventListener('click', closeSpotlight);
       document.getElementById('fp-spot-skip-btn')?.addEventListener('click', closeSpotlight);
       document.getElementById('fp-spot-prev-btn')?.addEventListener('click', () => {
@@ -244,6 +245,7 @@
       window._fpV30SwitchHooked = true;
       window._fpOrigDoSwitchTab = origDoSwitch;
       doSwitchTab = function(tab) {
+        try { if (typeof window.closeSpotlightGuide === 'function') window.closeSpotlightGuide(); } catch {}
         const res = origDoSwitch.apply(this, arguments);
         try {
           if (tab === 'bank' && typeof window.maybeShowProTipPill === 'function') {

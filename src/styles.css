@@ -411,16 +411,15 @@
       /* Hide scrollbars on sleek horizontal pill strips */
       #view-import > div:first-child > div:last-child,
       #pdf-viewer-pane > div:first-child > div:first-child > div:first-child,
-      #view-bank > div:first-child > div:last-child,
-      #view-bank .bank-subtab-strip,
-      #view-bank > div:nth-child(2) > div:first-child {
+      #bank-header-actions,
+      #view-bank .bank-subtab-strip {
         scrollbar-width: none;
         -ms-overflow-style: none;
       }
       #view-import > div:first-child > div:last-child::-webkit-scrollbar,
       #pdf-viewer-pane > div:first-child > div:first-child > div:first-child::-webkit-scrollbar,
-      #view-bank > div:first-child > div:last-child::-webkit-scrollbar,
-      #view-bank > div:nth-child(2) > div:first-child::-webkit-scrollbar {
+      #bank-header-actions::-webkit-scrollbar,
+      #view-bank .bank-subtab-strip::-webkit-scrollbar {
         display: none;
       }
 
@@ -607,33 +606,34 @@
       }
 
       /* ---- 4. Practice Bank Mobile Polish ---- */
-      #view-bank > div:first-child {
+      #bank-header-row {
         gap: 8px !important;
       }
-      #view-bank > div:first-child > div:last-child {
+      #bank-header-actions {
         display: flex !important;
         flex-wrap: wrap !important;
         overflow: visible !important;
         gap: 6px !important;
         width: 100%;
       }
-      #view-bank > div:first-child > div:last-child > button,
-      #view-bank > div:first-child > div:last-child > div > button {
+      #bank-header-actions > button,
+      #bank-header-actions > div > button {
         flex-shrink: 0 !important;
         white-space: nowrap !important;
         padding: 6px 10px !important;
         font-size: 11px !important;
         border-radius: 10px !important;
       }
-      /* Segmented Sub-tabs: clean single-row scrollable strip */
-      #view-bank > div:nth-child(2) {
+      /* Segmented Sub-tabs: clean single-row scrollable strip (semantic IDs, immune to prepended banners) */
+      #bank-subtab-bar {
         gap: 8px !important;
       }
-      #view-bank > div:nth-child(2) > div:first-child {
+      #view-bank .bank-subtab-strip {
         display: flex !important;
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
+        justify-content: flex-start !important;
         width: 100% !important;
         padding: 4px !important;
         gap: 2px !important;
@@ -644,13 +644,17 @@
         padding: 6px 12px !important;
         font-size: 12px !important;
       }
-      #view-bank > div:nth-child(2) > div:last-child {
+      #bank-stats-strip {
         width: 100% !important;
         gap: 6px !important;
       }
-      #view-bank > div:nth-child(2) > div:last-child > span {
+      #bank-stats-strip > span {
         padding: 3px 9px !important;
         font-size: 11px !important;
+      }
+      #fp-v32-bank-bar {
+        padding: 10px 12px !important;
+        gap: 8px !important;
       }
 
       /* ---- 5. Practice Mode Mobile Polish ---- */
@@ -712,16 +716,38 @@
       .hier-crumb-actions {
         width: 100% !important;
         display: flex !important;
-        flex-wrap: nowrap !important;
+        flex-wrap: wrap !important;
         align-items: center !important;
         gap: 6px !important;
       }
+      .hier-crumb-actions .hier-mod-actions {
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
+      .hier-crumb-actions .hier-mod-actions > button {
+        padding: 5px 9px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+        line-height: 1.3 !important;
+      }
+      .hier-crumb-actions > button[data-report-hier] {
+        flex: 0 0 auto !important;
+        padding: 6px 10px !important;
+        font-size: 11px !important;
+        white-space: nowrap !important;
+      }
       .hier-crumb-actions #bank-hier-prac-btn,
       .hier-crumb-bar #prac-hier-start-btn {
-        flex: 1 1 auto !important;
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
         text-align: center !important;
         justify-content: center !important;
-        width: 100% !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
         padding: 7px 12px !important;
       }
       #practice-container .practice-opt-btn {
@@ -793,13 +819,13 @@
       }
 
       /* ---- 7. Practice Bank & Clean Horizontal Strips ---- */
-      #view-bank > div:first-child > div:last-child,
-      #view-bank > div:nth-child(2) > div:first-child {
+      #bank-header-actions,
+      #view-bank .bank-subtab-strip {
         scrollbar-width: none;
         justify-content: flex-start !important;
       }
-      #view-bank > div:first-child > div:last-child::-webkit-scrollbar,
-      #view-bank > div:nth-child(2) > div:first-child::-webkit-scrollbar {
+      #bank-header-actions::-webkit-scrollbar,
+      #view-bank .bank-subtab-strip::-webkit-scrollbar {
         display: none;
       }
 

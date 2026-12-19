@@ -83,14 +83,14 @@
   <!-- Phase 4 Modal: Auto Chapter Revision Sheet (Item 21) -->
   <div id="fp-revision-sheet-modal" class="hidden fixed inset-0 z-[95] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-5 border border-slate-200 flex flex-col max-h-[88vh] space-y-3.5">
-      <div class="flex items-center justify-between gap-2 shrink-0">
-        <div>
+      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
           <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Chapter Revision Sheet</h3>
           <p id="fp-rev-count" class="text-[11px] text-slate-500">0 takeaway notes</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="fp-rev-flashcard-btn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Flashcard Drill</button>
-          <button type="button" id="fp-rev-export-md-btn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Export .md</button>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="fp-rev-flashcard-btn" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition whitespace-nowrap">Flashcard Drill</button>
+          <button type="button" id="fp-rev-export-md-btn" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition whitespace-nowrap">Export .md</button>
           <button type="button" id="fp-rev-close-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>

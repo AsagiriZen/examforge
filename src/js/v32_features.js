@@ -206,7 +206,7 @@
           await loadJsonLayoutProfiles();
           if (typeof showToast === 'function') showToast('Checked for updates & refreshed offline shell + JSON profiles!', 'success');
         } catch {
-          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.50.', 'info');
+          if (typeof showToast === 'function') showToast('Could not reach update server. Using cached v3.3.51.', 'info');
         }
       }
 
@@ -590,7 +590,7 @@
         const safePack = {
           format: 'forgeprep-test-pack',
           schemaVersion: 1,
-          appVersion: 'v3.3.50',
+          appVersion: 'v3.3.51',
           exportedAt: new Date().toISOString(),
           title: title || 'ForgePrep Test Pack',
           questions: qs.map((q) => {
@@ -746,19 +746,24 @@
         bar.id = 'fp-v32-bank-bar';
         bar.className = 'hidden rounded-2xl border border-slate-200 bg-white p-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs text-xs';
         bar.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="font-extrabold text-slate-700">Smart Drills:</span>
-            <input id="fp-filter-subtopic" type="text" placeholder="Filter micro-concept..." class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-40" />
-            <input id="fp-filter-pyq" type="text" placeholder="PYQ year (e.g. 2024)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-32" />
-            <button type="button" id="fp-launch-tag-drill-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition">Launch Filtered Drill</button>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <span class="font-extrabold text-slate-700 w-full sm:w-auto">Smart Drills:</span>
+            <input id="fp-filter-subtopic" type="text" placeholder="Filter micro-concept..." class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs flex-1 min-w-[130px] sm:flex-none sm:w-40" />
+            <input id="fp-filter-pyq" type="text" placeholder="PYQ year (e.g. 2024)" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs flex-1 min-w-[115px] sm:flex-none sm:w-32" />
+            <button type="button" id="fp-launch-tag-drill-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition w-full sm:w-auto whitespace-nowrap">Launch Filtered Drill</button>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="fp-retest-mistakes-btn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition">Re-Test Mistakes Vault</button>
-            <button type="button" id="fp-export-pack-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition">Export .forgeprep Pack</button>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button type="button" id="fp-retest-mistakes-btn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition flex-1 sm:flex-none whitespace-nowrap">Re-Test Mistakes Vault</button>
+            <button type="button" id="fp-export-pack-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold transition flex-1 sm:flex-none whitespace-nowrap">Export .forgeprep Pack</button>
           </div>
         `;
-        const firstChild = bankView.children[1] || bankView.firstChild;
-        bankView.insertBefore(bar, firstChild);
+        const headerRow = document.getElementById('bank-header-row');
+        if (headerRow && headerRow.parentNode === bankView) {
+          headerRow.insertAdjacentElement('afterend', bar);
+        } else {
+          const firstChild = bankView.children[1] || bankView.firstChild;
+          bankView.insertBefore(bar, firstChild);
+        }
 
         const drillsToggleBtn = document.getElementById('bank-smart-drills-toggle');
         if (drillsToggleBtn && !drillsToggleBtn.dataset.wired) {
