@@ -561,7 +561,7 @@
               <i data-lucide="flag" class="w-3.5 h-3.5"></i>
               <span>Report</span>
             </button>
-            ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap max-w-full truncate">Practice ${escapeHtml(pracLabel)} (${pracCount}) →</button>` : ''}
+            ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap max-w-full truncate">Practice<span class="hidden sm:inline"> ${escapeHtml(pracLabel)}</span> (${pracCount}) →</button>` : ''}
           </div>
         </div>`;
 
@@ -907,12 +907,19 @@
         state.bankLastVisibleIds = sortedDirect.map((q) => q.id);
 
         const addModBtn = `
-          <div class="hier-mod-actions flex flex-wrap items-center gap-1.5">
-            <button type="button" data-rev-sheet-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition whitespace-nowrap" title="View all 1-line takeaway notes for ${escapeHtml(chap)}">📝 Revision Sheet</button>
-            <button type="button" data-rerender-hd-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition whitespace-nowrap" title="Re-render crops in this chapter at 2.2x WebP from stored PDFs (zero lost progress)">✨ Re-Render HD</button>
-            <button type="button" data-reparse-pdf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition whitespace-nowrap" title="Re-run latest parser on stored PDF while keeping bookmarks, stats &amp; notes">🔄 Re-Parse PDF</button>
-            <button type="button" data-autocat-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition whitespace-nowrap" title="Assign O-1, S-1, O-2, S-2, JM, JA sub-folders without losing progress">📂 Auto-Categorize Sub-Folders</button>
-            <button type="button" data-hf-add="module" data-hf-subj="${escapeHtml(subj)}" data-hf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap">+ Add Folder</button>
+          <div class="hier-mod-actions-wrap relative">
+            <button type="button" id="bank-chap-tools-btn" class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap transition" aria-expanded="false" aria-haspopup="true">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-500"></i>
+              <span>Tools</span>
+              <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+            </button>
+            <div id="bank-chap-tools-menu" class="hier-mod-actions hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+              <button type="button" data-rev-sheet-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition whitespace-nowrap" title="View all 1-line takeaway notes for ${escapeHtml(chap)}">📝 Revision Sheet</button>
+              <button type="button" data-rerender-hd-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold transition whitespace-nowrap" title="Re-render crops in this chapter at 2.2x WebP from stored PDFs (zero lost progress)">✨ Re-Render HD</button>
+              <button type="button" data-reparse-pdf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition whitespace-nowrap" title="Re-run latest parser on stored PDF while keeping bookmarks, stats &amp; notes">🔄 Re-Parse PDF</button>
+              <button type="button" data-autocat-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold transition whitespace-nowrap" title="Assign O-1, S-1, O-2, S-2, JM, JA sub-folders without losing progress">📂 Auto-Categorize Sub-Folders</button>
+              <button type="button" data-hf-add="module" data-hf-subj="${escapeHtml(subj)}" data-hf-chap="${escapeHtml(chap)}" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap">+ Add Folder</button>
+            </div>
           </div>`;
         container.innerHTML = `
           ${crumbBar([{ label: subj, nav: 'subj' }, { label: chap, nav: 'chap' }], chap, chapQs.length, addModBtn)}
@@ -967,6 +974,26 @@
               </div>` : (modules.length === 0 && directChapTests.length === 0 ? '<div class="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">This chapter is empty. Click <strong>+ Add Folder</strong> or save a Mock Test / Questions here.</div>' : '')}
           </div>`;
         document.getElementById('bank-hier-prac-btn')?.addEventListener('click', () => startPracticeWithList(sortAndFilterQuestions(chapQs, 'bank'), `${subj} › ${chap}`));
+        const chapToolsBtn = document.getElementById('bank-chap-tools-btn');
+        const chapToolsMenu = document.getElementById('bank-chap-tools-menu');
+        if (chapToolsBtn && chapToolsMenu) {
+          const closeChapTools = () => {
+            chapToolsMenu.classList.add('hidden');
+            chapToolsBtn.setAttribute('aria-expanded', 'false');
+          };
+          chapToolsBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const willOpen = chapToolsMenu.classList.contains('hidden');
+            chapToolsMenu.classList.toggle('hidden', !willOpen);
+            chapToolsBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          });
+          chapToolsMenu.addEventListener('click', () => closeChapTools());
+          if (window._fpChapToolsDocClose) document.removeEventListener('click', window._fpChapToolsDocClose);
+          window._fpChapToolsDocClose = (ev) => {
+            if (!ev.target.closest('.hier-mod-actions-wrap')) closeChapTools();
+          };
+          document.addEventListener('click', window._fpChapToolsDocClose);
+        }
         container.querySelector('[data-rev-sheet-chap]')?.addEventListener('click', () => {
           window.openChapterRevisionSheetModal?.({ subject: subj, chapter: chap });
         });

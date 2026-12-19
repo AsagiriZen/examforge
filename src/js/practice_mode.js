@@ -1072,10 +1072,12 @@
           ${(!correct && !isSolutionMode && typeof renderPracticeErrorReasonPillsHtml === 'function') ? renderPracticeErrorReasonPillsHtml(q, state.practiceCurrentAttemptErrTag) : ''}
           <div class="rounded-xl bg-white/95 border border-slate-200/90 p-3.5 text-slate-800 space-y-2.5 shadow-2xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" id="prac-toggle-sol-btn" class="text-xs font-bold text-slate-900 flex items-center gap-1.5 hover:text-blue-700 transition" title="Toggle Solution (S)">
-                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500"></i>
-                <span>Worked Solution &amp; Solving Steps</span>
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${solCollapsed ? 'Show (S)' : 'Hide (S)'}</span>
+              <button type="button" id="prac-toggle-sol-btn" class="w-full sm:w-auto text-xs font-bold text-slate-900 flex items-center justify-between sm:justify-start gap-1.5 hover:text-blue-700 transition" title="Toggle Solution (S)">
+                <span class="flex items-center gap-1.5 min-w-0">
+                  <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                  <span class="truncate">Worked Solution<span class="hidden sm:inline"> &amp; Solving Steps</span></span>
+                </span>
+                <span id="prac-sol-toggle-label" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0 whitespace-nowrap">${solCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span></span>
               </button>
               <div id="fb-sol-actions-row" class="flex flex-wrap items-center gap-1.5">
                 ${(!q.solution && !q.solutionImageDataUrl) ? `<button type="button" id="fb-gen-ai-sol-btn" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white">✨ Generate AI Solution</button>` : ''}
@@ -1104,8 +1106,8 @@
             state.practiceSolCollapsed = !state.practiceSolCollapsed;
             const bodyEl = document.getElementById('prac-sol-body');
             if (bodyEl) bodyEl.classList.toggle('hidden', state.practiceSolCollapsed);
-            const badgeEl = toggleSolBtn.querySelector('span:last-child');
-            if (badgeEl) badgeEl.textContent = state.practiceSolCollapsed ? 'Show (S)' : 'Hide (S)';
+            const badgeEl = document.getElementById('prac-sol-toggle-label');
+            if (badgeEl) badgeEl.innerHTML = `${state.practiceSolCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span>`;
           });
         }
         const aiBtn = document.getElementById('fb-gen-ai-sol-btn');
