@@ -831,7 +831,11 @@
           slot.imageLoaded = null;
           slot.pageCount = pdfDoc.numPages;
           slot.rawBytes = storedBytes;
+          const prevPdfId = slot.dbPdfId || '';
           slot.dbPdfId = await savePdfToDB(docKey, file.name, 'application/pdf', storedBytes);
+          if (prevPdfId && prevPdfId !== slot.dbPdfId && typeof pruneOrphanedPdfs === 'function') {
+            pruneOrphanedPdfs().catch(() => {});
+          }
 
           if (docKey === 'questions') {
             document.getElementById('pat-pages').value = `1-${pdfDoc.numPages}`;
@@ -855,7 +859,11 @@
             slot.pdfDoc = null;
             slot.imageLoaded = img;
             slot.pageCount = 1;
+            const prevPdfId = slot.dbPdfId || '';
             slot.dbPdfId = await savePdfToDB(docKey, file.name, file.type, e.target.result);
+            if (prevPdfId && prevPdfId !== slot.dbPdfId && typeof pruneOrphanedPdfs === 'function') {
+              pruneOrphanedPdfs().catch(() => {});
+            }
             if (docKey === 'questions') {
               await resetForNewQuestionsPdf(file.name, null);
             } else if (docKey === 'solutions') {

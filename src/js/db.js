@@ -748,12 +748,18 @@
             state.questions = state.questions.filter((q) => !purgeQIds.has(q.id));
             if (purgeTestIds.size > 0) {
               state.savedTests = state.savedTests.filter((t) => !purgeTestIds.has(t.id));
-              persistSavedTests();
+              await persistSavedTests();
             }
             if (matchingFolders.length > 0) {
               const fldIds = new Set(matchingFolders.map((f) => f.id));
               state.testFolders = state.testFolders.filter((f) => !fldIds.has(f.id));
               persistTestFolders();
+            }
+            if (purgeQIds.size > 0 && typeof flushQuestionsLightIndexNow === 'function') {
+              await flushQuestionsLightIndexNow();
+            }
+            if (purgeQIds.size > 0 && typeof pruneOrphanedPdfs === 'function') {
+              await pruneOrphanedPdfs();
             }
           } else {
             // Safe mode: keep questions & tests, shift up to subject level
@@ -1616,9 +1622,54 @@
         role: p.role || 'questions',
         name: p.name || '',
         mimeType: p.mimeType || 'application/pdf',
+        size: p.size || (p.data ? (p.data.byteLength !== undefined ? p.data.byteLength : String(p.data).length) : 0),
+        fingerprint: p.fingerprint || '',
         createdAt: p.createdAt || 0,
         _isLightPdf: true
       };
+    }
+
+    function computePdfFingerprint(bytesOrDataUrl) {
+      let bytes = null;
+      let size = 0;
+      if (!bytesOrDataUrl) return { size: 0, fingerprint: '' };
+      if (bytesOrDataUrl instanceof Uint8Array) {
+        bytes = bytesOrDataUrl;
+        size = bytes.byteLength;
+      } else if (bytesOrDataUrl instanceof ArrayBuffer) {
+        bytes = new Uint8Array(bytesOrDataUrl);
+        size = bytes.byteLength;
+      } else if (ArrayBuffer.isView(bytesOrDataUrl)) {
+        bytes = new Uint8Array(bytesOrDataUrl.buffer, bytesOrDataUrl.byteOffset, bytesOrDataUrl.byteLength);
+        size = bytes.byteLength;
+      } else if (typeof bytesOrDataUrl === 'string') {
+        size = bytesOrDataUrl.length;
+        let h = 2166136261 >>> 0;
+        const step = Math.max(1, Math.floor(size / 4096));
+        for (let i = 0; i < size; i += step) {
+          h ^= bytesOrDataUrl.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return { size, fingerprint: `str_${size}_${h.toString(16)}` };
+      } else {
+        return { size: 0, fingerprint: '' };
+      }
+      let h = 2166136261 >>> 0;
+      const mixSlice = (start, len) => {
+        const end = Math.min(size, start + len);
+        for (let i = start; i < end; i++) {
+          h ^= bytes[i];
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+      };
+      if (size <= 49152) {
+        mixSlice(0, size);
+      } else {
+        mixSlice(0, 16384);
+        mixSlice(Math.floor(size / 2) - 8192, 16384);
+        mixSlice(size - 16384, 16384);
+      }
+      return { size, fingerprint: `bin_${size}_${h.toString(16)}` };
     }
 
     async function loadLightPdfIndexFromIdb() {
@@ -2325,7 +2376,8 @@
       try { const p = JSON.parse(localStorage.getItem('examforge_saved_tests_v1') || '[]'); if (Array.isArray(p)) lsT = p; } catch {}
       try { const p = JSON.parse(localStorage.getItem('examforge_test_folders_v1') || '[]'); if (Array.isArray(p)) lsTf = p; } catch {}
       state.hierFolders = (idbHierFolders && idbHierFolders.length >= lsHf.length) ? idbHierFolders : lsHf;
-      state.savedTests = (idbSavedTests && idbSavedTests.length >= lsT.length) ? idbSavedTests : lsT;
+      // IndexedDB is authoritative for savedTests when present (even if empty []), preventing stale localStorage from resurrecting deleted tests.
+      state.savedTests = Array.isArray(idbSavedTests) ? idbSavedTests : lsT;
       state.testFolders = (idbTestFolders && idbTestFolders.length >= lsTf.length) ? idbTestFolders : lsTf;
       state.tests.sort((a, b) => b.date - a.date);
 
@@ -2573,12 +2625,102 @@
       scheduleSaveQuestionsLightIndex();
     }
 
-    async function deleteQuestionFromDB(id) {
+    async function deleteQuestionFromDB(id, opts = {}) {
       state.questions = state.questions.filter((q) => q.id !== id);
       await idbDelete('questions', id);
-      scheduleSaveQuestionsLightIndex();
+      if (!opts?.skipLightIndex) scheduleSaveQuestionsLightIndex();
+      if (!opts?.skipPdfPrune && typeof pruneOrphanedPdfs === 'function') {
+        await pruneOrphanedPdfs();
+      }
       syncFallbackStorage();
       refreshGlobalCountsAndSelects();
+    }
+
+    async function deleteSavedTestsByIds(testIds) {
+      const delSet = new Set((Array.isArray(testIds) ? testIds : [testIds]).filter(Boolean));
+      if (delSet.size === 0) return { deletedTests: 0, deletedQs: 0, detachedQs: 0, prunedPdfs: 0 };
+
+      const deletedTestsList = (state.savedTests || []).filter((t) => t && delSet.has(t.id));
+      const survivingTests = (state.savedTests || []).filter((t) => t && !delSet.has(t.id));
+
+      // Protect questions still referenced by any surviving test
+      const survivingTestQMap = new Map();
+      for (const st of survivingTests) {
+        for (const qid of (st.questionIds || [])) {
+          if (qid && !survivingTestQMap.has(qid)) survivingTestQMap.set(qid, st.id);
+        }
+      }
+      for (const q of (state.questions || [])) {
+        if (q?.savedTestId && !delSet.has(q.savedTestId) && !survivingTestQMap.has(q.id)) {
+          survivingTestQMap.set(q.id, q.savedTestId);
+        }
+      }
+
+      const delTestQIds = new Set();
+      for (const dt of deletedTestsList) {
+        for (const qid of (dt.questionIds || [])) {
+          if (qid) delTestQIds.add(qid);
+        }
+      }
+
+      const toDeleteIds = [];
+      const toDetachQs = [];
+      for (const q of (state.questions || [])) {
+        if (!q) continue;
+        const belongsToDeleted = delTestQIds.has(q.id) || delSet.has(q.savedTestId) || delSet.has(q.sourceTestId);
+        if (!belongsToDeleted) continue;
+        const survivingTid = survivingTestQMap.get(q.id) || '';
+        if (q.isTestOnly && !survivingTid) {
+          toDeleteIds.push(q.id);
+        } else if (delSet.has(q.savedTestId) || delSet.has(q.sourceTestId)) {
+          if (delSet.has(q.savedTestId)) q.savedTestId = survivingTid;
+          if (delSet.has(q.sourceTestId)) q.sourceTestId = survivingTid;
+          toDetachQs.push(q);
+        }
+      }
+
+      if (toDeleteIds.length > 0) {
+        const delQSet = new Set(toDeleteIds);
+        if (storageMode === 'indexeddb' && typeof idbDeleteBatch === 'function') {
+          for (let i = 0; i < toDeleteIds.length; i += 200) {
+            await idbDeleteBatch('questions', toDeleteIds.slice(i, i + 200));
+          }
+        } else {
+          for (const qid of toDeleteIds) await idbDelete('questions', qid);
+        }
+        state.questions = (state.questions || []).filter((q) => !delQSet.has(q.id));
+        if (typeof getBookmarkGroups === 'function' && typeof saveBookmarkGroups === 'function') {
+          const groups = getBookmarkGroups();
+          let changed = false;
+          groups.forEach((g) => {
+            const before = (g.questionIds || []).length;
+            g.questionIds = (g.questionIds || []).filter((qid) => !delQSet.has(qid));
+            if (g.questionIds.length !== before) changed = true;
+          });
+          if (changed) saveBookmarkGroups(groups);
+        }
+      }
+
+      for (const dq of toDetachQs) {
+        await idbPut('questions', dq);
+      }
+
+      state.savedTests = survivingTests;
+      await persistSavedTests();
+      if ((toDeleteIds.length > 0 || toDetachQs.length > 0) && typeof flushQuestionsLightIndexNow === 'function') {
+        await flushQuestionsLightIndexNow();
+      }
+      const pruneRes = typeof pruneOrphanedPdfs === 'function'
+        ? await pruneOrphanedPdfs()
+        : { removedCount: 0 };
+      syncFallbackStorage();
+      refreshGlobalCountsAndSelects();
+      return {
+        deletedTests: delSet.size,
+        deletedQs: toDeleteIds.length,
+        detachedQs: toDetachQs.length,
+        prunedPdfs: pruneRes.removedCount || 0
+      };
     }
 
     async function saveTestToDB(testObj) {
@@ -2671,11 +2813,113 @@
     }
 
     async function savePdfToDB(role, name, mimeType, bytesOrDataUrl) {
+      const { size, fingerprint } = computePdfFingerprint(bytesOrDataUrl);
+      if (storageMode === 'indexeddb' && state.storedPdfs.length === 0 && dbInstance) {
+        try {
+          const existingStubs = await loadLightPdfIndexFromIdb();
+          if (Array.isArray(existingStubs)) state.storedPdfs = existingStubs;
+        } catch {}
+      }
+      if (size > 0 && fingerprint) {
+        const dup = (state.storedPdfs || []).find((p) => (
+          p && p.id && p.role === role && String(p.name || '') === String(name || '')
+          && p.size === size && p.fingerprint === fingerprint
+        ));
+        if (dup) return dup.id;
+      }
       const id = 'pdf_' + role + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const record = { id, role, name, mimeType, data: bytesOrDataUrl, createdAt: Date.now() };
+      const record = { id, role, name, mimeType, data: bytesOrDataUrl, size, fingerprint, createdAt: Date.now() };
       await idbPut('pdfs', record);
       state.storedPdfs.unshift(storageMode === 'indexeddb' ? toLightPdfStub(record) : record);
       return id;
+    }
+
+    function getReferencedPdfIdsSet({ includeActiveSlots = true } = {}) {
+      const referenced = new Set();
+      const namesNeedingFallback = new Set();
+      for (const q of (state.questions || [])) {
+        if (!q) continue;
+        if (q.sourcePdfId) {
+          referenced.add(q.sourcePdfId);
+        } else {
+          const nm = String(q.sourcePdfName || q.sourcePdf || '').trim();
+          if (nm) namesNeedingFallback.add(nm);
+        }
+        if (q.solutionPdfId) referenced.add(q.solutionPdfId);
+      }
+      for (const t of (state.savedTests || [])) {
+        if (!t) continue;
+        if (t.sourcePdfId) referenced.add(t.sourcePdfId);
+        if (t.solutionPdfId) referenced.add(t.solutionPdfId);
+        if (t.syllabusAttachment?.pdfId) referenced.add(t.syllabusAttachment.pdfId);
+      }
+      if (includeActiveSlots) {
+        if (state.docs?.questions?.dbPdfId) referenced.add(state.docs.questions.dbPdfId);
+        if (state.docs?.solutions?.dbPdfId) referenced.add(state.docs.solutions.dbPdfId);
+        if (state.pendingTestSyllabusAttachment?.pdfId) referenced.add(state.pendingTestSyllabusAttachment.pdfId);
+        if (state.modalSyllabusAttachment?.pdfId) referenced.add(state.modalSyllabusAttachment.pdfId);
+        for (const s of (state.staged || [])) {
+          if (s?.sourcePdfId) referenced.add(s.sourcePdfId);
+          if (s?.solutionPdfId) referenced.add(s.solutionPdfId);
+        }
+      }
+      if (namesNeedingFallback.size > 0) {
+        for (const p of (state.storedPdfs || [])) {
+          if (p && p.id && namesNeedingFallback.has(String(p.name || '').trim())) {
+            referenced.add(p.id);
+          }
+        }
+      }
+      return referenced;
+    }
+
+    async function ensureStoredPdfsIndexLoaded() {
+      if (storageMode !== 'indexeddb' || !dbInstance) return state.storedPdfs || [];
+      if (state.storedPdfs.length === 0) {
+        try {
+          const keys = await idbGetAllKeys('pdfs');
+          if (keys.length > 0) {
+            state.storedPdfs = await loadLightPdfIndexFromIdb();
+          }
+        } catch {}
+      }
+      return state.storedPdfs || [];
+    }
+
+    async function pruneOrphanedPdfs({ includeActiveSlots = true, orphanIdsOverride = null } = {}) {
+      if (!state.dbHydrated) return { removedCount: 0, keptCount: (state.storedPdfs || []).length, freedBytes: 0 };
+      if (storageMode === 'indexeddb' && !dbInstance) return { removedCount: 0, keptCount: (state.storedPdfs || []).length, freedBytes: 0 };
+
+      await ensureStoredPdfsIndexLoaded();
+      const allKeys = storageMode === 'indexeddb'
+        ? await idbGetAllKeys('pdfs')
+        : (state.storedPdfs || []).map((p) => p?.id).filter(Boolean);
+      if (allKeys.length === 0) return { removedCount: 0, keptCount: 0, freedBytes: 0 };
+
+      const referenced = getReferencedPdfIdsSet({ includeActiveSlots });
+      const orphanIds = Array.isArray(orphanIdsOverride)
+        ? orphanIdsOverride.filter((id) => id && !referenced.has(id) && allKeys.includes(id))
+        : allKeys.filter((id) => id && !referenced.has(id));
+      if (orphanIds.length === 0) return { removedCount: 0, keptCount: allKeys.length, freedBytes: 0 };
+
+      const stubSizeById = new Map((state.storedPdfs || []).map((p) => [p?.id, p?.size || 0]));
+      const freedBytes = orphanIds.reduce((sum, id) => sum + (stubSizeById.get(id) || 0), 0);
+      const orphanSet = new Set(orphanIds);
+
+      if (storageMode === 'indexeddb') {
+        for (let i = 0; i < orphanIds.length; i += 20) {
+          await idbDeleteBatch('pdfs', orphanIds.slice(i, i + 20));
+          if (typeof bgYield === 'function') await bgYield();
+        }
+      }
+      state.storedPdfs = (state.storedPdfs || []).filter((p) => p && !orphanSet.has(p.id));
+      if (state.docs?.questions?.dbPdfId && orphanSet.has(state.docs.questions.dbPdfId)) {
+        state.docs.questions.dbPdfId = '';
+      }
+      if (state.docs?.solutions?.dbPdfId && orphanSet.has(state.docs.solutions.dbPdfId)) {
+        state.docs.solutions.dbPdfId = '';
+      }
+      return { removedCount: orphanIds.length, keptCount: allKeys.length - orphanIds.length, freedBytes };
     }
 
     function getStoredPdfRecordForQuestion(q, role = 'solutions') {
@@ -2692,12 +2936,10 @@
       }
       const srcName = String(q?.sourcePdfName || q?.sourcePdf || '').trim();
       if (srcName) {
-        const byName = state.storedPdfs.find((p) => p && String(p.name || '').trim() === srcName);
-        if (byName) return byName;
-      }
-      if (!q?.sourcePdfId && !q?.solutionPdfId) {
-        const latest = state.storedPdfs.find((p) => p.role === role);
-        if (latest) return latest;
+        const exactNameMatches = state.storedPdfs.filter((p) => p && String(p.name || '').trim() === srcName);
+        if (exactNameMatches.length > 0) {
+          return exactNameMatches.find((p) => p.role === role) || exactNameMatches[0];
+        }
       }
       return null;
     }

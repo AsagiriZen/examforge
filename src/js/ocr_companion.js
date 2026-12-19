@@ -131,7 +131,11 @@
         slot.rawBytes = copyForStorage;
         slot.localOcrApplied = true;
         try {
+          const prevPdfId = slot.dbPdfId || '';
           slot.dbPdfId = await savePdfToDB(docKey, label, 'application/pdf', copyForStorage);
+          if (prevPdfId && prevPdfId !== slot.dbPdfId && typeof pruneOrphanedPdfs === 'function') {
+            pruneOrphanedPdfs().catch(() => {});
+          }
         } catch {}
         if (state.activeDocKey === docKey && typeof renderPdfPage === 'function') {
           try { await renderPdfPage(slot.currentPage || 1); } catch {}

@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.53 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.54 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.53</span>'), 'Sidebar version badge must be v3.3.53');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.53';"), 'CURRENT_APP_VERSION must be v3.3.53');
-  assert.ok(html.includes("appVersion: 'v3.3.53'"), 'appVersion fields must be v3.3.53');
-  assert.ok(html.includes('Using cached v3.3.53.'), 'Offline fallback toast must be v3.3.53');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.53';"), 'sw.js CACHE_NAME must match v3.3.53 in lockstep');
+  assert.ok(html.includes('>v3.3.54</span>'), 'Sidebar version badge must be v3.3.54');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.54';"), 'CURRENT_APP_VERSION must be v3.3.54');
+  assert.ok(html.includes("appVersion: 'v3.3.54'"), 'appVersion fields must be v3.3.54');
+  assert.ok(html.includes('Using cached v3.3.54.'), 'Offline fallback toast must be v3.3.54');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.54';"), 'sw.js CACHE_NAME must match v3.3.54 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -1001,6 +1001,144 @@ test('v3.3.53 Sleek mobile UX: top toast clears footer, collapsible Edit/PDFs me
   assert.ok(html.includes('<span class="hidden sm:inline">Recategorize </span>Difficulty:'), 'Difficulty bar must use concise single-row label on mobile');
   assert.ok(html.includes('Collections in ${escapeHtml(chap)}<span class="hidden sm:inline"> (Module / GRP / SQB / RACE)</span>'), 'Collections heading must stay concise on mobile');
 });
+
+test('v3.3.54 Auto Extract has no undeclared syncFloatingPill/title ReferenceError and reports errors', () => {
+  const parser = fs.readFileSync(path.join(ROOT, 'src/js/parser_pdf.js'), 'utf8');
+  const fnStart = parser.indexOf('async function runOneClickOfflineProcess()');
+  const fnEnd = parser.indexOf('async function runAutoMatchSolutions()', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart, 'runOneClickOfflineProcess must exist');
+  const fnBody = parser.slice(fnStart, fnEnd);
+  assert.ok(!fnBody.includes('syncFloatingPill('), 'runOneClickOfflineProcess must never call batch-scoped syncFloatingPill or undeclared title');
+  assert.ok(fnBody.includes('catch (err)'), 'runOneClickOfflineProcess must catch and surface errors via toast');
+});
+
+test('v3.3.54 Daily goal bar and heatmap follow all 3 accent themes across light/soft/dark', () => {
+  const views = fs.readFileSync(path.join(ROOT, 'src/html/views.html'), 'utf8');
+  const cbt = fs.readFileSync(path.join(ROOT, 'src/js/cbt_engine.js'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+  assert.ok(views.includes('id="home-goal-bar" class="h-full fp-goal-bar'), 'Daily goal bar must use accent-aware .fp-goal-bar');
+  assert.ok(!views.includes('id="home-goal-bar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500'), 'Daily goal bar must not hardcode blue-to-emerald gradient');
+  assert.ok(views.includes('fp-hm-cell fp-hm-0') && views.includes('fp-hm-cell fp-hm-3'), 'Heatmap legend must use accent CSS variable classes');
+  assert.ok(cbt.includes("const cls = cnt === 0 ? 'fp-hm-0' : cnt < 10 ? 'fp-hm-1' : cnt < 25 ? 'fp-hm-2' : 'fp-hm-3';"), 'Heatmap grid cells must use accent classes instead of hardcoded emerald');
+  assert.ok(css.includes('--fp-hm-1:') && css.includes('--fp-hm-2:') && css.includes('--fp-hm-3:') && css.includes('.fp-goal-bar'), 'styles.css must define accent heatmap tokens and .fp-goal-bar');
+  assert.ok(css.includes('html.dark-mode[data-accent="charcoal"]') && css.includes('--fp-grad-from: #d97706'), 'Dark Charcoal & Amber must define its own gradient and heatmap tokens');
+});
+
+test('v3.3.54 Orphan PDF deduplication, auto-prune, strict PDF lookup & cleanup UI', () => {
+  const db = fs.readFileSync(path.join(ROOT, 'src/js/db.js'), 'utf8');
+  const wiring = fs.readFileSync(path.join(ROOT, 'src/js/ui_wiring.js'), 'utf8');
+  const theme = fs.readFileSync(path.join(ROOT, 'src/js/theme_settings.js'), 'utf8');
+  const bank = fs.readFileSync(path.join(ROOT, 'src/js/practice_bank.js'), 'utf8');
+  const modals = fs.readFileSync(path.join(ROOT, 'src/html/modals.html'), 'utf8');
+  assert.ok(db.includes('function computePdfFingerprint('), 'savePdfToDB must fingerprint PDFs to avoid duplicate storage');
+  assert.ok(db.includes('function getReferencedPdfIdsSet('), 'Must expose getReferencedPdfIdsSet');
+  assert.ok(db.includes('async function pruneOrphanedPdfs('), 'Must expose pruneOrphanedPdfs');
+  assert.ok(!db.includes('const latest = state.storedPdfs.find((p) => p.role === role);'), 'Must never fall back to an unrelated latest PDF (e.g. old Motion answer key)');
+  assert.ok(bank.includes("getStoredPdfRecordForQuestion(q, 'questions')") && bank.includes("getStoredPdfRecordForQuestion(q, 'solutions')"), 'Practice bank Q/Sol PDF buttons must only appear for matching PDFs');
+  assert.ok(wiring.includes('pdfKeys = allPdfKeys.filter((id) => refSet.has(id));'), 'Full Archive export must exclude orphaned/unreferenced PDFs');
+  assert.ok(wiring.includes('await pruneOrphanedPdfs()'), 'Practice Bank reset must prune orphaned PDFs');
+  assert.ok(modals.includes('id="ps-prune-orphans-btn"') && modals.includes('id="ebm-prune-orphans-btn"'), 'Both Settings and Export Backup modal must offer unused PDF cleanup');
+  assert.ok(theme.includes('window.pruneOrphanedPdfsWithConfirm = async function'), 'Must provide safe custom-modal confirmation for pruning orphaned PDFs');
+});
+
+test('v3.3.54 Deleting saved tests removes exclusive test-only Qs, detaches shared Qs, trusts IDB & avoids resurrection', () => {
+  const db = fs.readFileSync(path.join(ROOT, 'src/js/db.js'), 'utf8');
+  const hub = fs.readFileSync(path.join(ROOT, 'src/js/tests_hub.js'), 'utf8');
+  const bank = fs.readFileSync(path.join(ROOT, 'src/js/practice_bank.js'), 'utf8');
+  const wiring = fs.readFileSync(path.join(ROOT, 'src/js/ui_wiring.js'), 'utf8');
+  assert.ok(db.includes('async function deleteSavedTestsByIds(testIds)'), 'Must provide shared deleteSavedTestsByIds helper');
+  assert.ok(db.includes('state.savedTests = Array.isArray(idbSavedTests) ? idbSavedTests : lsT;'), 'IndexedDB saved_tests must be authoritative so stale localStorage cannot resurrect deleted tests');
+  assert.ok(!db.includes('state.savedTests = (idbSavedTests && idbSavedTests.length >= lsT.length)'), 'Must not prefer longer stale localStorage array over IndexedDB');
+  const hubCalls = (hub.match(/await deleteSavedTestsByIds\(/g) || []).length;
+  assert.ok(hubCalls >= 2, `Tests hub single & bulk delete must both use deleteSavedTestsByIds (got ${hubCalls})`);
+  assert.ok(bank.includes('await deleteSavedTestsByIds([t.id]);'), 'Practice bank test delete must use deleteSavedTestsByIds');
+  assert.ok(wiring.includes('await deleteSavedTestsByIds(delTestIds);'), 'Tests reset modal must use deleteSavedTestsByIds');
+});
+
+async function runBehavioralChecks() {
+  const name = 'v3.3.54 Behavioral check: computePdfFingerprint, getReferencedPdfIdsSet, strict PDF lookup & deleteSavedTestsByIds';
+  try {
+    const db = fs.readFileSync(path.join(ROOT, 'src/js/db.js'), 'utf8');
+    const fpMatch = db.match(/function computePdfFingerprint\(bytesOrDataUrl\) \{[\s\S]*?\n    \}/);
+    const refMatch = db.match(/function getReferencedPdfIdsSet\(\{ includeActiveSlots = true \} = \{\}\) \{[\s\S]*?\n    \}/);
+    const lookupMatch = db.match(/function getStoredPdfRecordForQuestion\(q, role = 'solutions'\) \{[\s\S]*?\n    \}/);
+    const delTestsMatch = db.match(/async function deleteSavedTestsByIds\(testIds\) \{[\s\S]*?\n    \}/);
+    assert.ok(fpMatch && refMatch && lookupMatch && delTestsMatch, 'Helpers must be extractable for behavioral verification');
+    const calls = { idbDeleted: [], idbPut: [], persisted: 0, flushed: 0, pruned: 0 };
+    const sandbox = {
+      Uint8Array, ArrayBuffer, Math, Set, Map, String, Boolean, Array,
+      storageMode: 'indexeddb',
+      state: {
+        questions: [
+          { id: 'q1', sourcePdfId: 'pdf_live_q', solutionPdfId: 'pdf_live_s', sourcePdfName: 'a.pdf' },
+          { id: 'q2', sourcePdfName: 'legacy.pdf' },
+        ],
+        savedTests: [{ id: 't1', sourcePdfId: 'pdf_test_q', syllabusAttachment: { pdfId: 'pdf_syl' } }],
+        storedPdfs: [
+          { id: 'pdf_live_q', name: 'a.pdf', role: 'questions' },
+          { id: 'pdf_legacy', name: 'legacy.pdf', role: 'questions' },
+          { id: 'pdf_orphan', name: 'motion_key.pdf', role: 'solutions' },
+        ],
+        docs: { questions: { dbPdfId: 'pdf_active' }, solutions: { dbPdfId: '' } },
+        staged: [],
+      },
+      idbDeleteBatch: async (_store, ids) => { calls.idbDeleted.push(...ids); },
+      idbDelete: async (_store, id) => { calls.idbDeleted.push(id); },
+      idbPut: async (_store, rec) => { calls.idbPut.push(rec); },
+      persistSavedTests: async () => { calls.persisted++; },
+      flushQuestionsLightIndexNow: async () => { calls.flushed++; },
+      pruneOrphanedPdfs: async () => { calls.pruned++; return { removedCount: 1 }; },
+      syncFallbackStorage: () => {},
+      refreshGlobalCountsAndSelects: () => {},
+    };
+    vm.runInNewContext(`${fpMatch[0]}\n${refMatch[0]}\n${lookupMatch[0]}\n${delTestsMatch[0]}`, sandbox);
+    const a1 = sandbox.computePdfFingerprint(new Uint8Array([1, 2, 3, 4]));
+    const a2 = sandbox.computePdfFingerprint(new Uint8Array([1, 2, 3, 4]));
+    const b1 = sandbox.computePdfFingerprint(new Uint8Array([1, 2, 3, 5]));
+    assert.strictEqual(a1.fingerprint, a2.fingerprint, 'Identical bytes must share fingerprint');
+    assert.notStrictEqual(a1.fingerprint, b1.fingerprint, 'Different bytes must have distinct fingerprints');
+    const refWithActive = sandbox.getReferencedPdfIdsSet({ includeActiveSlots: true });
+    assert.ok(refWithActive.has('pdf_live_q') && refWithActive.has('pdf_live_s') && refWithActive.has('pdf_legacy') && refWithActive.has('pdf_test_q') && refWithActive.has('pdf_syl') && refWithActive.has('pdf_active'));
+    assert.ok(!refWithActive.has('pdf_orphan'), 'Unreferenced PDF must NOT be in referenced set');
+    const refNoActive = sandbox.getReferencedPdfIdsSet({ includeActiveSlots: false });
+    assert.ok(!refNoActive.has('pdf_active'), 'Active slot PDF must be excluded when includeActiveSlots=false');
+
+    // Strict PDF lookup must NOT grab unrelated Motion answer key
+    const noMatch = sandbox.getStoredPdfRecordForQuestion({ id: 'q_manual', sourcePdf: 'Manual' }, 'solutions');
+    assert.strictEqual(noMatch, null, 'Question with no linked/matching PDF must return null, never unrelated latest PDF');
+
+    // deleteSavedTestsByIds behavioral test
+    sandbox.state.savedTests = [
+      { id: 't_del', questionIds: ['q_excl', 'q_shared', 'q_prac'] },
+      { id: 't_keep', questionIds: ['q_shared'] },
+    ];
+    sandbox.state.questions = [
+      { id: 'q_excl', isTestOnly: true, savedTestId: 't_del' },
+      { id: 'q_shared', isTestOnly: true, savedTestId: 't_del', sourceTestId: 't_del' },
+      { id: 'q_prac', isTestOnly: false, savedTestId: 't_del', sourceTestId: 't_del' },
+    ];
+    const delRes = await sandbox.deleteSavedTestsByIds(['t_del']);
+    assert.strictEqual(delRes.deletedTests, 1);
+    assert.strictEqual(delRes.deletedQs, 1);
+    assert.strictEqual(delRes.detachedQs, 2);
+    assert.deepStrictEqual(calls.idbDeleted, ['q_excl'], 'Only exclusive test-only Q must be deleted');
+    assert.deepStrictEqual(sandbox.state.savedTests.map((t) => t.id), ['t_keep']);
+    const sharedAfter = sandbox.state.questions.find((q) => q.id === 'q_shared');
+    const pracAfter = sandbox.state.questions.find((q) => q.id === 'q_prac');
+    assert.strictEqual(sharedAfter.savedTestId, 't_keep', 'Shared Q must be reassigned to surviving test');
+    assert.strictEqual(sharedAfter.sourceTestId, 't_keep', 'Shared Q sourceTestId must be reassigned');
+    assert.strictEqual(pracAfter.savedTestId, '', 'Practice Q must have deleted savedTestId cleared');
+    assert.strictEqual(pracAfter.sourceTestId, '', 'Practice Q must have deleted sourceTestId cleared');
+    assert.ok(calls.persisted === 1 && calls.flushed === 1 && calls.pruned === 1, 'Must persist tests, flush light index, and prune orphan PDFs');
+    console.log(`  [PASS] ${name}`);
+    passed++;
+  } catch (err) {
+    console.error(`  [FAIL] ${name}: ${err.message}`);
+    failed++;
+  }
+}
+
+await runBehavioralChecks();
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);

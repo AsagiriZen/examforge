@@ -428,14 +428,8 @@
         e.stopPropagation();
         const t = state.savedTests.find((x) => x.id === btn.dataset.testDel);
         if (!t) return;
-        openModal('Delete Saved Test', `Delete "${t.title}"? Questions inside this test will also be removed.`, 'Delete Test', async () => {
-          const ids = new Set(t.questionIds || []);
-          for (const qid of ids) {
-            const q = state.questions.find((x) => x.id === qid && x.sourceTestId === t.id);
-            if (q) await deleteQuestionFromDB(q.id);
-          }
-          state.savedTests = state.savedTests.filter((x) => x.id !== t.id);
-          persistSavedTests();
+        openModal('Delete Saved Test', `Delete "${t.title}"? Test-only questions exclusive to this test and any unused source PDFs will also be removed (shared Practice Bank questions stay intact).`, 'Delete Test', async () => {
+          await deleteSavedTestsByIds([t.id]);
           renderTestsHub();
           renderBank();
           showToast('Saved test deleted.');
@@ -1189,8 +1183,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-0.5">
               <button data-action="assign-folder" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-indigo-600 hover:bg-indigo-50 font-semibold" title="Add to Book or Folder">+ Book</button>
-              ${(q.sourcePdfId || state.storedPdfs.some((p) => p.role === 'questions')) ? `<button data-action="view-q-pdf" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-50 font-semibold" title="Open Question PDF">Q PDF</button>` : ''}
-              ${(q.solutionPdfId || state.storedPdfs.some((p) => p.role === 'solutions')) ? `<button data-action="verify-sol" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-emerald-600 hover:bg-emerald-50 font-semibold" title="Open Solution PDF">Sol PDF</button>` : ''}
+              ${getStoredPdfRecordForQuestion(q, 'questions') ? `<button data-action="view-q-pdf" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-blue-600 hover:bg-blue-50 font-semibold" title="Open Question PDF">Q PDF</button>` : ''}
+              ${getStoredPdfRecordForQuestion(q, 'solutions') ? `<button data-action="verify-sol" data-id="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg text-emerald-600 hover:bg-emerald-50 font-semibold" title="Open Solution PDF">Sol PDF</button>` : ''}
               <button data-action="report" data-id="${escapeHtml(q.id)}" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Report error on this question (Send to Dev)">
                 <i data-lucide="flag" class="w-3.5 h-3.5"></i>
               </button>

@@ -2645,7 +2645,6 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
       const cropWeight = hasSolDoc ? 72 : 100;
       const setOneClickProgress = (pct, text) => {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
-        syncFloatingPill(title ? `${title} (${clamped}%)` : '');
         if (fillEl) fillEl.style.width = `${clamped}%`;
         if (labelEl) {
           labelEl.innerHTML = `<span class="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin inline-block shrink-0"></span><span>${text} (${clamped}%)</span>`;
@@ -2737,6 +2736,9 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         if (typeof window.auditAndOfferAiRepair === 'function') {
           setTimeout(() => window.auditAndOfferAiRepair({ source: 'single' }), 250);
         }
+      } catch (err) {
+        console.error('Auto Extract failed:', err);
+        showToast('Auto Extract failed: ' + (err?.message || 'Unknown error'), 'error');
       } finally {
         btn.disabled = false;
         if (fillEl) fillEl.style.width = '0%';

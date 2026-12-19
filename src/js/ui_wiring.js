@@ -206,6 +206,9 @@
         setRightTab('staged');
         renderAllVisibleOverlays();
         renderStagedQueue();
+        if (typeof pruneOrphanedPdfs === 'function') {
+          pruneOrphanedPdfs().catch(() => {});
+        }
         showToast('PDF2CBT reset (staged crops & Solutions PDF cleared)!', 'info');
       });
 
@@ -1887,13 +1890,17 @@
             if (changed) saveBookmarkGroups(groups);
           }
           syncFallbackStorage();
+          const pdfPruneRes = typeof pruneOrphanedPdfs === 'function'
+            ? await pruneOrphanedPdfs()
+            : { removedCount: 0 };
           closeBankResetModal();
           refreshGlobalCountsAndSelects();
           updateBankBulkBar();
           renderBank();
           if (state.activeTab === 'home' && typeof renderHomeDashboard === 'function') renderHomeDashboard();
           if (typeof renderBookmarksView === 'function') renderBookmarksView();
-          showToast(`Reset complete — permanently removed ${ids.length} question${ids.length === 1 ? '' : 's'}.`, 'info');
+          const pdfNote = pdfPruneRes.removedCount > 0 ? ` + ${pdfPruneRes.removedCount} unused PDF${pdfPruneRes.removedCount === 1 ? '' : 's'}` : '';
+          showToast(`Reset complete — permanently removed ${ids.length} question${ids.length === 1 ? '' : 's'}${pdfNote}.`, 'info');
         } catch (err) {
           showToast('Reset failed: ' + (err?.message || 'Unknown error'), 'error');
           if (confirmBtn) confirmBtn.disabled = false;
@@ -2989,7 +2996,13 @@
           const enc = new TextEncoder();
           const writer = new StreamingZipWriter(fileWritable);
 
-          const pdfKeys = (includePdfs && storageMode === 'indexeddb') ? await idbGetAllKeys('pdfs') : [];
+          const allPdfKeys = (includePdfs && storageMode === 'indexeddb') ? await idbGetAllKeys('pdfs') : [];
+          let pdfKeys = allPdfKeys;
+          if (includePdfs && storageMode === 'indexeddb' && typeof getReferencedPdfIdsSet === 'function') {
+            if (typeof ensureStoredPdfsIndexLoaded === 'function') await ensureStoredPdfsIndexLoaded();
+            const refSet = getReferencedPdfIdsSet({ includeActiveSlots: false });
+            pdfKeys = allPdfKeys.filter((id) => refSet.has(id));
+          }
           const qKeys = (storageMode === 'indexeddb') ? await idbGetAllKeys('questions') : [];
           const Q_CHUNK_SIZE = 50;
           const totalQCount = (storageMode === 'indexeddb') ? qKeys.length : (state.questions || []).length;
@@ -3222,29 +3235,58 @@
       });
       window.syncHideSolvedDuplicatesTogglesUI?.();
 
+      const refreshExportModalStats = async () => {
+        const modal = document.getElementById('export-backup-modal');
+        if (!modal) return;
+        const statsEl = document.getElementById('ebm-stats-line');
+        const orphanBar = document.getElementById('ebm-orphan-bar');
+        const orphanTxt = document.getElementById('ebm-orphan-text');
+        const qCount = (state.questions || []).length;
+        const pdfCount = (state.storedPdfs || []).length;
+        if (statsEl) {
+          statsEl.textContent = `${qCount.toLocaleString()} Question(s) • ${pdfCount} Stored Source PDF(s) • ${state.savedTests?.length || 0} Mock Test(s)`;
+        }
+        if (orphanBar) orphanBar.classList.add('hidden');
+        if (typeof window.computeIndexedDbStorageStats === 'function') {
+          try {
+            const st = await window.computeIndexedDbStorageStats({ fastEstimate: true });
+            if (!st || modal.classList.contains('hidden')) return;
+            const fmtMb = (b) => `${(b / (1024 * 1024)).toFixed(1)} MB`;
+            if (statsEl) {
+              const pdfSummary = st.orphanPdfCount > 0
+                ? `${st.linkedPdfCount} linked PDF(s) (~${fmtMb(st.linkedPdfBytes)}) + ${st.orphanPdfCount} unused (~${fmtMb(st.orphanPdfBytes)})`
+                : `${st.pdfCount} Stored PDF(s) (~${fmtMb(st.pdfBytes)})`;
+              statsEl.textContent = `${st.qCount.toLocaleString()} Qs (~${fmtMb(st.qBytes)}) • ${pdfSummary}`;
+            }
+            if (orphanBar && orphanTxt) {
+              if (st.orphanPdfCount > 0) {
+                orphanTxt.textContent = `${st.orphanPdfCount} unused/orphaned PDF${st.orphanPdfCount === 1 ? '' : 's'} (~${fmtMb(st.orphanPdfBytes)}) found — excluded from Full Archive.`;
+                orphanBar.classList.remove('hidden');
+              } else {
+                orphanBar.classList.add('hidden');
+              }
+            }
+          } catch {}
+        }
+      };
+
+      document.getElementById('ebm-prune-orphans-btn')?.addEventListener('click', () => {
+        if (typeof window.pruneOrphanedPdfsWithConfirm === 'function') {
+          window.pruneOrphanedPdfsWithConfirm(async () => {
+            await refreshExportModalStats();
+          });
+        }
+      });
+
       document.getElementById('export-db-btn').addEventListener('click', async () => {
         const modal = document.getElementById('export-backup-modal');
         if (!modal) {
           await runBackupZipExport({ includePdfs: false });
           return;
         }
-        const statsEl = document.getElementById('ebm-stats-line');
-        const qCount = (state.questions || []).length;
-        const pdfCount = (state.storedPdfs || []).length;
-        if (statsEl) {
-          statsEl.textContent = `${qCount.toLocaleString()} Question(s) • ${pdfCount} Stored Source PDF(s) • ${state.savedTests?.length || 0} Mock Test(s)`;
-        }
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
-        if (typeof window.computeIndexedDbStorageStats === 'function') {
-          window.computeIndexedDbStorageStats({ fastEstimate: true }).then((st) => {
-            if (!st || modal.classList.contains('hidden')) return;
-            const fmtMb = (b) => `${(b / (1024 * 1024)).toFixed(1)} MB`;
-            if (statsEl) {
-              statsEl.textContent = `${st.qCount.toLocaleString()} Qs (~${fmtMb(st.qBytes)}) • ${st.pdfCount} Stored PDF(s) (~${fmtMb(st.pdfBytes)})`;
-            }
-          }).catch(() => {});
-        }
+        refreshExportModalStats();
       });
 
       document.getElementById('import-db-input').addEventListener('change', async (e) => {
@@ -3785,17 +3827,11 @@
             }
 
             if (mode === 'delete_tests') {
-              const delTestIds = new Set(matchedTests.map((t) => t.id));
+              const delTestIds = matchedTests.map((t) => t.id);
               const delFolderIds = new Set(matchedFolders.map((f) => f.id));
-              if (delTestIds.size > 0) {
-                state.savedTests = (state.savedTests || []).filter((t) => !delTestIds.has(t.id));
-                persistSavedTests();
-              }
-              if (delFolderIds.size > 0) {
-                state.testFolders = (state.testFolders || []).filter((f) => !delFolderIds.has(f.id));
-                persistTestFolders();
-              }
-              if (testOnlyQIds.size > 0) {
+              if (delTestIds.length > 0 && typeof deleteSavedTestsByIds === 'function') {
+                await deleteSavedTestsByIds(delTestIds);
+              } else if (testOnlyQIds.size > 0) {
                 state.questions = (state.questions || []).filter((q) => !testOnlyQIds.has(q.id));
                 if (storageMode === 'indexeddb') {
                   const arr = Array.from(testOnlyQIds);
@@ -3803,6 +3839,11 @@
                   clearTimeout(_lightIndexSaveTimer);
                   await idbPut('meta', { key: 'questions_light_index_v1', value: state.questions.map(toLightQuestionStub) });
                 }
+                if (typeof pruneOrphanedPdfs === 'function') await pruneOrphanedPdfs();
+              }
+              if (delFolderIds.size > 0) {
+                state.testFolders = (state.testFolders || []).filter((f) => !delFolderIds.has(f.id));
+                persistTestFolders();
               }
               if (state.testsOpenFolderId && delFolderIds.has(state.testsOpenFolderId)) state.testsOpenFolderId = '';
               state.testsSelectedIds?.clear?.();

@@ -1,16 +1,16 @@
-    function persistSavedTests() {
+    async function persistSavedTests() {
       const list = state.savedTests || [];
-      if (state.dbHydrated) {
-        if (storageMode === 'indexeddb') {
-          idbPut('meta', { key: 'saved_tests', value: list }).catch(() => {});
-        }
-        try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(list)); } catch {}
-      }
       const cnt = list.length;
       const b1 = document.getElementById('nav-tests-count');
       const b2 = document.getElementById('nav-tests-count-mobile');
       if (b1) b1.textContent = String(cnt);
       if (b2) b2.textContent = String(cnt);
+      if (state.dbHydrated) {
+        try { localStorage.setItem('examforge_saved_tests_v1', JSON.stringify(list)); } catch {}
+        if (storageMode === 'indexeddb') {
+          try { await idbPut('meta', { key: 'saved_tests', value: list }); } catch {}
+        }
+      }
     }
 
     function getSavedTestQuestions(testObj) {
@@ -310,13 +310,8 @@
         e.stopPropagation();
         const t = state.savedTests.find((x) => x.id === btn.dataset.stDel);
         if (!t) return;
-        openModal('Delete Saved Test?', `Delete "${t.title}"? Its questions will also be removed from this test.`, 'Delete', async () => {
-          const qs = getSavedTestQuestions(t);
-          for (const q of qs) {
-            if (q.isTestOnly) await deleteQuestionFromDB(q.id);
-          }
-          state.savedTests = state.savedTests.filter((x) => x.id !== t.id);
-          persistSavedTests();
+        openModal('Delete Saved Test?', `Delete "${t.title}"? Test-only questions exclusive to this test and any unused source PDFs will also be removed (shared Practice Bank questions stay intact).`, 'Delete', async () => {
+          await deleteSavedTestsByIds([t.id]);
           renderTestsHub();
           renderBank();
           showToast('Deleted test', 'info');
@@ -659,19 +654,26 @@
       cancelBtn.onclick = close;
       modal.onclick = (e) => { if (e.target === modal) close(); };
       titleEl.textContent = `Delete ${testIds.length} Test${testIds.length === 1 ? '' : 's'}?`;
-      descEl.textContent = `Permanently remove ${testIds.length} selected mock test${testIds.length === 1 ? '' : 's'} from your Tests list?`;
+      descEl.textContent = `Permanently remove ${testIds.length} selected mock test${testIds.length === 1 ? '' : 's'}, their exclusive test-only questions, and any unused source PDFs? Shared Practice Bank questions stay intact.`;
       descEl.classList.remove('hidden');
       inputEl.classList.add('hidden');
       submitBtn.textContent = `Delete (${testIds.length})`;
       submitBtn.className = 'px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-2xs';
-      submitBtn.onclick = () => {
-        const idSet = new Set(testIds);
-        state.savedTests = state.savedTests.filter((t) => !idSet.has(t.id));
-        state.testsSelectedIds.clear();
-        persistSavedTests();
-        renderTestsHub();
-        showToast(`Deleted ${testIds.length} test${testIds.length === 1 ? '' : 's'}`);
-        close();
+      submitBtn.onclick = async () => {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Deleting...';
+        try {
+          await deleteSavedTestsByIds(testIds);
+          state.testsSelectedIds.clear();
+          renderTestsHub();
+          renderBank();
+          showToast(`Deleted ${testIds.length} test${testIds.length === 1 ? '' : 's'}`);
+          close();
+        } catch (err) {
+          showToast('Delete failed: ' + (err?.message || err), 'error');
+        } finally {
+          submitBtn.disabled = false;
+        }
       };
       modal.classList.remove('hidden');
     }
@@ -1568,16 +1570,18 @@
                 dstTest.questionIds = Array.from(seenQ);
                 dstTest.durationMin = Math.max(10, Math.round(dstTest.questionIds.length * (state.testMinsPerQ || 2.4)));
                 const movedQSet = new Set(addedQIds);
+                const removeSet = new Set(srcIds);
                 for (const q of (state.questions || [])) {
-                  if (movedQSet.has(q.id) || srcIds.includes(q.savedTestId)) {
+                  if (movedQSet.has(q.id) || removeSet.has(q.savedTestId) || removeSet.has(q.sourceTestId)) {
                     q.savedTestId = dstTest.id;
+                    if (removeSet.has(q.sourceTestId)) q.sourceTestId = dstTest.id;
                     await saveQuestionToDB(q);
                   }
                 }
-                const removeSet = new Set(srcIds);
                 state.savedTests = state.savedTests.filter((t) => !removeSet.has(t.id));
                 state.testsSelectedIds.clear();
-                persistSavedTests();
+                await persistSavedTests();
+                if (typeof flushQuestionsLightIndexNow === 'function') await flushQuestionsLightIndexNow();
                 refreshGlobalCountsAndSelects();
                 renderTestsHub();
                 showToast(`Merged into "${dstTest.title}" (${dstTest.questionIds.length} Qs total)!`, 'success');

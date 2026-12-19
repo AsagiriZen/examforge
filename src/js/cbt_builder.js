@@ -1954,7 +1954,11 @@
       slot.pageCount = pdfDoc.numPages;
       slot.rawBytes = copyForStorage;
       slot.localOcrApplied = false;
+      const prevPdfId = slot.dbPdfId || '';
       slot.dbPdfId = await savePdfToDB(docKey, fileName, 'application/pdf', copyForStorage);
+      if (prevPdfId && prevPdfId !== slot.dbPdfId && typeof pruneOrphanedPdfs === 'function') {
+        pruneOrphanedPdfs().catch(() => {});
+      }
 
       if (docKey === 'questions') {
         // Auto-reset staged crops, previous Solutions PDF, lines & form on every new Questions PDF
@@ -2027,7 +2031,11 @@
       sol.name = '';
       sol.pageCount = 0;
       sol.rawBytes = null;
+      const prevSolPdfId = sol.dbPdfId || '';
       sol.dbPdfId = '';
+      if (prevSolPdfId && typeof pruneOrphanedPdfs === 'function') {
+        pruneOrphanedPdfs().catch(() => {});
+      }
       const solRange = document.getElementById('sol-pages-range');
       if (solRange) solRange.value = '';
       const solName = document.getElementById('sol-modal-loaded-name');

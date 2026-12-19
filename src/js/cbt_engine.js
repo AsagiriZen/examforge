@@ -176,8 +176,8 @@
           dt.setDate(dt.getDate() - i);
           const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
           const cnt = actMap[iso] || 0;
-          const cls = cnt === 0 ? 'bg-slate-100' : cnt < 10 ? 'bg-emerald-200' : cnt < 25 ? 'bg-emerald-400' : 'bg-emerald-600';
-          cells.push(`<div title="${iso}: ${cnt} Qs" class="w-full aspect-square rounded-sm ${cls}"></div>`);
+          const cls = cnt === 0 ? 'fp-hm-0' : cnt < 10 ? 'fp-hm-1' : cnt < 25 ? 'fp-hm-2' : 'fp-hm-3';
+          cells.push(`<div title="${iso}: ${cnt} Qs" class="w-full aspect-square rounded-sm fp-hm-cell ${cls}"></div>`);
         }
         grid.innerHTML = cells.join('');
       }
