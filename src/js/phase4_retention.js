@@ -338,16 +338,16 @@
     function renderTakeawayNoteBarHtml(q) {
       const note = String(q?.notes || '').trim();
       return `
-        <div id="prac-takeaway-bar" class="rounded-xl bg-white/95 border border-slate-200/90 p-3 space-y-1.5 shadow-2xs">
-          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <label for="prac-takeaway-input" class="text-xs font-bold text-slate-800 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-              <span class="whitespace-nowrap">📝 1-Line Takeaway / Formula Note</span>
+        <div id="prac-takeaway-bar" class="rounded-xl bg-white/95 border border-slate-200/90 p-2.5 sm:p-3 space-y-1.5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <label for="prac-takeaway-input" class="text-xs font-bold text-slate-800 flex items-center gap-x-1.5 min-w-0 truncate">
+              <span class="whitespace-nowrap truncate">📝 <span class="hidden sm:inline">1-Line </span>Takeaway<span class="hidden sm:inline"> / Formula</span> Note</span>
               <span class="hidden sm:inline text-[10px] font-normal text-slate-400">(auto-added to Chapter Revision Sheet)</span>
             </label>
-            <button type="button" id="prac-open-rev-sheet-btn" class="text-[11px] font-semibold text-blue-600 hover:underline whitespace-nowrap shrink-0">View Revision Sheet →</button>
+            <button type="button" id="prac-open-rev-sheet-btn" class="text-[11px] font-semibold text-blue-600 hover:underline whitespace-nowrap shrink-0"><span class="hidden sm:inline">View </span>Revision Sheet →</button>
           </div>
           <div class="flex items-center gap-2">
-            <input id="prac-takeaway-input" type="text" maxlength="280" value="${escapeHtml(note)}" placeholder="e.g. Always check boundary cases when k < 0; v_rel = v1 - v2..." class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="prac-takeaway-input" type="text" maxlength="280" value="${escapeHtml(note)}" placeholder="e.g. Key formula or trap..." class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             <button type="button" id="prac-takeaway-save-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">Save Note</button>
           </div>
         </div>`;

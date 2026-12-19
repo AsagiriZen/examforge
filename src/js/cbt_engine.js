@@ -328,7 +328,7 @@
       if (!bar) {
         bar = document.createElement('div');
         bar.id = 'practice-diff-bar';
-        bar.className = 'flex flex-wrap items-center justify-between gap-2 pt-2.5 mt-2 border-t border-slate-200/70';
+        bar.className = 'flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 pt-2.5 mt-2 border-t border-slate-200/70';
         fb.appendChild(bar);
       }
       const cur = q.difficulty || 'Medium';
@@ -338,7 +338,7 @@
         { k: 'Hard', cls: 'bg-rose-600 text-white border-rose-600' }
       ];
       bar.innerHTML = `
-        <span class="text-xs font-semibold text-slate-700">Recategorize Difficulty:</span>
+        <span class="text-xs font-semibold text-slate-700 whitespace-nowrap"><span class="hidden sm:inline">Recategorize </span>Difficulty:</span>
         <div class="flex items-center gap-1.5">
           ${levels.map((lv) => `<button type="button" data-set-diff="${lv.k}" class="px-2.5 py-1 rounded-lg border text-xs font-semibold transition ${cur === lv.k ? lv.cls : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">${lv.k}</button>`).join('')}
         </div>`;

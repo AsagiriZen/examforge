@@ -557,9 +557,9 @@
           </div>
           <div class="hier-crumb-actions flex flex-wrap items-center gap-1.5">
             ${addBtnHtml}
-            <button type="button" data-report-hier="hierarchy" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap || '')}" data-rep-mod="${escapeHtml(mod || '')}" data-rep-ex="${escapeHtml(ex || '')}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition" title="Report error in ${escapeHtml(pracLabel)} (Send to Dev)">
+            <button type="button" data-report-hier="hierarchy" data-rep-subj="${escapeHtml(subj)}" data-rep-chap="${escapeHtml(chap || '')}" data-rep-mod="${escapeHtml(mod || '')}" data-rep-ex="${escapeHtml(ex || '')}" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-rose-200 hover:bg-rose-50 text-slate-600 hover:text-rose-600 text-xs font-semibold transition" title="Report error in ${escapeHtml(pracLabel)} (Send to Dev)" aria-label="Report error">
               <i data-lucide="flag" class="w-3.5 h-3.5"></i>
-              <span>Report</span>
+              <span class="hidden sm:inline">Report</span>
             </button>
             ${pracCount > 0 ? `<button type="button" id="bank-hier-prac-btn" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-2xs whitespace-nowrap max-w-full truncate">Practice<span class="hidden sm:inline"> ${escapeHtml(pracLabel)}</span> (${pracCount}) →</button>` : ''}
           </div>
@@ -926,7 +926,7 @@
           <div class="space-y-4">
             ${modules.length > 0 ? `
               <div>
-                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Collections in ${escapeHtml(chap)} (Module / GRP / SQB / RACE)</p>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 truncate">Collections in ${escapeHtml(chap)}<span class="hidden sm:inline"> (Module / GRP / SQB / RACE)</span></p>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   ${modules.map((m) => {
                     const mQs = chapQs.filter((q) => (q.module || '') === m);

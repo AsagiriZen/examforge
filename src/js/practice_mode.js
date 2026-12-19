@@ -467,7 +467,7 @@
             </div>
           </div>
 
-          <div class="p-4 sm:p-8 space-y-6">
+          <div class="p-3 sm:p-8 space-y-4 sm:space-y-6">
             ${(q.paragraphImageDataUrl || q.paragraphText) ? `
               <div class="rounded-xl border-2 border-violet-200 bg-violet-50/50 p-4 space-y-2.5">
                 <div class="flex items-center gap-1.5 text-xs font-bold text-violet-800">
@@ -1047,11 +1047,11 @@
       const renderObjectiveFeedback = () => {
         fb.classList.remove('hidden');
         if (isSolutionMode) {
-          fb.className = 'rounded-xl p-4 border border-blue-200 bg-blue-50/80 text-blue-900 space-y-3';
+          fb.className = 'rounded-xl p-3 sm:p-4 border border-blue-200 bg-blue-50/80 text-blue-900 space-y-2.5 sm:space-y-3';
         } else {
           fb.className = correct
-            ? 'rounded-xl p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 space-y-3'
-            : 'rounded-xl p-4 border border-rose-200 bg-rose-50 text-rose-900 space-y-3';
+            ? 'rounded-xl p-3 sm:p-4 border border-emerald-200 bg-emerald-50 text-emerald-900 space-y-2.5 sm:space-y-3'
+            : 'rounded-xl p-3 sm:p-4 border border-rose-200 bg-rose-50 text-rose-900 space-y-2.5 sm:space-y-3';
         }
         const displayCorrectAns = isOptionBasedType(q.type) ? (normalizeMultiCorrect(q.correctAnswer) || q.correctAnswer || '—') : (q.correctAnswer || '—');
         const headerLabel = isSolutionMode
@@ -1070,17 +1070,25 @@
             </div>
           </div>
           ${(!correct && !isSolutionMode && typeof renderPracticeErrorReasonPillsHtml === 'function') ? renderPracticeErrorReasonPillsHtml(q, state.practiceCurrentAttemptErrTag) : ''}
-          <div class="rounded-xl bg-white/95 border border-slate-200/90 p-3.5 text-slate-800 space-y-2.5 shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" id="prac-toggle-sol-btn" class="w-full sm:w-auto text-xs font-bold text-slate-900 flex items-center justify-between sm:justify-start gap-1.5 hover:text-blue-700 transition" title="Toggle Solution (S)">
-                <span class="flex items-center gap-1.5 min-w-0">
-                  <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
-                  <span class="truncate">Worked Solution<span class="hidden sm:inline"> &amp; Solving Steps</span></span>
-                </span>
-                <span id="prac-sol-toggle-label" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0 whitespace-nowrap">${solCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span></span>
+          <div class="rounded-xl bg-white/95 border border-slate-200/90 p-2.5 sm:p-3.5 text-slate-800 space-y-2 sm:space-y-2.5 shadow-2xs">
+            <div class="relative flex flex-nowrap sm:flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+              <button type="button" id="prac-toggle-sol-btn" class="flex-1 sm:flex-none text-xs font-bold text-slate-900 flex items-center gap-1.5 hover:text-blue-700 transition min-w-0" title="Toggle Solution (S)">
+                <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                <span class="truncate">Worked Solution<span class="hidden sm:inline"> &amp; Solving Steps</span></span>
+                <span id="prac-sol-toggle-label" class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0 whitespace-nowrap">${solCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span></span>
               </button>
-              <div id="fb-sol-actions-row" class="flex flex-wrap items-center gap-1.5">
-                ${(!q.solution && !q.solutionImageDataUrl) ? `<button type="button" id="fb-gen-ai-sol-btn" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white">✨ Generate AI Solution</button>` : ''}
+              <div class="flex items-center gap-1 shrink-0 sm:hidden">
+                <div id="fb-sol-actions-wrap" class="relative">
+                  <button type="button" id="fb-sol-actions-toggle-btn" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-[11px] font-semibold whitespace-nowrap transition" aria-expanded="false" aria-haspopup="true">
+                    <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-500"></i>
+                    <span>Edit</span>
+                    <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+                  </button>
+                </div>
+                <button type="button" id="prac-sol-toggle-mobile-btn" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 whitespace-nowrap">${solCollapsed ? 'Show' : 'Hide'}</button>
+              </div>
+              <div id="fb-sol-actions-row" class="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+                ${(!q.solution && !q.solutionImageDataUrl) ? `<button type="button" id="fb-gen-ai-sol-btn" class="hidden sm:inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white">✨ Generate AI Solution</button>` : ''}
                 <button type="button" id="fb-recrop-q-btn" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300" title="Open Question PDF at this exact page to re-crop the question">✂ Edit Q Crop</button>
                 <button type="button" id="fb-recrop-sol-btn" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300" title="Open Solution PDF at this exact page to re-crop the solution">✂ Edit Sol Crop</button>
                 <button type="button" id="fb-view-q-pdf-btn" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200">Question PDF</button>
@@ -1088,6 +1096,7 @@
                 <button type="button" id="fb-edit-sol-btn" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">${(q.solution || q.solutionImageDataUrl) ? 'Edit Solution' : '+ Add Solution'}</button>
               </div>
             </div>
+            ${(!q.solution && !q.solutionImageDataUrl) ? `<button type="button" id="fb-gen-ai-sol-mobile-btn" class="sm:hidden w-full text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white">✨ Generate AI Solution</button>` : ''}
             <div id="prac-sol-body" class="${solCollapsed ? 'hidden' : 'space-y-2'}">
               ${q.solution ? `<p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line text-slate-800">${(window.formatSolutionHtml ? window.formatSolutionHtml(q.solution) : escapeHtml(q.solution))}</p>` : ''}
               ${q.solutionImageDataUrl ? `<img src="${q.solutionImageDataUrl}" alt="Worked Solution" class="max-w-full h-auto rounded-lg border border-slate-200 bg-white" />` : ''}
@@ -1100,19 +1109,47 @@
           wirePracticeErrorReasonPills(q, fb);
         }
         if (typeof wireTakeawayNoteBar === 'function') wireTakeawayNoteBar(q, fb);
+        const syncSolToggle = () => {
+          state.practiceSolCollapsed = !state.practiceSolCollapsed;
+          const bodyEl = document.getElementById('prac-sol-body');
+          if (bodyEl) bodyEl.classList.toggle('hidden', state.practiceSolCollapsed);
+          const badgeEl = document.getElementById('prac-sol-toggle-label');
+          if (badgeEl) badgeEl.innerHTML = `${state.practiceSolCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span>`;
+          const mobBtn = document.getElementById('prac-sol-toggle-mobile-btn');
+          if (mobBtn) mobBtn.textContent = state.practiceSolCollapsed ? 'Show' : 'Hide';
+        };
         const toggleSolBtn = document.getElementById('prac-toggle-sol-btn');
-        if (toggleSolBtn) {
-          toggleSolBtn.addEventListener('click', () => {
-            state.practiceSolCollapsed = !state.practiceSolCollapsed;
-            const bodyEl = document.getElementById('prac-sol-body');
-            if (bodyEl) bodyEl.classList.toggle('hidden', state.practiceSolCollapsed);
-            const badgeEl = document.getElementById('prac-sol-toggle-label');
-            if (badgeEl) badgeEl.innerHTML = `${state.practiceSolCollapsed ? 'Show' : 'Hide'}<span class="hidden sm:inline"> (S)</span>`;
+        if (toggleSolBtn) toggleSolBtn.addEventListener('click', syncSolToggle);
+        const toggleSolMobBtn = document.getElementById('prac-sol-toggle-mobile-btn');
+        if (toggleSolMobBtn) toggleSolMobBtn.addEventListener('click', syncSolToggle);
+
+        const solActionsToggleBtn = document.getElementById('fb-sol-actions-toggle-btn');
+        const solActionsRow = document.getElementById('fb-sol-actions-row');
+        if (solActionsToggleBtn && solActionsRow) {
+          const closeSolActions = () => {
+            solActionsRow.classList.add('hidden');
+            solActionsToggleBtn.setAttribute('aria-expanded', 'false');
+          };
+          solActionsToggleBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const willOpen = solActionsRow.classList.contains('hidden');
+            solActionsRow.classList.toggle('hidden', !willOpen);
+            solActionsToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
           });
+          solActionsRow.addEventListener('click', () => closeSolActions());
+          if (window._fpSolActionsDocClose) document.removeEventListener('click', window._fpSolActionsDocClose);
+          window._fpSolActionsDocClose = (ev) => {
+            if (!ev.target.closest('#fb-sol-actions-wrap') && !ev.target.closest('#fb-sol-actions-row')) closeSolActions();
+          };
+          document.addEventListener('click', window._fpSolActionsDocClose);
         }
         const aiBtn = document.getElementById('fb-gen-ai-sol-btn');
         if (aiBtn) aiBtn.addEventListener('click', async () => {
           if (await generateSingleAiSolutionForQuestion(q, aiBtn)) renderObjectiveFeedback();
+        });
+        const aiMobBtn = document.getElementById('fb-gen-ai-sol-mobile-btn');
+        if (aiMobBtn) aiMobBtn.addEventListener('click', async () => {
+          if (await generateSingleAiSolutionForQuestion(q, aiMobBtn)) renderObjectiveFeedback();
         });
         const fbRecropQBtn = document.getElementById('fb-recrop-q-btn');
         if (fbRecropQBtn) fbRecropQBtn.addEventListener('click', () => openPracticeRecropInPdf2Cbt(q, 'question'));

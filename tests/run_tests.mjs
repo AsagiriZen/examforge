@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.52 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.53 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.52</span>'), 'Sidebar version badge must be v3.3.52');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.52';"), 'CURRENT_APP_VERSION must be v3.3.52');
-  assert.ok(html.includes("appVersion: 'v3.3.52'"), 'appVersion fields must be v3.3.52');
-  assert.ok(html.includes('Using cached v3.3.52.'), 'Offline fallback toast must be v3.3.52');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.52';"), 'sw.js CACHE_NAME must match v3.3.52 in lockstep');
+  assert.ok(html.includes('>v3.3.53</span>'), 'Sidebar version badge must be v3.3.53');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.53';"), 'CURRENT_APP_VERSION must be v3.3.53');
+  assert.ok(html.includes("appVersion: 'v3.3.53'"), 'appVersion fields must be v3.3.53');
+  assert.ok(html.includes('Using cached v3.3.53.'), 'Offline fallback toast must be v3.3.53');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.53';"), 'sw.js CACHE_NAME must match v3.3.53 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -968,7 +968,7 @@ test('v3.3.51 Mobile UI fixes: semantic bank selectors, left-aligned mobile drop
   const css = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
   assert.ok(!css.includes('#view-bank > div:nth-child(2)'), 'Fragile #view-bank > div:nth-child(2) CSS selectors must be replaced with semantic IDs/classes');
   assert.ok(html.includes('id="bank-header-row"') && html.includes('id="bank-subtab-bar"') && html.includes('bank-subtab-strip'), 'Practice Bank must expose semantic mobile layout IDs/classes');
-  assert.ok(html.includes('id="bank-tools-dropdown" class="hidden absolute left-0 sm:left-auto sm:right-0'), 'Manage & Data dropdown must align left on mobile to prevent left-edge clipping');
+  assert.ok(html.includes('id="bank-tools-dropdown" class="hidden absolute right-0 top-full'), 'Manage & Data dropdown must align right inside the single-row mobile toolbar so it opens inward');
   assert.ok(html.includes('id="bank-chap-new-menu" class="hidden absolute left-0 sm:left-auto sm:right-0'), '+ Add chapter/category dropdown must align left on mobile');
   assert.ok(html.includes('id="bank-chap-tools-menu" class="hier-mod-actions hidden sm:flex sm:flex-wrap sm:items-center sm:gap-1.5"'), 'Chapter detail action strip must collapse into a Tools dropdown on mobile and stay inline on desktop');
   assert.ok(html.includes('window.closeSpotlightGuide = closeSpotlight;'), 'Switching tabs must close any active Spotlight tour overlay');
@@ -987,6 +987,19 @@ test('v3.3.52 Mobile declutter: Tools dropdown, hidden keyboard shortcuts, wrapp
   assert.ok(html.includes('hidden sm:inline text-[11px] text-slate-400">or press <kbd'), 'Report modal Ctrl+V hint must be hidden on mobile');
   assert.ok(css.includes('flex-wrap: wrap !important;') && css.includes('#fb-sol-actions-row'), 'Solution actions row must wrap on mobile instead of clipping Question PDF');
   assert.ok(html.includes('<span class="hidden sm:inline text-[10px] font-normal text-slate-400">(auto-added to Chapter Revision Sheet)</span>'), 'Takeaway note helper text must hide on mobile to prevent vertical squishing');
+});
+
+test('v3.3.53 Sleek mobile UX: top toast clears footer, collapsible Edit/PDFs menu, single-row bank bar & subtabs', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8');
+  assert.ok(css.includes('#toast-container {') && css.includes('top: 64px !important;') && css.includes('bottom: auto !important;'), 'Mobile toasts must render below the sticky header so they never cover Practice footer buttons');
+  assert.ok(html.includes('id="fb-sol-actions-toggle-btn"') && html.includes('id="prac-sol-toggle-mobile-btn"'), 'Worked Solution header must collapse Edit/PDF actions behind a single mobile dropdown row');
+  assert.ok(css.includes('#fb-sol-actions-row.hidden {') && css.includes('#fb-sol-actions-row:not(.hidden) {'), 'Mobile Edit/PDFs dropdown must cleanly hide when closed and open as an anchored popover');
+  assert.ok(html.includes('id="bank-header-actions" class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 shrink-0"'), 'Practice Bank header actions must stay on a single sleek row on mobile');
+  assert.ok(html.includes('class="bank-subtab-strip inline-flex flex-nowrap sm:flex-wrap w-full sm:w-auto'), 'Practice Bank sub-tabs must fit cleanly on one mobile row without clipping Custom Practice');
+  assert.ok(html.includes('id="prac-takeaway-bar" class="rounded-xl bg-white/95 border border-slate-200/90 p-2.5 sm:p-3'), 'Takeaway Note bar must use compact mobile padding');
+  assert.ok(html.includes('<span class="hidden sm:inline">Recategorize </span>Difficulty:'), 'Difficulty bar must use concise single-row label on mobile');
+  assert.ok(html.includes('Collections in ${escapeHtml(chap)}<span class="hidden sm:inline"> (Module / GRP / SQB / RACE)</span>'), 'Collections heading must stay concise on mobile');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
