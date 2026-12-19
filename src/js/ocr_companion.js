@@ -15,11 +15,13 @@
     function normalizeSectionName(raw) {
       if (!raw) return '';
       const str = String(raw).trim();
+      if (/^TOPIC-\d{1,2}$/i.test(str)) return str.toUpperCase();
       if (/^SELECTED\s+PROBLEMS\s+FROM\s+JEE[\s-]*MAINS?/i.test(str)) return 'EXERCISE-JM';
       if (/^SELECTED\s+PROBLEMS\s+FROM\s+JEE[\s-]*ADV/i.test(str)) return 'EXERCISE-JA';
       // Recognize concise canonical exercise codes directly (e.g. "O-1", "O-2", "S-1", "JM", "JA", "JEE-MAIN", "JEE-ADVANCED")
       // v3.3.44: Require explicit hyphen for bare O-1/S-1/O-2/S-2 (digits 1-6 or I-V) so bare diagram labels S1, S2, L1, L2, E0, OX, LX NEVER hijack activeSectionName!
-      const shortCode = str.match(/^(?:(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O|S)\b|(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O[-\s]*(?:[1-6]|I{1,3}|IV|V)|S[-\s]*(?:[1-6]|I{1,3}|IV|V)|E[-\s]*(?:[1-6]|I{1,3}|IV|V)|L[-\s]*(?:[1-6]|I{1,3}|IV|V))|(O\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|S\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCE[D]?)?))\)?$/i);
+      const exStr = str.replace(/_/g, ' ');
+      const shortCode = exStr.match(/^(?:(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O|S)\b|(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*)(O[-\s]*(?:[1-6]|I{1,3}|IV|V)|S[-\s]*(?:[1-6]|I{1,3}|IV|V)|E[-\s]*(?:[1-6]|I{1,3}|IV|V)|L[-\s]*(?:[1-6]|I{1,3}|IV|V))|(O\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|S\s*[-–—]\s*(?:[1-6]|I{1,3}|IV|V)|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|J(?:EE)?[\s-]*MAINS?|J(?:EE)?[\s-]*ADV(?:ANCE[D]?)?))\)?$/i);
       if (shortCode) {
         let tag = (shortCode[1] || shortCode[2] || shortCode[3] || '').toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '');
         if (/^(?:J(?:EE)?-?)?MAINS?$/.test(tag) || tag === 'JM') return 'EXERCISE-JM';
@@ -29,11 +31,14 @@
         dash = dash.replace(/^([OSEL]|JM|JA)-(I|II|III|IV|V)$/, (_, p, r) => `${p}-${romMap[r] || r}`);
         return `EXERCISE-${dash}`;
       }
-      const mEx = str.match(/\bEXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*(J(?:EE)?[\s-]*MAINS?|MAINS?|IIT[\s-]*QUESTIONS?|J(?:EE)?[\s-]*ADV(?:ANCE[D]?)?|ADV(?:ANCE[D]?)?|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|O(?:[-\s]*(?:\d+|[IVX]+))?|S(?:[-\s]*(?:\d+|[IVX]+))?|[IVX]+|\d+)\b\)?/i);
+      const mEx = exStr.match(/\bEXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*(J(?:EE)?[\s-]*MAINS?(?:'S)?|MAINS?|IIT[\s-]*QUESTIONS?|J(?:EE)?[\s-]*ADV(?:ANCE[D]?)?|ADV(?:ANCE[D]?)?|JM(?:[-\s]*(?:\d+|[IVX]+))?|JA(?:[-\s]*(?:\d+|[IVX]+))?|O(?:[-\s]*(?:\d+|[IVX]+))?|S(?:[-\s]*(?:\d+|[IVX]+))?|[IVX]+|\d+)(?=\b|[_\(\s\-–—:,]|$)\)?/i);
       if (mEx) {
-        let rawTag = mEx[1].toUpperCase().replace(/\s+/g, '');
+        let rawTag = mEx[1].toUpperCase().replace(/'S$/i, '').replace(/\s+/g, '');
         if (/^(?:J(?:EE)?-?)?MAINS?$/.test(rawTag) || rawTag === 'JM') return 'EXERCISE-JM';
-        if (/^(?:J(?:EE)?-?)?ADV(?:ANCE[D]?)?$/.test(rawTag) || /^IIT-?QUESTIONS?$/.test(rawTag) || rawTag === 'JA') return 'EXERCISE-JA';
+        if (/^(?:J(?:EE)?-?)?ADV(?:ANCE[D]?)?$/.test(rawTag) || /^IIT-?QUESTIONS?$/.test(rawTag) || rawTag === 'JA') {
+          if (/\bSUBJECTIVE\b/i.test(exStr)) return 'EXERCISE-JA (Subjective)';
+          return 'EXERCISE-JA';
+        }
         // OCR frequently reads letter 'O' in "EXERCISE # O-1" as digit '0' ("EXERCISE # 0-1" or "EXERCISE # 0")
         if (rawTag === '0') rawTag = 'O-1';
         else if (/^0-?([1-4]|[IVX]+)$/.test(rawTag)) rawTag = rawTag.replace(/^0-?/, 'O-');

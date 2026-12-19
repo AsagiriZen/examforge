@@ -831,10 +831,14 @@
             } catch { /* ignore */ }
           }
           if (pageTestGroup && pageTestGroup !== activeTestGroup) {
+            const isExplicitBanner = /^(?:RACE|DPP|GRP|RCT|GUIDED\s*REVISION|PART\s*TEST|FULL\s*TEST|MAJOR\s*TEST|MINOR\s*TEST|UNIT\s*TEST|MOCK\s*TEST|TEST|PAPER|SET|SHEET)\b/i.test(pageTestGroup);
+            const isGenuineGroupSwitch = Boolean(activeTestGroup) || isExplicitBanner;
             activeTestGroup = pageTestGroup;
-            activeSectionName = '';
-            hitAnswerKeySection = false;
-            visualSeqQNum = 1;
+            if (isGenuineGroupSwitch) {
+              activeSectionName = '';
+              hitAnswerKeySection = false;
+              visualSeqQNum = 1;
+            }
           }
           // Skip embedded Bare Horizontal Answer Key Grid pages (e.g. p.281-294) & embedded Solutions sections (e.g. p.295-516)
           const bareIntLinesOnPage = allLines.filter((ln) => isBareConsecutiveIntRow(ln.text) && String(ln.text || '').trim().split(/\s+/).length >= 4).length;
@@ -868,9 +872,17 @@
           // If this page starts a fresh Exercise (with question/option lines and NO Answer Key header), resume extraction cleanly.
           if (hitAnswerKeySection) {
             const hasFreshExHdr = allLines.some((ln) => /\b(?:EXERCISE\s*(?:[#:\-–—]+\s*)?\(?\s*(?:O[-\s]*(?:1|I)|S[-\s]*(?:1|I)|I\b|1\b)|CHECK\s+YOUR\s+GRASP)\b/i.test(ln.text));
-            const hasAkHdrOrGrid = allLines.some((ln) => answerKeyHeaderRegex.test(ln.text.trim()) || /^(?:A\.|Ans\.?|Answer\.?)\s+[A-DP-T0-9]/i.test(ln.text.trim()));
-            const hasMcqOrQ = allLines.some((ln) => /\([A-D]\)\s*\S/.test(ln.text));
-            if (hasFreshExHdr && !hasAkHdrOrGrid && hasMcqOrQ) {
+            const hasAkHdrOrGrid = allLines.some((ln) => {
+              const t = ln.text.trim();
+              return answerKeyHeaderRegex.test(t)
+                || /^(?:A\.|Ans\.?|Answer\.?)\s+[A-DP-U0-9]/i.test(t)
+                || isInlineAnswerKeyLine(t)
+                || /^\d{1,3}\.\s*(?:Ans\.?\s*)?\([A-D1-4](?:\s*,\s*[A-D])*\)/i.test(t)
+                || /\(?A\)?\s*(?:®|↑|→|->|[-–—:])\s*[P-U]/i.test(t);
+            });
+            const hasQCodeOnPage = allLines.some((ln) => /\b[A-Z]{2}\d{4}\b/.test(ln.text));
+            const hasMcqOrQ = allLines.some((ln) => /\(A\)[\s\S]{0,120}\(B\)|\([A-D]\)\s+[^®↑→\-\s;]{2,}/.test(ln.text) && !/\(A\)\s*(?:®|↑|→|->|[-–—:])\s*[P-U]/i.test(ln.text));
+            if (hasFreshExHdr && !hasAkHdrOrGrid && (hasQCodeOnPage || hasMcqOrQ)) {
               hitAnswerKeySection = false;
               activeSectionName = '';
             } else {
@@ -1079,7 +1091,8 @@
 
         let visualStartHeaderBottomY = 0;
         const nonPageNumChars = allLines.map((l) => l.text).join(' ').replace(/[\(\[\{]?\d{1,3}[\)\]\}]?/g, '').replace(/\s+/g, '').length;
-        if (!isSolutionMode && !pageTestGroup && nonPageNumChars < 20) {
+        const isInsideExerciseModule = /^EXERCISE-/i.test(activeSectionName || '');
+        if (!isSolutionMode && !pageTestGroup && nonPageNumChars < 20 && !isInsideExerciseModule) {
           const visStart = detectVisualTestStartOnCanvas(offCanvas);
           let hdrOcrGroup = '';
           if (pNum === 1 || visStart.isTestStart || !activeTestGroup) {
@@ -1282,7 +1295,13 @@
               const maxX = lastIt.x + (lastIt.w || 0);
               return minX < pageW * 0.18 && maxX > pageW * 0.72 && !ln.items.some((it, idx) => idx > 0 && (it.x - (ln.items[idx - 1].x + (ln.items[idx - 1].w || 0))) > pageW * 0.09);
             }).length;
-            if (!isAllenSingleColPage && rightColQStarts >= 2 && gutterSpanningItems <= 2 && wideFullLines <= 1) {
+            const leftGridAnchors = leftHalfItems.filter((it) => it.x < pageW * 0.16 && /^\d{1,3}\.$/.test(String(it.str || '').trim())).length;
+            const rightGridAnchors = rightHalfItems.filter((it) => it.x >= pageW * 0.48 && it.x <= pageW * 0.62 && /^\d{1,3}\.$/.test(String(it.str || '').trim())).length;
+            const isAllenTwoColStructureGrid = leftGridAnchors >= 4 && rightGridAnchors >= 4 && gutterSpanningItems <= 1;
+            if (isAllenTwoColStructureGrid) {
+              // Per-page 2-col split ONLY (do NOT flip autoDetectedTwoColEnglish for the rest of the PDF!)
+              colBounds = [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }];
+            } else if (!isAllenSingleColPage && rightColQStarts >= 2 && gutterSpanningItems <= 2 && wideFullLines <= 1) {
               autoDetectedTwoColEnglish = true;
               colBounds = [{ l: 0.02, r: 0.50 }, { l: 0.50, r: 0.98 }];
               window.efPipelineLog?.(docNameForGroup, 'auto_detect_2col', `Auto-detected 2-column English layout on p.${pNum} (rightQStarts=${rightColQStarts})`, 'info', { pageNum: pNum });
@@ -1326,8 +1345,14 @@
               const normSec = isLikelyHeaderLine ? normalizeSectionName(txt) : '';
               if (normSec) {
                 const nextTxt = (i + 1 < lines.length) ? lines[i + 1].text : '';
-                const isSubjHdr = /SUBJECTIVE\s*TYPE/i.test(txt) || /SUBJECTIVE\s*TYPE/i.test(nextTxt);
-                activeSectionName = isSubjHdr ? `${normSec} (Subjective)` : normSec;
+                const isSubjHdr = /\bSUBJECTIVE\b/i.test(txt) || /SUBJECTIVE\s*TYPE/i.test(nextTxt);
+                activeSectionName = (isSubjHdr && !/\(Subjective\)$/i.test(normSec)) ? `${normSec} (Subjective)` : normSec;
+              } else if (!isSolutionMode && (!/^EXERCISE-/i.test(activeSectionName || '') || /^TOPIC-\d+$/i.test(activeSectionName || '')) && lines[i].y <= pageH * 0.25) {
+                // Multi-topic chapter handouts with numbered top headings (e.g. Name rxn.pdf: "(1) CANNIZARO REACTION" ... "(7) Beayer villiger oxidation")
+                const tm = txt.match(/^\(\s*(\d{1,2})\s*\)\s+([A-Za-z][A-Za-z0-9\s\-–—,&\(\)αβa-z]{4,64})$/);
+                if (tm && !/\([A-D]\)/i.test(txt) && !/->|→|;|=|\b(?:is|are|was|were|find|which|what|the\s+product)\b/i.test(txt)) {
+                  activeSectionName = `TOPIC-${tm[1]}`;
+                }
               }
             }
             lineSectionMap[i] = activeSectionName;
@@ -1362,8 +1387,29 @@
             // Reject isolated physics/diagram symbol tokens like "p1", "v1", "p2", "v2" or bare short tokens without punctuation/prose
             if (!isSolutionMode && (/^[pvPV]\d+\s*$/i.test(lnTxt) || (lnTxt.length < 5 && !/^\d{1,3}\s*[\.\)\:]/.test(lnTxt)))) continue;
             const m = lnTxt.match(regex) || (profileAnchorRegex ? lnTxt.match(profileAnchorRegex) : null);
-            if (m) {
-              const qNum = parseInt(m[1] || m[2], 10);
+            let matchedQNum = m ? parseInt(m[1] || m[2], 10) : NaN;
+            // Dot-less left-margin question anchors (e.g. Carbonyl p.26 "1 Which...", "3 1-propanol...", Nomenclature p.15 "7 Column - I")
+            // Strictly restricted to single-column pages at the true question margin (<= 11% from left edge) and exact sequential or prose starts!
+            if (Number.isNaN(matchedQNum) && !isSolutionMode && colBounds.length === 1 && firstItem && firstItem.x <= pageW * 0.11) {
+              const prevInCol = matches.length > 0 ? matches[matches.length - 1].qNum : (results.length > 0 && (results[results.length - 1].section || '') === (lineSectionMap[i] || activeSectionName) ? results[results.length - 1].qNum : 0);
+              const bareProseM = lnTxt.match(/^(\d{1,3})\s+(?=(?:Column|Match|Which|What|When|Where|Write|Find|Identify|Consider|Calculate|Predict|Give|Choose|Select|Among|Read|State|Arrange|Compound|For|In|An|A|The|Two|Three|Four|One|Total|Maximum|Minimum|Re-orient)\b)/);
+              const bareSeqM = !bareProseM && lnTxt.match(/^(\d{1,3})\s+\S/);
+              if (bareProseM) {
+                const bq = parseInt(bareProseM[1], 10);
+                if (bq >= 1 && bq <= 150 && (bq === prevInCol + 1 || (prevInCol === 0 && bq === 1) || (bq > prevInCol && bq <= prevInCol + 4))) {
+                  matchedQNum = bq;
+                }
+              } else if (bareSeqM && firstItem.x <= pageW * 0.10 && prevInCol >= 1) {
+                const bq = parseInt(bareSeqM[1], 10);
+                const restAfterQ = lnTxt.slice(bareSeqM[1].length).trim();
+                const isUnitOrFormula = /^(?:m|cm|mm|km|kg|g|gm|mol|ml|L|K|°C|sec|atm|bar|J|kJ|cal|V|A|W|Hz|nm|pm|M|N)\b/i.test(restAfterQ) || /^[=+\-<>\/]/.test(restAfterQ);
+                if (bq === prevInCol + 1 && !isUnitOrFormula && !/^\d/.test(restAfterQ) || (bq === prevInCol + 1 && /^\d+-[a-z]/i.test(restAfterQ))) {
+                  matchedQNum = bq;
+                }
+              }
+            }
+            if (!Number.isNaN(matchedQNum)) {
+              const qNum = matchedQNum;
               if (!Number.isNaN(qNum) && qNum > 0) {
                 // If we are right after a Paragraph header with explicit targetQNums (e.g. "Paragraph for Question No. 13 to 15")
                 // and haven't reached the first target question yet, ignore numbered step lists (1., 2., 3.) inside the passage!
@@ -2035,9 +2081,10 @@
         usedQNums.add(assignedQNum);
 
         const qText = it.text || '';
-        const hasLetterOpts = /\([A-D]\)/i.test(qText);
+        const hasLetterOpts = /\([A-D]\)/.test(qText);
         const hasNumberOpts = /\(1\)[\s\S]{0,800}\(2\)/i.test(qText) || (/(?:^|\s)\(1\)/.test(qText) && /(?:^|\s)\(2\)/.test(qText));
-        const isSubjSec = /^EXERCISE-S(?:-\d+)?$/i.test(it.section || '') || /subjective/i.test(it.section || '') || Boolean(it.edunitiIsHcv && it.detectedKey === 'See Handwritten Key');
+        const hasMatrixCue = /\b(?:match\s+the\s+(?:following|column|list)|column\s*[-–—]?\s*i\b|list\s*[-–—]?\s*i\b)/i.test(qText);
+        const isSubjSec = (/^EXERCISE-S(?:-\d+)?$/i.test(it.section || '') && !hasLetterOpts && !hasNumberOpts && !hasMatrixCue) || /subjective/i.test(it.section || '') || Boolean(it.edunitiIsHcv && it.detectedKey === 'See Handwritten Key');
         const stagedObj = {
           sourceDocName: docName,
           qNum: assignedQNum,
@@ -2235,17 +2282,21 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         const hasAnsRow = lineTexts.some((t) => /^(?:A\.|Ans\.?|Answer\.?)\s+[A-DP-T0-9]/i.test(t));
         const hasWorkedSolHdr = lineTexts.slice(0, 12).some((t) => /\b(?:HINT\s*[-–—]\s*SHEET|DETAILED\s+SOLUTIONS?|HINTS?\s*(?:&|AND)\s*SOLUTIONS?)\b|^SOLUTIONS?(?:\s+|$)/i.test(t));
         const hasSolLine = lineTexts.some((t) => /^Sol(?:ution)?\.\s+/i.test(t));
-        const hasNumKeyLine = lineTexts.some((t) => /^\d{1,3}\.\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(t));
+        const hasNumKeyLine = lineTexts.some((t) => /^\d{1,3}\.?\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/i.test(t));
+        const hasExHdrOnPage = lineTexts.some((t) => /\bEXERCISE\s*#/i.test(t));
+        const hasTopicHdrOnPage = lineTexts.some((t) => /^\(\s*\d{1,2}\s*\)\s+[A-Z][A-Za-z\s\-–—]{4,}$/i.test(t));
         const hasQueAnsGrid = hasQueRow && hasAnsRow;
         const denseAnsRows = lineTexts.filter((t) => isInlineAnswerKeyLine(t)).length;
         const simplePairLineRe = /^(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)(?:\s+(?:Q\.?\s*)?\d{1,3}\s*[\.\)\:\-]\s*(?:\(?\s*[A-D1-4](?:\s*,\s*[A-D])*\s*\)?|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS|DROP))*$/i;
         const simpleKeyPairLines = lineTexts.filter((t) => t.length >= 3 && t.length <= 80 && simplePairLineRe.test(t)).length;
         const bareSeqRows = lineTexts.filter((t) => isBareConsecutiveIntRow(t) && t.split(/\s+/).length >= 4).length;
         const hasBareSeqKeyGrid = bareSeqRows >= 2;
-        // Never classify worked-solution / Hint-Sheet pages (which have math derivations + "SOLUTION" / "HINT - SHEET" header) as pure Answer Key Grid pages
-        const isWorkedSolPage = !hasHdr && !hasQueAnsGrid && !hasBareSeqKeyGrid && denseAnsRows < 2 && simpleKeyPairLines < 5 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
-        const isContinuation = !isWorkedSolPage && detected.length > 0 && detected[detected.length - 1] === p - 1 && (hasQueAnsGrid || hasBareSeqKeyGrid || bareSeqRows >= 1 || hasAnsRow || denseAnsRows >= 1 || simpleKeyPairLines >= 3 || (hasSolLine && hasNumKeyLine) || lineTexts.some((t) => /\b(?:EXERCISE\s*#|Do\s+yourself\b)/i.test(t)));
-        if (!isWorkedSolPage && (hasHdr || hasQueAnsGrid || hasBareSeqKeyGrid || denseAnsRows >= 2 || simpleKeyPairLines >= 5 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
+        const isAfterDetectedAk = detected.length > 0 && detected[detected.length - 1] === p - 1;
+        const isNotesOnlyPage = lineTexts.some((t) => /\bImportant\s+Notes\b/i.test(t)) && lineTexts.length < 15;
+        // Never classify worked-solution / Hint-Sheet pages as Answer Key Grid pages — UNLESS it is a direct continuation of an active Answer Key or carries an EXERCISE # banner!
+        const isWorkedSolPage = !hasHdr && !hasExHdrOnPage && !isAfterDetectedAk && !hasQueAnsGrid && !hasBareSeqKeyGrid && denseAnsRows < 2 && simpleKeyPairLines < 5 && (hasWorkedSolHdr || (hasNumKeyLine && lineTexts.length >= 22 && !hasAnsRow));
+        const isContinuation = !isNotesOnlyPage && !isWorkedSolPage && isAfterDetectedAk && (hasQueAnsGrid || hasBareSeqKeyGrid || bareSeqRows >= 1 || hasAnsRow || denseAnsRows >= 1 || simpleKeyPairLines >= 2 || (hasSolLine && hasNumKeyLine) || hasNumKeyLine || hasExHdrOnPage || hasTopicHdrOnPage || lineTexts.some((t) => /\b(?:Do\s+yourself\b|^\d{1,3}\.?\s*\(?[A-E]\)?\s*(?:®|↑|→|->)|\b\d{1,2}\.?\s*\([a-d]\)\s|\b\d{1,2}\.?\s*\([iI]\)\s)/i.test(t)));
+        if (!isNotesOnlyPage && !isWorkedSolPage && (hasHdr || hasQueAnsGrid || hasBareSeqKeyGrid || denseAnsRows >= 2 || simpleKeyPairLines >= 5 || (hasHdr && denseAnsRows >= 1) || (hasAnsRow && denseAnsRows >= 1) || (hasSolLine && hasNumKeyLine) || isContinuation)) detected.push(p);
       }
       // v3.3.44: Merge any scanned/outlined Answer Key pages discovered during question extraction (e.g. multi-chapter outlined PDFs)
       if (Array.isArray(pdfDoc._efSkippedAkPages) && pdfDoc._efSkippedAkPages.length > 0) {
@@ -2254,20 +2305,24 @@ Format the "solution" with clear numbered steps (Step 1, Step 2, ...) and a fina
         }
         detected.sort((a, b) => a - b);
       }
-      // Fill any scanned/watermark-only gap page inside the Answer Key section (e.g. p.33 with only "$//(1®" between p.32 and p.34)
+      // Fill ANY scanned/watermark-only gap OR trailing scanned Answer Key pages (even when followed by "Important Notes", e.g. Acid base p.35-36, Purification p.18-19)
+      // AND continue scanning text AK continuation pages that follow a sparse rasterized page (e.g. Carbonyl p.39-43 after rasterized p.38)!
       if (detected.length >= 1) {
         const detSet = new Set(detected);
         const firstDet = detected[0];
         for (let p = firstDet + 1; p <= total; p++) {
           if (detSet.has(p)) continue;
           const prevIn = detSet.has(p - 1);
-          const nextIn = detSet.has(p + 1);
           if (prevIn) {
             try {
               const pg = await pdfDoc.getPage(p);
               const tc = await pg.getTextContent();
-              const cleanTxt = tc.items.map((i) => (i.str || '').trim()).filter((s) => s && !/^(?:\$\/\/\(1|®|ALLEN|E$|node\d+\\)/i.test(s)).join('');
-              if (cleanTxt.length < 20 && (nextIn || p === total)) {
+              const cleanTxt = tc.items.map((i) => (i.str || '').trim()).filter((s) => s && !/^(?:\$\/\/\(1|®|ALLEN|E$|node\d+\\)/i.test(s)).join(' ');
+              const isNotesOnly = /\bImportant\s+Notes\b/i.test(cleanTxt) && cleanTxt.length < 120;
+              if (isNotesOnly) continue;
+              const isSparseImgAk = cleanTxt.replace(/\s+/g, '').length < 25;
+              const isPostSparseAkCont = /\b(?:Sol\.|\d{1,3}\.\s*(?:Ans\.?\s*)?\([A-D1-4](?:\s*,\s*[A-D])*\)|EXERCISE\s*#)/i.test(cleanTxt) && !/\b[A-Z]{2}\d{4}\b/.test(cleanTxt);
+              if (isSparseImgAk || isPostSparseAkCont) {
                 detSet.add(p);
               }
             } catch {}

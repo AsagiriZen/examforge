@@ -754,7 +754,10 @@
         }
         // v3.3.44 Kota multi-chapter combined module transitions (strictly chapter headings only — never body sentences or cross-subject collisions like "circle" in Physics!)
         const looksLikeQuestionSentence = /[.?]$|\b(?:is|are|was|were|find|calculate|moves|moving|particle|mass|block|body|radius|velocity|force|acceleration|energy|charge|field|wire|loop|if\s+a|when\s+a|the\s+value|shown\s+in)\b/i.test(t) || t.split(/\s+/).length > 6;
-        if (!looksLikeQuestionSentence && t.length >= 4 && t.length <= 52 && !/^(?:EXERCISE|SECTION|PART|PAGE|ANSWER|SOLUTION|INSTRUCTION|INDEX|CONTENTS?|Q\.?\s*\d|\d+[\.\)])/i.test(t) && !/ALLEN|RESONANCE|FIITJEE|EDUNITI|NODE\d+|\b(?:JEE|MAIN|ADV|TARGET|COURSE|NURTURE|ENTHUSIAST|LEADER)\b/i.test(t)) {
+        // Require capitalized/title-case chapter headers (never lowercase reaction-arrow labels like "reduction" or "hydrolysis"!)
+        const startsUpper = /^[A-Z]/.test(t);
+        const isSingleWordHeader = t.split(/\s+/).length === 1 && (ln.y || 0) <= safeH * 0.105 && /^[A-Z][A-Za-z-]{3,}$/.test(t);
+        if (startsUpper && !looksLikeQuestionSentence && (t.split(/\s+/).length >= 2 || isSingleWordHeader) && t.length >= 4 && t.length <= 52 && !/^(?:EXERCISE|SECTION|PART|PAGE|ANSWER|SOLUTION|INSTRUCTION|INDEX|CONTENTS?|Q\.?\s*\d|\d+[\.\)])/i.test(t) && !/ALLEN|RESONANCE|FIITJEE|EDUNITI|NODE\d+|\b(?:JEE|MAIN|ADV|TARGET|COURSE|NURTURE|ENTHUSIAST|LEADER)\b/i.test(t)) {
           const canonHdr = matchCanonicalJeeChapter(t, subjectHint || '');
           if (canonHdr && canonHdr.score >= 22) {
             const normT = normalizeChapterMatchText(t);
@@ -876,14 +879,14 @@
       let s = String(raw || '').trim();
       s = s.replace(/^(?:Ans\.?|Answer\.?)\s*:?\s*/i, '').trim();
       if (!s) return { answer: '', isSubjectiveKey: false };
-      // Matrix Match: e.g. "(A) P,S (B) R (C) P, S" or "(A) o (R); (B) o (S)..." or "(A)-Q, (B)-R..." or "(A) →(PQRST)..."
-      if (/\(A\)/i.test(s) && /\(B\)/i.test(s) && /[P-T]/i.test(s)) {
-        const pairRe = /\(([A-D])\)\s*(?:o|\uF0AE|→|->|[-–—:])?\s*\(?([P-T](?:[\s,]*[P-T])*)\)?/gi;
+      // Matrix Match: e.g. "(A) P,S (B) R (C) P, S" or "(A) o (R); (B) o (S)..." or "(A)-Q, (B)-R..." or "(A) →(PQRST)..." or "(A) ↑ P, R" or "(A) ® P, S"
+      if (/\(A\)/i.test(s) && /\(B\)/i.test(s) && /[P-U]/i.test(s)) {
+        const pairRe = /\(([A-E])\)\s*(?:o|\uF0AE|→|->|®|↑|¾+®|[-–—:])?\s*\(?([P-U](?:[\s,]*[P-U])*)\)?/gi;
         const normPairs = [];
         let pm;
         while ((pm = pairRe.exec(s)) !== null) {
           const lhs = pm[1].toUpperCase();
-          const rhsLetters = (pm[2].toUpperCase().match(/[P-T]/g) || []);
+          const rhsLetters = (pm[2].toUpperCase().match(/[P-U]/g) || []);
           if (rhsLetters.length > 0) normPairs.push(`${lhs}-${rhsLetters.join(',')}`);
         }
         if (normPairs.length >= 2) {
@@ -900,13 +903,13 @@
         const letters = mMcq[1].split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
         return { answer: letters.join(','), isSubjectiveKey: false };
       }
-      // Broader Matrix Match fallback: "A->P,Q; B->R" or "(A) - p, q; (B) - r" without requiring (A) and (B) both in parens
-      const broadMatrixRe = /\(?([A-D])\)?\s*(?:->|→|=>|[-–—:])\s*\(?([P-T](?:[\s,]*[P-T])*)\)?/gi;
+      // Broader Matrix Match fallback: "A->P,Q; B->R" or "(A) - p, q; (B) - r" or "(A) ↑ P, R" or "A ® R, S, T"
+      const broadMatrixRe = /\(?([A-E])\)?\s*(?:->|→|=>|®|↑|¾+®|\uF0AE|[-–—:])\s*\(?([P-U](?:[\s,]*[P-U])*)\)?/gi;
       const broadPairs = [];
       let bm;
       while ((bm = broadMatrixRe.exec(s)) !== null) {
         const lhs = bm[1].toUpperCase();
-        const rhsLetters = (bm[2].toUpperCase().match(/[P-T]/g) || []);
+        const rhsLetters = (bm[2].toUpperCase().match(/[P-U]/g) || []);
         if (rhsLetters.length > 0) broadPairs.push(`${lhs}-${rhsLetters.join(',')}`);
       }
       if (broadPairs.length >= 2) {
@@ -967,8 +970,11 @@
       let pageLoopIdx = 0;
       try {
 
+      const normalizeMatrixArrows = (raw) => String(raw || '')
+        .replace(/(\(?[A-E]\)?)\s*(?:®|↑|→|¾+®|\uF0AE)\s*(?=\(?[P-U0-9ivx]+\b)/gi, '$1 -> ')
+        .replace(/(\b[P-U0-9ivx]+)\s*(?:®|↑|→|\uF0AE)\s*(?=[ivx0-9]+\b)/gi, '$1 -> ');
       const cleanAnsCell = (raw) => {
-        let s = String(raw || '')
+        let s = normalizeMatrixArrows(String(raw || ''))
           .replace(/\$\/\/\(1|®/g, ' ')
           .replace(/[–—−]/g, '-')
           .replace(/\s+/g, ' ')
@@ -977,21 +983,32 @@
         if (/^(?:drop|dropped|bonus|all|mta|zero\s*marks\s*to\s*all)$/i.test(s)) return 'BONUS';
         const byDual = s.match(/BY\s*NTA\s*\(?([^\)]+)\)?\s*BY\s*ALLEN\s*\(?([^\)]+)\)?/i);
         if (byDual) return `${byDual[1].trim()} or ${byDual[2].trim()}`.toUpperCase();
-        const ntaAllen = s.match(/ALLEN\s*[:\(]\s*([A-D0-9\.\-,\s]+?)\)?(?:$|\s)/i);
-        if (ntaAllen) return ntaAllen[1].trim().toUpperCase();
-        const ntaOnly = s.match(/NTA\s*[:\(]\s*([A-D0-9\.\-,\s]+?)\)?(?:$|\s)/i);
-        if (ntaOnly) return ntaOnly[1].trim().toUpperCase();
+        const ntaAllen = s.match(/ALLEN\s*(?:ANS\.?)?\s*[:\(]\s*([A-D0-9\.\-,\s&]+|BONUS|DROP)\)?(?:$|\s)/i);
+        if (ntaAllen) {
+          const inner = ntaAllen[1].trim().replace(/\s*&\s*/g, ',').replace(/\s+/g, '').toUpperCase();
+          return inner;
+        }
+        const ntaOnly = s.match(/NTA\s*(?:ANS\.?)?\s*[:\(]\s*([A-D0-9\.\-,\s&]+|BONUS|DROP)\)?(?:$|\s)/i);
+        if (ntaOnly) {
+          const inner = ntaOnly[1].trim().replace(/\s*&\s*/g, ',').replace(/\s+/g, '').toUpperCase();
+          return inner;
+        }
         if (/\b(?:or|to)\b/i.test(s)) {
           return s.replace(/\s*\b(or|to)\b\s*/gi, (_, kw) => ` ${kw.toLowerCase()} `).replace(/\s*,\s*/g, ',').trim();
+        }
+        // Matrix Match string (preserve spaces/semicolons/arrows cleanly!)
+        if (/[A-E]\s*(?:->|-)\s*[P-U]/i.test(s) && /;|\b[B-D]\b/.test(s)) {
+          const normM = normalizeInlineAnswerValue(s);
+          if (normM.answer && !normM.isSubjectiveKey) return normM.answer;
         }
         // Compact unseparated multi-correct (e.g. "ABC", "BCD", "AC" in Allen D-block) -> "A,B,C"
         const noSpace = s.toUpperCase().replace(/\s+/g, '');
         if (/^[A-D]{2,4}$/.test(noSpace) && new Set(noSpace.split('')).size === noSpace.length) {
           return noSpace.split('').join(',');
         }
-        // "1 & 3" -> "1,3"
-        if (/^\d+(?:\s*&\s*\d+)+$/.test(s)) {
-          return s.replace(/\s*&\s*/g, ',');
+        // "1 & 3" or "1, 3" -> "1,3"
+        if (/^[1-4](?:\s*[,&]\s*[1-4])+$/.test(s)) {
+          return s.replace(/\s*[,&]\s*/g, ',');
         }
         return noSpace;
       };
@@ -1011,8 +1028,8 @@
         const marginChapterAk = typeof window.detectAllenMarginChapter === 'function' ? window.detectAllenMarginChapter(tc) : '';
         const items = [];
         for (const it of tc.items) {
-          // Strip Allen diagonal watermark "$//(1" and "®" spliced mid-row in Answer Key tables
-          const s = (it.str || '').replace(/\$\/\/\(1|®/g, '').trim();
+          // Strip Allen diagonal watermark "$//(1" — keep standalone "®" momentarily so Matrix Match arrows like "A ® R, S, T" can be normalized before watermark cleanup!
+          const s = (it.str || '').replace(/\$\/\/\(1/g, '').trim();
           if (!s) continue;
           const tx = window.pdfjsLib.Util.transform(vp.transform, it.transform);
           items.push({ str: s, x: tx[4], y: tx[5], w: (it.width || 0) * vp.scale });
@@ -1066,15 +1083,31 @@
               const ocrWords = Array.isArray(ocrRes?.data?.words) ? ocrRes.data.words : [];
               const scaleRatio = 1.5 / 2.5;
               let addedWordBoxes = 0;
-              for (const wd of ocrWords) {
+              for (let wIdx = 0; wIdx < ocrWords.length; wIdx++) {
+                const wd = ocrWords[wIdx];
                 const rawW = String(wd?.text || '').trim();
                 if (!rawW || !wd.bbox) continue;
-                const cleanW = rawW
+                let cleanW = rawW
+                  .replace(/[\[\{]/g, '(')
+                  .replace(/[\]\}]/g, ')')
                   .replace(/[©¢]/g, 'C')
-                  .replace(/^\(\s*(?:CO|C0|C\.)\s*\)$/i, '(C)');
+                  .replace(/^\(\s*(?:CO|C0|C\.)\s*\)$/i, '(C)')
+                  .replace(/(\b\d{1,3})\s*[,:]\s*(?=\([A-D0-9])/g, '$1. ')
+                  .replace(/(\b\d{1,3})\s+\./g, '$1.');
+                const nextWdRaw = wIdx + 1 < ocrWords.length ? String(ocrWords[wIdx + 1]?.text || '').trim() : '';
+                if (/^\d{1,3}[,:]$/.test(cleanW) && /^[\(\[][A-D0-9]/i.test(nextWdRaw)) {
+                  cleanW = cleanW.slice(0, -1) + '.';
+                }
                 const bx0 = wd.bbox.x0 * scaleRatio;
                 const by0 = wd.bbox.y0 * scaleRatio;
                 const bw = Math.max(4, (wd.bbox.x1 - wd.bbox.x0) * scaleRatio);
+                const mergedQAns = cleanW.match(/^(\d{1,3})([A-D1-4])\)$/);
+                if (mergedQAns) {
+                  items.push({ str: `${mergedQAns[1]}.`, x: bx0, y: by0, w: Math.max(4, bw * 0.55) });
+                  items.push({ str: `(${mergedQAns[2]})`, x: bx0 + bw * 0.55, y: by0, w: Math.max(4, bw * 0.45) });
+                  addedWordBoxes += 2;
+                  continue;
+                }
                 items.push({ str: cleanW, x: bx0, y: by0, w: bw });
                 addedWordBoxes++;
               }
@@ -1119,13 +1152,40 @@
           }
           outRows.forEach((r) => {
             r.items.sort((a, b) => a.x - b.x);
-            r.text = r.items.map((i) => i.str).join(' ');
+            // Convert matrix arrows (including Allen PageMaker "®" & "↑") BEFORE stripping standalone watermark "®"
+            const rawJoined = r.items.map((i) => i.str).join(' ');
+            const arrowNorm = normalizeMatrixArrows(rawJoined);
+            r.text = arrowNorm.replace(/\s*®\s*/g, ' ').replace(/\s+/g, ' ').trim();
+            // Keep normalized items with arrow tokens preserved when sandwiched between [A-E] and [P-U0-9]
+            const cleanedItems = [];
+            for (let k = 0; k < r.items.length; k++) {
+              const cur = r.items[k];
+              const cs = String(cur.str || '').trim();
+              if (cs === '®' || cs === '↑') {
+                const prevS = k > 0 ? String(r.items[k - 1].str || '').trim() : '';
+                const nextS = k + 1 < r.items.length ? String(r.items[k + 1].str || '').trim() : '';
+                if (/^\(?[A-EP-U0-9ivx]+\)?$/i.test(prevS) && /^\(?[P-U0-9ivx]+/i.test(nextS)) {
+                  cleanedItems.push({ ...cur, str: '->' });
+                }
+                continue;
+              }
+              const sClean = normalizeMatrixArrows(cs).replace(/\s*®\s*/g, ' ').trim();
+              if (sClean) cleanedItems.push({ ...cur, str: sClean });
+            }
+            r.items = cleanedItems;
           });
           return outRows;
         };
-        const rows = (akLeftItems.length >= 8 && akRightItems.length >= 8 && akGutterCrossing <= 2 && akHasQGridOrAnsBoth)
+        const fullRowsForColCheck = buildRowsFromItems(items);
+        // Never vertically 2-col split a full-width inline Answer Key page (e.g. "28. (2) 29. (3) 30. (2) 31. (4)" or centered "EXERCISE # (ADVANCE)")!
+        const hasCenteredExerciseHdr = fullRowsForColCheck.some((r) => Boolean(normalizeSectionName(r.text)) && r.items.length > 0 && r.items[0].x >= vp.width * 0.16 && r.items[0].x <= vp.width * 0.56);
+        const horizontalInlineKeyRows = fullRowsForColCheck.filter((r) => {
+          const hits = r.text.match(/(?:^|\s)\d{1,3}\.?\s*(?:Ans\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|\d+)\s*\)/gi) || [];
+          return hits.length >= 3;
+        }).length;
+        const rows = (!hasCenteredExerciseHdr && horizontalInlineKeyRows < 2 && akLeftItems.length >= 8 && akRightItems.length >= 8 && akGutterCrossing <= 2 && akHasQGridOrAnsBoth)
           ? [...buildRowsFromItems(akLeftItems), ...buildRowsFromItems(akRightItems)]
-          : buildRowsFromItems(items);
+          : fullRowsForColCheck;
 
         let pageTestGroup = detectPageTestGroup(rows, vp.height) || marginChapterAk || '';
         if (!pageTestGroup && pageToGroupMap && pageToGroupMap.has(pNum)) {
@@ -1142,10 +1202,12 @@
           }
         }
         if (pageTestGroup) {
+          const isExplicitTestBanner = /^(?:RACE|DPP|GRP|RCT|GUIDED\s*REVISION|TEST|PAPER|SET|SHEET)\b/i.test(pageTestGroup);
           const groupChanged = pageTestGroup !== lastDetectedAkGroup;
+          const hadPrevGroup = Boolean(lastDetectedAkGroup);
           lastDetectedAkGroup = pageTestGroup;
           lastDetectedAkGroupPage = pNum;
-          if (groupChanged) {
+          if (groupChanged && (hadPrevGroup || isExplicitTestBanner)) {
             currentSectionName = '';
             currentSectionIdx = 0;
           }
@@ -1343,9 +1405,10 @@
 
         // Fast-path for horizontal inline Answer Keys (e.g. "RACE # 01 ANSWER-KEY PHYSICS" with "1. Ans. (B) 2. Ans. (A)..." or "1. (C) 2. (A)...")
         // Skip fast-path when inside a multi-exercise module (e.g. EXERCISE # O-1 / S-1 / J-MAIN / J-ADVANCED) so section switches & continuation pages (like p.33) flow through the section-aware loop!
-        const hasQueGridRow = rows.some((r) => r.items.some((it) => /^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(it.str)));
-        const hasNamedSectionOnPage = rows.some((r) => Boolean(normalizeSectionName(r.text)));
-        const inExerciseSection = /^EXERCISE-/i.test(currentSectionName || '');
+        const hasQueGridRow = rows.some((r) => r.items.some((it) => /^(?:Q\.|Que\.?|Q\s*No\.?)$/i.test(it.str.trim())));
+        const hasTopicBannerOnPage = rows.some((r) => /^\(\s*\d{1,2}\s*\)\s+[A-Z][A-Za-z0-9\s\-–—,&\(\)αβa-z]{4,64}$/.test(r.text.trim()) && !/\([A-D]\)/.test(r.text));
+        const hasNamedSectionOnPage = rows.some((r) => Boolean(normalizeSectionName(r.text))) || hasTopicBannerOnPage;
+        const inExerciseSection = /^(?:EXERCISE-|TOPIC-)/i.test(currentSectionName || '');
 
         // Fast-path for Bare Horizontal Sequence Grids (e.g. multi-chapter book keys: "STOICHIOMETRY-I & II" + "1 2 3 ... 13" / "D B C ...")
         const bareIntRowCount = rows.filter((r) => isBareConsecutiveIntRow(r.text) && r.text.trim().split(/\s+/).length >= 4).length;
@@ -1834,10 +1897,41 @@
 
         let lastEmittedBatch = null;
         let handledContinuationSubj = false;
+        let inAkSolBlock = false;
+        let lastRowSeqQNum = 0;
+        const detectSubTopicSection = (txt) => {
+          const t = String(txt || '').trim();
+          // Support numbered multi-topic banners (e.g. Name rxn.pdf: "(1) CANNIZARO REACTION" ... "(7) Beayer villiger oxidation")
+          if (!/^EXERCISE-/i.test(currentSectionName || '') || /^TOPIC-\d+$/i.test(currentSectionName || '')) {
+            const tm = t.match(/^\(\s*(\d{1,2})\s*\)\s+([A-Za-z][A-Za-z0-9\s\-–—,&\(\)αβa-z]{4,64})$/);
+            if (tm && !/\([A-D]\)/i.test(t) && !/->|→|;|=|\b(?:is|are|was|were|find|which|what|the\s+product)\b/i.test(t)) {
+              const tn = `TOPIC-${tm[1]}`;
+              if (!seenSections.includes(tn)) seenSections.push(tn);
+              currentSectionIdx = seenSections.indexOf(tn);
+              currentSectionName = tn;
+              inAkSolBlock = false;
+              lastRowSeqQNum = 0;
+              return true;
+            }
+          }
+          return false;
+        };
+        const isObjectiveOrMatrixInlineAhead = (startIdx) => {
+          const slice = rows.slice(startIdx, Math.min(rows.length, startIdx + 10));
+          return slice.some((r) => {
+            const t = String(r.text || '').trim();
+            if (/^Sol(?:ution)?\.?\s/i.test(t)) return true;
+            if (/\([A-E]\)\s*(?:->|→|[-–—:])\s*[P-U]/i.test(t)) return true;
+            if (/(?:^|\s)\d{1,3}\.?\s*(?:(?:Ans|Allen|NTA)\.?\s*)?\(\s*(?:[A-D](?:\s*,\s*[A-D])*|[1-4](?:\s*[,&]\s*[1-4])*|-?\d+(?:\.\d+)?|BONUS|DROP)\s*\)/i.test(t)) return true;
+            if (/^\d{1,3}\.\s*(?:[A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?)\b/i.test(t) && /(?:^|\s)\d{1,3}\.\s*(?:[A-D]|-?\d+)/i.test(t.replace(/^\d{1,3}\./, ''))) return true;
+            if (/\b(?:Single|Multiple|Comprehension|Matrix\s+Match|Subjective)\s+Type\s*:/i.test(t)) return true;
+            return false;
+          });
+        };
         for (let i = 0; i < rows.length; i++) {
           if (!handledContinuationSubj && /^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName || '')) {
             const rtTrim = rows[i].text.trim();
-            if (normalizeSectionName(rtTrim) || /^(?:Q\.?|Que\.?|Q\s*No\.?)\b/i.test(rtTrim)) {
+            if (normalizeSectionName(rtTrim) || /^(?:Q\.|Que\.?|Q\s*No\.?)\b/i.test(rtTrim) || isObjectiveOrMatrixInlineAhead(i)) {
               handledContinuationSubj = true;
             } else if (/^(?:Q\.\s*\d{1,3}|\d{1,3}\.)\s*\S/i.test(rtTrim) && !/^\d{1,3}E$/i.test(rtTrim)) {
               handledContinuationSubj = true;
@@ -1859,9 +1953,16 @@
             pageTestGroup = normalizeTestGroupLabel(inlineBoxRaceM[1], inlineBoxRaceM[2]);
             currentSectionName = '';
             currentSectionIdx = 0;
+            inAkSolBlock = false;
+            lastRowSeqQNum = 0;
             continue;
           }
-          const switched = detectSection(combinedSecText);
+          const switched = detectSection(combinedSecText) || detectSubTopicSection(combinedSecText);
+          if (switched) {
+            inAkSolBlock = false;
+            lastRowSeqQNum = 0;
+            // Clear stale matrix/bare state cleanly
+          }
           if (consumedNextSubLine) { i++; continue; }
 
           // Retroactive merged left-column section label placed vertically BELOW Q. 1..10 / A. (e.g. GRP "SECTION-I (i)" centered between rows 1..10 and 11..20)
@@ -1879,16 +1980,18 @@
             }
           }
 
-          // If we are inside EXERCISE-S / EXERCISE-O / EXERCISE-JM / EXERCISE-JA and the next rows are inline numbered answers (no Que./Ans. grid, e.g. St line EXERCISE # O-4)
+          // If we are inside EXERCISE-S / EXERCISE-O / EXERCISE-JM / EXERCISE-JA and the next rows are pure formula/text inline answers
+          // (NO Que./Ans. grid, NO objective MCQs, NO Matrix Match arrows, NO Sol. derivations), delegate to parseInlineSubjectiveRows.
           if (switched && /^EXERCISE-(?:S|O|JM|JA)(?:-\d+)?$/i.test(currentSectionName || '')) {
             const hasGridAhead = rows.slice(i + 1, i + 4).some((r) => {
               const firstTok = String(r.items[0]?.str || '').trim();
               const numToks = r.items.filter((it) => /^\d{1,3}$/.test(String(it.str || '').trim())).length;
-              return (/^(?:Q\.?|Que\.?|Q\s*No\.?)$/i.test(firstTok) && numToks >= 2)
-                || /^(?:Q\.?|Que\.?)\s+\d{1,3}\s+\d{1,3}/i.test(r.text.trim());
+              return (/^(?:Q\.|Que\.?|Q\s*No\.?)$/i.test(firstTok) && numToks >= 2)
+                || /^(?:Q\.|Que\.?)\s+\d{1,3}\s+\d{1,3}/i.test(r.text.trim());
             });
             const hasNumberedInlineAhead = rows.slice(i + 1, i + 4).some((r) => /^(?:Q\.\s*1\b|1\.\s+\S)/i.test(r.text.trim()));
-            if (!hasGridAhead && (/^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName) || hasNumberedInlineAhead)) {
+            const hasObjOrMatrix = isObjectiveOrMatrixInlineAhead(i + 1);
+            if (!hasGridAhead && !hasObjOrMatrix && (/^EXERCISE-S(?:-\d+)?$/i.test(currentSectionName) || hasNumberedInlineAhead)) {
               const beforeLen = entries.length;
               lastSubjectiveQNum = 0;
               i = await parseInlineSubjectiveRows(i + 1, 0);
@@ -1989,46 +2092,240 @@
             }
           }
 
-          // Inline numbered parenthesized keys on any row (e.g. "1. (3) 2. (2) 3. (3) 4. (3)", "7. (1)", "9. (C)", "10. (A,C,D)" — including OCR lines where "." is dropped or "(1)" is read as "(l)"/"(I)")
-          if (!switched && !/^(?:Q\.?|Que\.?|Q\s*No\.?|A\.|Ans\.?|Sol(?:ution)?\.?)\b/i.test(rText.trim())) {
-            const beforeSol = rText.split(/\bSol(?:ution)?\.?\s+/i)[0];
-            const inlineKeyRe = /(?:^|\s)(\d{1,3})(?:\s*[\.,:]\s*|\s+)(?:(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|\d+(?:\s*,\s*\d+)+|-?\d+(?:\.\d+)?\s*(?:to|or|[-–—])\s*-?\d+(?:\.\d+)?|-?\d+(?:\.\d+)?|zero\s*marks\s*to\s*all|[lI|])\s*\)|Ans\.?\s+([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?)(?=\s|$))/gi;
-            const rowKeyHits = [];
-            let ikm;
-            while ((ikm = inlineKeyRe.exec(beforeSol)) !== null) {
-              const qn = parseInt(ikm[1], 10);
-              let val = cleanAnsCell(ikm[2] || ikm[3] || '');
-              if (/^[lI|]$/.test(val)) val = '1';
-              if (qn >= 1 && qn <= 200 && val) rowKeyHits.push({ qNum: qn, answer: val });
-            }
-            if (rowKeyHits.length === 0) {
-              const bareInlineRe = /(?:^|\s)(\d{1,3})\.\s+([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?)?|BONUS)(?=\s+\d{1,3}\.|\s*$)/gi;
-              const bareHits = [];
-              let bm;
-              while ((bm = bareInlineRe.exec(beforeSol)) !== null) {
-                const qn = parseInt(bm[1], 10);
-                const val = cleanAnsCell(bm[2] || '');
-                if (qn >= 1 && qn <= 200 && val) bareHits.push({ qNum: qn, answer: val });
-              }
-              if (bareHits.length >= 2) rowKeyHits.push(...bareHits);
-            }
-            if (rowKeyHits.length >= 1) {
-              for (const kh of rowKeyHits) {
-                entries.push({
-                  sectionIdx: currentSectionIdx,
-                  section: currentSectionName,
-                  testGroup: pageTestGroup,
-                  qNum: kh.qNum,
-                  answer: kh.answer,
-                  isSubjectiveKey: false,
-                  solutionPageNum: pNum
-                });
-              }
+          // Inline numbered keys on any row (handles MCQ, multi-correct, numeric, Matrix Match arrows, Allen/NTA labels, no-space dots like "21.(D)", missing dots like "20 (C)", and mixed subjective lines!)
+          if (!switched && !/^(?:Q\.|Que\.?|Q\s*No\.?|A\.|Ans\.?|Answer\.?)\b/i.test(rText.trim())) {
+            const trimmedR = rText.trim().replace(/(\b\d{1,3})\.\s+\.(?=\s*\()/g, '$1. ');
+            // Skip Solution derivation blocks cleanly until the next valid key line (never mistake diagram/ring digits inside Sol. for answers!)
+            if (/^(?:Sol(?:ution)?\.?(?:\s|$|:)|Explanation\s*:)/i.test(trimmedR)) {
+              inAkSolBlock = true;
               continue;
+            }
+            // Also handle "Allen Ans. (BONUS)" on the line right after "30. NTA (2)" -> upgrade previous entry to BONUS!
+            const allenOverrideM = trimmedR.match(/^Allen\s+(?:Ans(?:wer)?\.?)?\s*\(\s*(BONUS|DROP|[A-D](?:\s*,\s*[A-D])*|[1-4](?:\s*[,&]\s*[1-4])*)\s*\)/i);
+            if (allenOverrideM && entries.length > 0 && entries[entries.length - 1].section === currentSectionName) {
+              entries[entries.length - 1].answer = cleanAnsCell(allenOverrideM[1]);
+              inAkSolBlock = false;
+              continue;
+            }
+            // Skip non-key continuation lines inside a Sol. block (require left-margin X and valid key syntax to exit Sol.!)
+            const firstItemX = rows[i].items[0]?.x ?? 0;
+            const looksLikeKeyStart = firstItemX <= vp.width * 0.22 && /^\d{1,3}(?:\s*\.|\s+(?:Ans\.?|Allen|NTA|\())/i.test(trimmedR)
+              && !/^\d{1,3}\s+(?:m|cm|mm|kg|g|mol|gm|ml|L|K|°C|sec|atm|bar|J|kJ|cal|V|A|W|Hz|nm|pm)\b/i.test(trimmedR);
+            if (inAkSolBlock) {
+              if (!looksLikeKeyStart) continue;
+              // Guard against numbered steps like "1. NBS / h μ" or "2. H O" inside a Sol. diagram
+              const qStartM = trimmedR.match(/^(\d{1,3})\s*\.?\s*(?:Ans\.?\s*|Allen\s*(?:Ans\.?)?\s*|NTA\s*(?:Ans\.?)?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|[1-4](?:\s*[,&]\s*[1-4])*|-?\d+(?:\.\d+)?(?:\s*(?:to|or|[-–—])\s*-?\d+(?:\.\d+)?)?|BONUS|DROP)\s*\)/i);
+              const qBareM = trimmedR.match(/^(\d{1,3})\s*\.\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?)(?=\s|$)/i);
+              if (!qStartM && !qBareM && !/^\d{1,3}\.\s*(?:Ans\.?\s*)?\(?[A-E]\)?\s*->/i.test(trimmedR)) {
+                continue;
+              }
+              const candQn = parseInt((qStartM || qBareM || trimmedR.match(/^(\d{1,3})/) || [])[1], 10);
+              if (lastRowSeqQNum > 0 && candQn <= lastRowSeqQNum && candQn !== 1) continue;
+              inAkSolBlock = false;
+            }
+            const beforeSol = trimmedR.split(/\bSol(?:ution)?\.?\s+/i)[0];
+            if (/\bSol(?:ution)?\.?\s+/i.test(trimmedR)) inAkSolBlock = true;
+
+            // (i) Inline Matrix Match row(s): e.g. "4. (A) -> P, R ; (B) -> P, Q ; (C) -> P ; (D) -> P, Q" or "6. (A) -> Q, R ... 7. (A) -> R ..."
+            if (/^\d{1,3}\.?\s*(?:Ans\.?\s*)?\(?[A-E]\)?\s*->\s*[P-U0-9]/i.test(beforeSol) || /\b\d{1,3}\.?\s*(?:Ans\.?\s*)?\(A\)\s*[-–—]\s*[P-U]/i.test(beforeSol)) {
+              const matStarts = [];
+              const msRe = /(?:^|[\s;])(\d{1,3})(?:\.\s*|\s+)(?:Ans\.?\s*)?(?=\(?A\)?\s*(?:->|[-–—:])\s*\(?[P-U0-9])/gi;
+              let msM;
+              while ((msM = msRe.exec(beforeSol)) !== null) {
+                matStarts.push({ qNum: parseInt(msM[1], 10), start: msM.index, end: msM.index + msM[0].length });
+              }
+              if (matStarts.length >= 1) {
+                let emittedMat = 0;
+                for (let mi = 0; mi < matStarts.length; mi++) {
+                  const endPos = mi + 1 < matStarts.length ? matStarts[mi + 1].start : beforeSol.length;
+                  const seg = beforeSol.slice(matStarts[mi].end, endPos).replace(/;\s*$/, '').trim();
+                  const parsedM = normalizeInlineAnswerValue(seg);
+                  let finalAns = (parsedM.answer && !parsedM.isSubjectiveKey) ? parsedM.answer : '';
+                  let isSubj = false;
+                  if (!finalAns) {
+                    // Triple-column match like "(A) -> 4 -> iii ; (B) -> 3 -> iv ; ..." or alphanumeric match "(A) -> P,T ; ..."
+                    if (/\(?A\)?\s*->/i.test(seg) && /\(?B\)?\s*->/i.test(seg)) {
+                      finalAns = seg.slice(0, 140);
+                      isSubj = true;
+                    }
+                  }
+                  if (finalAns) {
+                    entries.push({
+                      sectionIdx: currentSectionIdx,
+                      section: currentSectionName,
+                      testGroup: pageTestGroup,
+                      qNum: matStarts[mi].qNum,
+                      answer: finalAns,
+                      isSubjectiveKey: isSubj,
+                      solutionPageNum: pNum
+                    });
+                    lastRowSeqQNum = matStarts[mi].qNum;
+                    emittedMat++;
+                  }
+                }
+                if (emittedMat > 0) continue;
+              }
+            }
+
+            // (ii) Mixed/subjective/ordering/MCQ line inside EXERCISE-O / EXERCISE-S (strictly lowercase sub-part markers like "(i)", "(a) 2" — NEVER uppercase "(A) 2."!)
+            const hasSubPartMarkers = /\([ivx]+\)|\([a-d]\)\s*(?:[a-z0-9<>\-=]|$)/.test(beforeSol) && !/\b\d{1,3}\.?\s*(?:Ans\.?\s*)?\([A-D](?:\s*,\s*[A-D])*\)/.test(beforeSol);
+            if (!hasSubPartMarkers) {
+              const inlineKeyRe = /(?:^|\s)(\d{1,3})(?:\s*[\.,:]\s*|\s+)(?:(?:Ans\.?|Allen(?:\s+(?:Ans\.?|Answer))?|NTA(?:\s+(?:Ans\.?|Answer))?)\s*)?(?:\(\s*([A-D](?:\s*,\s*[A-D])*|\d+(?:\s*[,&]\s*\d+)+|-?\d+(?:\.\d+)?\s*(?:to|or|[-–—])\s*-?\d+(?:\.\d+)?|-?\d+(?:\.\d+)?|BONUS|DROP|zero\s*marks\s*to\s*all|[lI|])\s*\)|(?:Ans\.?\s*)([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?%?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?%?)?)(?=\s|$))/gi;
+              const rowKeyHits = [];
+              let ikm;
+              while ((ikm = inlineKeyRe.exec(beforeSol)) !== null) {
+                const qn = parseInt(ikm[1], 10);
+                // Reject standalone "2. H2O" / "1. NBS" / tiny decimals; ensure if Allen/NTA prefix matched without parens it's valid
+                let rawMatched = ikm[2] || ikm[3] || '';
+                if (!ikm[2] && !/^(?:\d{1,3}\s*\.|\d{1,3}\s+Ans)/.test(ikm[0].trim())) continue;
+                let val = cleanAnsCell(rawMatched);
+                if (/^[lI|]$/.test(val)) val = '1';
+                if (qn >= 1 && qn <= 200 && val) rowKeyHits.push({ qNum: qn, answer: val });
+              }
+              if (rowKeyHits.length === 0) {
+                const bareInlineRe = /(?:^|\s)(\d{1,3})\.\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?%?(?:\s*(?:to|or)\s*-?\d+(?:\.\d+)?%?)?|BONUS)(?=\s+\d{1,3}\.|\s*$)/gi;
+                const bareHits = [];
+                let bm;
+                while ((bm = bareInlineRe.exec(beforeSol)) !== null) {
+                  const qn = parseInt(bm[1], 10);
+                  const val = cleanAnsCell(bm[2] || '');
+                  // Guard against chemical formula digits (e.g. "3 3", "2 2") when bareInlineRe fires inside an unlabelled structure diagram
+                  if (qn >= 1 && qn <= 200 && val && (lastRowSeqQNum === 0 || (qn > lastRowSeqQNum && qn <= lastRowSeqQNum + 8))) {
+                    bareHits.push({ qNum: qn, answer: val });
+                  }
+                }
+                if (bareHits.length >= 1 && (bareHits.length >= 2 || /^EXERCISE-/i.test(currentSectionName || ''))) {
+                  rowKeyHits.push(...bareHits);
+                }
+              }
+              // Only fast-commit inlineKeyRe if it captured ALL numbered markers on this row!
+              // Otherwise fall through to the mixed MCQ+Subjective splitter (fixes rows like "1. (D) ... 4. (A,B,D) 5. 4(b,d,f,g)" and "16. 3, 3 basic groups... 17. (6)")!
+              const totalDotMarkersOnRow = (beforeSol.match(/(?:^|\s)\d{1,3}\.\s*(?!\d|\s*$)\S/g) || []).length;
+              const isPartialMixedRow = /^(?:EXERCISE-(?:O|S|JA)|TOPIC-)/i.test(currentSectionName || '') && totalDotMarkersOnRow > rowKeyHits.length;
+              if (rowKeyHits.length >= 1 && !isPartialMixedRow) {
+                // Only accept if plausible sequence (never grab stray numbers out of a formula/statement!)
+                const validHits = rowKeyHits.filter((kh) => {
+                  if (!/^EXERCISE-/i.test(currentSectionName || '') && lastRowSeqQNum > 0 && kh.qNum > lastRowSeqQNum + 25) return false;
+                  return true;
+                });
+                if (validHits.length >= 1) {
+                  for (const kh of validHits) {
+                    entries.push({
+                      sectionIdx: currentSectionIdx,
+                      section: currentSectionName,
+                      testGroup: pageTestGroup,
+                      qNum: kh.qNum,
+                      answer: kh.answer,
+                      isSubjectiveKey: false,
+                      solutionPageNum: pNum
+                    });
+                    lastRowSeqQNum = Math.max(lastRowSeqQNum, kh.qNum);
+                  }
+                  continue;
+                }
+              }
+            }
+
+            // Also handle "NTA Answer (2) / ALLEN Answer (2), (4)" style keys (e.g. Isomerism JM Q27)
+            const ntaAltLineM = trimmedR.match(/^(\d{1,3})\.\s*(?:NTA|ALLEN)\s+Answer\s*\(\s*([A-D1-4](?:\s*,\s*[A-D1-4])*)\s*\)/i);
+            if (ntaAltLineM) {
+              entries.push({
+                sectionIdx: currentSectionIdx,
+                section: currentSectionName,
+                testGroup: pageTestGroup,
+                qNum: parseInt(ntaAltLineM[1], 10),
+                answer: cleanAnsCell(ntaAltLineM[2]),
+                isSubjectiveKey: false,
+                solutionPageNum: pNum
+              });
+              lastRowSeqQNum = Math.max(lastRowSeqQNum, parseInt(ntaAltLineM[1], 10));
+              continue;
+            }
+            // Also allow "ALLEN Answer (2), (4)" on the line right after "27. NTA Answer (2)" -> upgrade previous entry!
+            const allenAltLineM = trimmedR.match(/^ALLEN\s+Answer\s*\(\s*([A-D1-4])\s*\)\s*,\s*\(\s*([A-D1-4])\s*\)/i);
+            if (allenAltLineM && entries.length > 0 && entries[entries.length - 1].section === currentSectionName) {
+              entries[entries.length - 1].answer = `${allenAltLineM[1]},${allenAltLineM[2]}`.toUpperCase();
+              continue;
+            }
+
+            // (iii) Split mixed subjective + objective rows inside EXERCISE-O / EXERCISE-S / TOPIC-N (e.g. "2. (a) 2 ; (b) 2 3. (a) 2 4. (C) 5. (B)", "13. C-I bond...", "4 (i) CH3OD...")
+            if (/^(?:EXERCISE-(?:O|S|JA)|TOPIC-)/i.test(currentSectionName || '') && (hasSubPartMarkers || /^\d{1,3}\.?\s+\S/.test(beforeSol)) && firstItemX <= vp.width * 0.22) {
+              const splitPts = [];
+              const spRe = /(?:^|\s)(\d{1,3})(?:\.\s*|\s+(?=(?:Ans\.?\s*)?\([A-D1-4ivx]+\)|\([a-d]\)))(?=(?:\(|[A-Za-z0-9]))/g;
+              let spm;
+              while ((spm = spRe.exec(beforeSol)) !== null) {
+                const qn = parseInt(spm[1], 10);
+                const exp = splitPts.length === 0 ? (lastRowSeqQNum > 0 ? lastRowSeqQNum + 1 : 1) : splitPts[splitPts.length - 1].qNum + 1;
+                const okSeq = splitPts.length === 0 ? (qn >= 1 && qn <= Math.max(15, lastRowSeqQNum + 6)) : (qn >= exp && qn <= exp + 2);
+                if (okSeq && qn >= 1 && qn <= 120) {
+                  splitPts.push({ qNum: qn, start: spm.index, end: spm.index + spm[0].length });
+                }
+              }
+              if (splitPts.length >= 1) {
+                for (let si = 0; si < splitPts.length; si++) {
+                  const endP = si + 1 < splitPts.length ? splitPts[si + 1].start : beforeSol.length;
+                  const valRaw = beforeSol.slice(splitPts[si].end, endP).trim();
+                  if (!valRaw) continue;
+                  const mcqM = valRaw.match(/^(?:Ans\.?\s*)?\(\s*([A-D](?:\s*,\s*[A-D])*|-?\d+(?:\.\d+)?|BONUS)\s*\)$/i);
+                  if (mcqM) {
+                    entries.push({
+                      sectionIdx: currentSectionIdx,
+                      section: currentSectionName,
+                      testGroup: pageTestGroup,
+                      qNum: splitPts[si].qNum,
+                      answer: cleanAnsCell(mcqM[1]),
+                      isSubjectiveKey: false,
+                      solutionPageNum: pNum
+                    });
+                  } else {
+                    entries.push({
+                      sectionIdx: currentSectionIdx,
+                      section: currentSectionName,
+                      testGroup: pageTestGroup,
+                      qNum: splitPts[si].qNum,
+                      answer: valRaw.slice(0, 140),
+                      isSubjectiveKey: true,
+                      isOcrPage,
+                      solutionPageNum: pNum
+                    });
+                  }
+                  lastRowSeqQNum = Math.max(lastRowSeqQNum, splitPts[si].qNum);
+                }
+                continue;
+              }
+            }
+
+            // (iv) Bare 1-col / 2-col IUPAC or text answer rows in EXERCISE-O-2 (e.g. Nomenclature p.23-24: "1 4-Ethyl octane 14 3-Ethyl-4,6-dimethyloctane")
+            if (/^EXERCISE-O-2$/i.test(currentSectionName || '') && /^\d{1,2}\s+[A-Za-z0-9\[\(]/.test(trimmedR) && !/^(?:Q\.?|Que\.?|Ans\.?)/i.test(trimmedR)) {
+              const barePairs = [];
+              const bpRe = /(?:^|\s)(\d{1,2})\s+([A-Za-z0-9,\-\(\)\[\]\s]+?)(?=\s+\d{1,2}\s+[A-Za-z0-9\[\(]|$)/g;
+              let bpm;
+              while ((bpm = bpRe.exec(trimmedR)) !== null) {
+                const qn = parseInt(bpm[1], 10);
+                const txtA = bpm[2].trim();
+                if (qn >= 1 && qn <= 80 && txtA.length >= 3 && /[A-Za-z]{3,}/.test(txtA)) {
+                  barePairs.push({ qNum: qn, answer: txtA.slice(0, 120) });
+                }
+              }
+              if (barePairs.length >= 1) {
+                for (const bp of barePairs) {
+                  entries.push({
+                    sectionIdx: currentSectionIdx,
+                    section: currentSectionName,
+                    testGroup: pageTestGroup,
+                    qNum: bp.qNum,
+                    answer: bp.answer,
+                    isSubjectiveKey: true,
+                    solutionPageNum: pNum
+                  });
+                  lastRowSeqQNum = Math.max(lastRowSeqQNum, bp.qNum);
+                }
+                continue;
+              }
             }
           }
 
-          const qLabelTok = rows[i].items.find((it) => /^(Q\.?|Que\.?|Q\s*No\.?)$/i.test(it.str));
+          const qLabelTok = rows[i].items.find((it) => /^(Q\.|Que\.?|Q\s*No\.?)$/i.test(it.str.trim()));
           const minColX = qLabelTok ? qLabelTok.x + 4 : -Infinity;
           const nums = rows[i].items.filter((it) => it.x >= minColX && /^\d{1,3}(?:\s*\([a-zivx]{1,3}\))?$/i.test(it.str.trim()));
           const hasQLabel = !!qLabelTok;
@@ -2049,7 +2346,7 @@
             let ansMinX = firstNumX - 24;
             for (let j = i + 1; j <= Math.min(rows.length - 1, i + 4); j++) {
               const candRow = rows[j];
-              if (candRow.items.some((it) => /^(Q\.?|Que\.?|Q\s*No\.?)$/i.test(it.str))) break;
+              if (candRow.items.some((it) => /^(Q\.|Que\.?|Q\s*No\.?)$/i.test(it.str.trim()))) break;
               const aLabelTok = candRow.items.find((it) => /^(A\.|Ans\.?|Answer\.?)$/i.test(it.str) || (/^A$/i.test(it.str) && it.x < firstNumX - 10));
               if (!aLabelTok && normalizeSectionName(candRow.text)) {
                 if (isLeftMergedLabelRow(candRow)) {
@@ -2072,8 +2369,8 @@
             const bandRowIndices = [];
             const isValidAnsItem = (it) => {
               if (it.x < ansMinX) return false;
-              if (/^(A\.|Ans\.?|Answer\.?|Q\.?|Que\.?)$/i.test(it.str)) return false;
-              return /^(?:\b(?:or|to|by|nta|allen|drop|dropped|bonus|all|mta)\b|[A-EP-T0-9\.\-,;>→:–—−&%\(\)\[\]\s])+$/i.test(it.str);
+              if (/^(A\.|Ans\.?|Answer\.?|Q\.|Que\.?)$/i.test(it.str.trim())) return false;
+              return /^(?:\b(?:or|to|by|nta|allen|drop|dropped|bonus|all|mta|theoritical|theoretical|subjective)\b|[A-EP-U0-9\.\-,;>→:–—−&%\(\)\[\]\s])+$/i.test(it.str);
             };
 
             if (ansLabelIdx !== -1) {
@@ -2088,7 +2385,7 @@
               // Include wrapped lower lines right below Ans. row (within 32px at scale 1.5)
               for (let r = ansLabelIdx + 1; r <= Math.min(rows.length - 1, ansLabelIdx + 3); r++) {
                 const rr = rows[r];
-                if (rr.items.some((it) => /^(Q\.?|Que\.?|Q\s*No\.?|A\.|Ans\.?|Answer\.?)$/i.test(it.str))) break;
+                if (rr.items.some((it) => /^(Q\.|Que\.?|Q\s*No\.?|A\.|Ans\.?|Answer\.?)$/i.test(it.str.trim()))) break;
                 if (normalizeSectionName(rr.text)) break;
                 if (Math.abs(rr.y - ansY) <= 32 && rr.items.some(isValidAnsItem)) {
                   bandRowIndices.push(r);
@@ -2100,7 +2397,7 @@
               // Unlabeled answer row fallback
               for (let j = i + 1; j <= Math.min(rows.length - 1, i + 3); j++) {
                 const candRow = rows[j];
-                if (candRow.items.some((it) => /^(Q\.?|Que\.?)$/i.test(it.str))) break;
+                if (candRow.items.some((it) => /^(Q\.|Que\.?)$/i.test(it.str.trim()))) break;
                 if (normalizeSectionName(candRow.text)) {
                   if (isLeftMergedLabelRow(candRow)) { detectSection(candRow.text); continue; }
                   break;
@@ -2121,10 +2418,47 @@
 
               for (const rIdx of bandRowIndices) {
                 const rowToks = rows[rIdx].items.filter(isValidAnsItem);
-                for (const it of rowToks) {
+                // Keep multi-token matrix match cells (e.g. "A -> R, S, T ; B -> T ; C -> P, Q ; D -> R") anchored at their leftmost token "A"
+                // so wide matrix strings in a mixed Que./Ans. grid (e.g. Aromatic Q10..12 or Nomenclature Q1..7) never bleed left into neighboring MCQ columns!
+                const groupedUnits = [];
+                for (let ti = 0; ti < rowToks.length; ti++) {
+                  const tok = rowToks[ti];
+                  const tStr = tok.str.trim();
+                  const nextTok = ti + 1 < rowToks.length ? rowToks[ti + 1] : null;
+                  const nextStr = nextTok ? nextTok.str.trim() : '';
+                  const startsWithInlineA = /^\(?A\)?\s*(?:->|→|=>)\s*[P-U0-9]/i.test(tStr);
+                  const startsWithSplitA = /^\(?A\)?$/i.test(tStr) && /^(?:->|→|=>)$/i.test(nextStr);
+                  const startsWithAttachedArrow = /^\(?A\)?\s*(?:->|→|=>)$/i.test(tStr);
+                  if (startsWithInlineA || startsWithSplitA || startsWithAttachedArrow) {
+                    const anchorX = tok.x;
+                    const parts = startsWithSplitA ? [tStr, '->'] : [tStr];
+                    ti += startsWithSplitA ? 2 : 1;
+                    let lastMatLetter = 'A';
+                    while (ti < rowToks.length) {
+                      const st = rowToks[ti].str.trim();
+                      const nx = ti + 1 < rowToks.length ? rowToks[ti + 1].str.trim() : '';
+                      if (/^\(?A\)?\s*(?:->|→|=>)/i.test(st) || (/^\(?A\)?$/i.test(st) && /^(?:->|→|=>)$/i.test(nx))) {
+                        ti--; // start of a SECOND matrix cell!
+                        break;
+                      }
+                      if (/^[A-D](?:,[A-D])*$/i.test(st) && lastMatLetter === 'D' && parts.length >= 6 && !/^(?:->|→|=>|;|,|[P-U])$/i.test(nx)) {
+                        ti--; // standalone MCQ answer (e.g. Aromatic Q11 "C") right between two matrix cells!
+                        break;
+                      }
+                      const lm = st.match(/^\(?([B-E])\)?(?:\s*->)?$/i);
+                      if (lm && (st.includes('->') || /^(?:->|→|=>)$/i.test(nx))) lastMatLetter = lm[1].toUpperCase();
+                      parts.push(st);
+                      ti++;
+                    }
+                    groupedUnits.push({ str: parts.join(' '), x: anchorX, w: 12, isMatrixUnit: true });
+                  } else {
+                    groupedUnits.push(tok);
+                  }
+                }
+                for (const it of groupedUnits) {
                   const cleanStr = it.str.trim();
                   // Split glued multi-correct option strings with zero spaces (e.g. "A,CA,CB,CA,CA,CA,BA,C,D" in 03 GR COM Collision)
-                  if (/^(?:[A-D](?:,[A-D])*){2,}$/.test(cleanStr) && /[A-D][A-D]/.test(cleanStr)) {
+                  if (!it.isMatrixUnit && /^(?:[A-D](?:,[A-D])*){2,}$/.test(cleanStr) && /[A-D][A-D]/.test(cleanStr)) {
                     const gluedParts = cleanStr.split(/(?<=[A-D])(?=[A-D])/);
                     const spannedCols = [];
                     for (let k = 0; k < nums.length; k++) {
@@ -2135,7 +2469,7 @@
                       continue;
                     }
                   }
-                  const tx = it.x + (it.w || 0) / 2;
+                  const tx = it.isMatrixUnit ? (it.x + 6) : (it.x + (it.w || 0) / 2);
                   let colIdx = -1;
                   for (let k = 0; k < nums.length; k++) {
                     if (tx >= colLeft[k] && tx < colRight[k]) { colIdx = k; break; }
@@ -2149,15 +2483,20 @@
                     }
                     colIdx = bestK;
                   }
-                  if (colIdx !== -1) buckets[colIdx].push(it.str);
+                  if (colIdx !== -1) {
+                    // Wide matrix match string whose leading "A" starts slightly left of the midpoint (e.g. Nomenclature Q7 right after Q6 "B")
+                    if (it.isMatrixUnit && buckets[colIdx].length > 0 && colIdx + 1 < nums.length && buckets[colIdx + 1].length === 0 && /^[A-D](?:,[A-D])*$/i.test(buckets[colIdx].join('').trim())) {
+                      colIdx++;
+                    }
+                    buckets[colIdx].push(it.str);
+                  }
                 }
               }
 
               const batchCreated = [];
               for (let k = 0; k < nums.length; k++) {
                 if (buckets[k].length === 0) continue;
-                const hasMatrixTok = buckets[k].some((s) => /[A-DP-T]\s*(?:->|→|:|-|–|—|−)\s*[A-DP-T]/i.test(s));
-                const cellStr = buckets[k].join(hasMatrixTok ? '; ' : ' ');
+                const cellStr = buckets[k].join(' ');
                 const newEnt = {
                   sectionIdx: currentSectionIdx,
                   section: currentSectionName,
@@ -2374,6 +2713,11 @@
               groupCands = orderedStaged.filter((s) => s.testGroup === bestGrp);
             }
           }
+          if (groupCands.length === 0 && isDetectedChapterGroup(ent.testGroup)) {
+            // Single-chapter PDFs where one side captured the chapter running header and the other had testGroup=""
+            const untagged = orderedStaged.filter((s) => !s.testGroup);
+            if (untagged.length > 0) groupCands = untagged;
+          }
           if (groupCands.length > 0) {
             if (entNormSec === 'DO-YOURSELF') continue;
             const groupHasSections = groupCands.some((s) => Boolean(normalizeSectionName(s.section)));
@@ -2509,8 +2853,8 @@
               hasNumberOptions: !!target.hasNumberOptions,
               isSubjectiveKey: !!ent.isSubjectiveKey
             });
-            // If OCR returned a garbled non-MCQ/non-Matrix string for an MCQ question outside EXERCISE-S, do NOT stamp gibberish as its answer!
-            if (ent.isSubjectiveKey && !isExplicitSubj && target.hasMcqOptions && detectedType !== 'Matrix Match') {
+            // Do NOT let garbled OCR strings overwrite genuine MCQ answers outside EXERCISE-S
+            if (ent.isOcrPage && ent.isSubjectiveKey && !isExplicitSubj && target.hasMcqOptions && detectedType !== 'Matrix Match') {
               continue;
             }
             target.type = detectedType;

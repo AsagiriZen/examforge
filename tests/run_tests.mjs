@@ -500,14 +500,14 @@ test('v3.3.45: idbPut preserves light-stub images & chapter rename/merge/split f
   assert.ok(flushMatches.length >= 3, `Expected >= 3 immediate flushQuestionsLightIndexNow() calls (move/merge/split), got ${flushMatches.length}`);
 });
 
-test('v3.3.49 Lockstep version bump across index.html and sw.js', () => {
+test('v3.3.50 Lockstep version bump across index.html and sw.js', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.ok(html.includes('>v3.3.49</span>'), 'Sidebar version badge must be v3.3.49');
-  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.49';"), 'CURRENT_APP_VERSION must be v3.3.49');
-  assert.ok(html.includes("appVersion: 'v3.3.49'"), 'appVersion fields must be v3.3.49');
-  assert.ok(html.includes('Using cached v3.3.49.'), 'Offline fallback toast must be v3.3.49');
-  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.49';"), 'sw.js CACHE_NAME must match v3.3.49 in lockstep');
+  assert.ok(html.includes('>v3.3.50</span>'), 'Sidebar version badge must be v3.3.50');
+  assert.ok(html.includes("const CURRENT_APP_VERSION = 'v3.3.50';"), 'CURRENT_APP_VERSION must be v3.3.50');
+  assert.ok(html.includes("appVersion: 'v3.3.50'"), 'appVersion fields must be v3.3.50');
+  assert.ok(html.includes('Using cached v3.3.50.'), 'Offline fallback toast must be v3.3.50');
+  assert.ok(sw.includes("const CACHE_NAME = 'examforge-offline-v3.3.50';"), 'sw.js CACHE_NAME must match v3.3.50 in lockstep');
 });
 
 test('v3.3.45 Item 12: Edit Q/Sol Crop switches to view-import (never blank pdf2cbt) and returns to active Practice question', () => {
@@ -921,6 +921,46 @@ test('v3.3.49 JEE Adv mock pattern, marking presets, Fix Wrong+Skipped, Revision
   const cards = sb.compileRevisionFlashcards(sb.state.questions, { subject: 'Physics' });
   assert.equal(cards.length, 1);
   assert.equal(cards[0].note, '1/f = (n-1)(1/R1 - 1/R2)');
+});
+
+test('v3.3.50 Allen OC offline parser: exercise/topic normalization, matrix arrows, Q. dot guard, mixed rows, sparse AK continuation & OCR word-box cleanup', () => {
+  const ocrCompSrc = fs.readFileSync(path.join(ROOT, 'src/js/ocr_companion.js'), 'utf8');
+  const akSrc = fs.readFileSync(path.join(ROOT, 'src/js/parser_answerkey.js'), 'utf8');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+
+  // Execute normalizeSectionName directly
+  const normSecMatch = ocrCompSrc.match(/function normalizeSectionName\(raw\) \{[\s\S]*?\n    \}/);
+  assert.ok(normSecMatch, 'normalizeSectionName function must exist in ocr_companion.js');
+  const secSandbox = {};
+  vm.runInNewContext(`${normSecMatch[0]}\nthis.normalizeSectionName = normalizeSectionName;`, secSandbox);
+  assert.equal(secSandbox.normalizeSectionName('TOPIC-1'), 'TOPIC-1');
+  assert.equal(secSandbox.normalizeSectionName('topic-7'), 'TOPIC-7');
+  assert.equal(secSandbox.normalizeSectionName('EXERCISE # J-ADVANCED_(OBJECTIVE)'), 'EXERCISE-JA');
+  assert.equal(secSandbox.normalizeSectionName('EXERCISE # J-ADVANCE_(SUBJECTIVE)'), 'EXERCISE-JA (Subjective)');
+  assert.equal(secSandbox.normalizeSectionName("EXERCISE # JEE MAIN'S"), 'EXERCISE-JM');
+
+  // Execute normalizeMatrixArrows directly
+  const matArrowMatch = akSrc.match(/const normalizeMatrixArrows = [\s\S]*?;\r?\n/);
+  assert.ok(matArrowMatch, 'normalizeMatrixArrows helper must exist in parser_answerkey.js');
+  const matSandbox = {};
+  vm.runInNewContext(`${matArrowMatch[0]}\nthis.normalizeMatrixArrows = normalizeMatrixArrows;`, matSandbox);
+  assert.equal(
+    matSandbox.normalizeMatrixArrows('(A) ® P,Q ; (B) ↑ R,S ; (C) → T,U'),
+    '(A) -> P,Q ; (B) -> R,S ; (C) -> T,U'
+  );
+  assert.equal(matSandbox.normalizeMatrixArrows('A ® P ® ii'), 'A -> P -> ii');
+
+  // Structural parser guards in assembled index.html
+  assert.ok(html.includes('const hasQueGridRow = rows.some((r) => r.items.some((it) => /^(?:Q\\.|Que\\.?|Q\\s*No\\.?)$/i.test(it.str.trim())));'), 'hasQueGridRow must require dot after Q so matrix target "Q" never hijacks row parsing');
+  assert.ok(html.includes('const hasTopicBannerOnPage ='), 'TOPIC-N banners must bypass inline fast-path');
+  assert.ok(html.includes('const isPartialMixedRow ='), 'Mixed objective/subjective rows must fall through to the splitter');
+  assert.ok(html.includes('const hasCenteredExerciseHdr =') && html.includes('!hasCenteredExerciseHdr && horizontalInlineKeyRows < 2'), 'Centered exercise headers and inline key rows must disable vertical 2-col splitting');
+  assert.ok(html.includes('const isInsideExerciseModule = /^EXERCISE-/i.test(activeSectionName || \'\');'), 'Sparse pages inside exercise modules must not trigger visual Test #01 detection');
+  assert.ok(html.includes('const isGenuineGroupSwitch = Boolean(activeTestGroup) || isExplicitBanner;'), 'Empty-to-chapter header detection must not wipe active exercise sections');
+  assert.ok(html.includes('const isSparseImgAk =') && html.includes('const isPostSparseAkCont ='), 'findAnswerKeyPagesInDoc must capture trailing rasterized AK pages and post-sparse text continuations');
+  assert.ok(html.includes('const startsUpper = /^[A-Z]/.test(t);'), 'detectPageTestGroup must ignore lowercase arrow labels');
+  assert.ok(html.includes('const mergedQAns = cleanW.match(/^(\\d{1,3})([A-D1-4])\\)$/);'), 'OCR word-box path must split merged question-answer tokens like 12D)');
+  assert.ok(html.includes('if (ent.isOcrPage && ent.isSubjectiveKey && !isExplicitSubj && target.hasMcqOptions'), 'OCR subjective-key guard must read ent.isOcrPage (no ReferenceError)');
 });
 
 console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
