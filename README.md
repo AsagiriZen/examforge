@@ -1,18 +1,56 @@
-# ForgePrep (PDF2CBT Studio)
+<div align="center">
+  <img src="forgeprep-icon-512.png" alt="ForgePrep" width="76" height="76" />
+  <h1>ForgePrep</h1>
+  <p>
+    Offline-first PWA for turning JEE Main &amp; JEE Advanced PDFs into realistic Computer-Based Tests, structured practice banks, and analytics.
+  </p>
+  <p>
+    <a href="https://forgeprep.vercel.app/">Live App</a>
+    &nbsp;·&nbsp;
+    <span>v3.3.55</span>
+    &nbsp;·&nbsp;
+    <span>Local-First</span>
+    &nbsp;·&nbsp;
+    <a href="LICENSE">MIT License</a>
+  </p>
+</div>
+
+<br />
 
 <p align="center">
-  <img src="forgeprep-icon-512.png" alt="ForgePrep Icon" width="96" height="96" />
+  <img src="assets/readme/dashboard-light.png" alt="ForgePrep Home Dashboard — Light Mode (Deep Indigo)" width="100%" />
 </p>
 
-<p align="center">
-  <strong>Offline-first Progressive Web App (PWA) for turning JEE Main &amp; JEE Advanced PDFs into realistic Computer-Based Tests (CBT), structured practice banks, and analytics.</strong>
-</p>
+<br />
 
-<p align="center">
-  <a href="https://forgeprep.vercel.app/">Live App</a> ·
-  <span>Version <strong>v3.3.55</strong></span> ·
-  <span>100% Local-First</span>
-</p>
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/readme/dashboard-dark.png" alt="ForgePrep Dark Mode — Charcoal & Amber" width="100%" />
+      <br />
+      <sub><strong>Dark Mode · Charcoal &amp; Amber</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/readme/pdf2cbt-studio.png" alt="PDF2CBT Studio Workspace" width="100%" />
+      <br />
+      <sub><strong>PDF2CBT Studio</strong></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="assets/readme/practice-bank.png" alt="Practice Bank — Subject & Chapter Hierarchy" width="100%" />
+      <br />
+      <sub><strong>Practice Bank</strong></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="assets/readme/cbt-interface.png" alt="Real CBT Exam Mode" width="100%" />
+      <br />
+      <sub><strong>Real CBT Exam Mode</strong></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -38,11 +76,10 @@
 
 - **Zero Cloud Storage:** Questions, crops, mock tests, scorecards, and settings stay **100% locally** in your browser's IndexedDB and `localStorage`.
 - **API Key Isolation:** Your Gemini API key is never included in exports, `.forgeprep` packs, JSON backups, error-report ZIPs, or P2P sync payloads. It is sent only directly from your browser to Google's Gemini API when you trigger an AI feature.
-- **Public Source Transparency:** Source code is published for transparency and inspection.
 
-## Tech Stack & Architecture
+## Architecture
 
-ForgePrep is built as a zero-framework, offline-first PWA assembled from modular sources under `src/` into a single production `index.html` with pre-compiled Tailwind CSS and a Service Worker (`sw.js`).
+Modular sources under `src/` are assembled into a single production `index.html` with pre-compiled Tailwind CSS and a Service Worker (`sw.js`).
 
 | Path | Description |
 | --- | --- |
@@ -78,7 +115,7 @@ python -m http.server 8080
 # Open http://127.0.0.1:8080/index.html
 ```
 
-To run the optional Playwright E2E smoke suite:
+Optional Playwright E2E smoke suite:
 
 ```bash
 npm run test:e2e
